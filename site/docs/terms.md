@@ -1,6 +1,6 @@
 ---
 title: "Условия использования"
-nav_order: 17
+nav_order: 21
 permalink: /docs/terms/
 description: "Условия использования paratrack: аккаунты, данные, доступ и что обещает сервис."
 ---

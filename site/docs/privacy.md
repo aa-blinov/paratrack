@@ -1,6 +1,6 @@
 ---
 title: "Приватность"
-nav_order: 18
+nav_order: 22
 permalink: /docs/privacy/
 description: "Какие данные собирает paratrack, где они хранятся и как их забрать."
 ---

@@ -1,6 +1,6 @@
 ---
 title: "Свой сервер"
-nav_order: 15
+nav_order: 19
 description: "Установка paratrack через docker compose, настройки, почта, SSO, бэкапы, обновление и CLI."
 ---
 

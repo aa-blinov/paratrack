@@ -1,6 +1,6 @@
 ---
 title: "Интеграции и импорт"
-nav_order: 13
+nav_order: 17
 description: "Задачи из GitHub, GitLab, Jira, Trello, Asana, ClickUp, Todoist и Notion; перенос истории из Toggl, Harvest и Clockify."
 ---
 
