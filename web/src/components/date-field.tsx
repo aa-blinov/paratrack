@@ -129,7 +129,7 @@ function MonthGrid({ lang, selected, onPick }: { lang: string; selected: string;
     weeks.push(row)
   }
 
-  return <div className="w-64 rounded-lg border bg-card p-3 shadow-md">
+  return <div className="w-64 rounded-xl border bg-card p-3 shadow-md">
     <div className="mb-2 flex items-center justify-between">
       <Button type="button" variant="ghost" size="icon" aria-label={t(lang, "date.prevMonth")} onClick={() => shift(-1)}>
         <ChevronLeft aria-hidden="true" className="size-4" />

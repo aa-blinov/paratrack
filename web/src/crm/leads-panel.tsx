@@ -50,7 +50,7 @@ export function LeadsPanel({ lang, csrf, viewerID, canManage, members }: { lang:
 
   return <div className="grid gap-5">
     <p className="text-sm text-muted-foreground">{t(lang, "crm.lead.blurb")}</p>
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     <DisclosureSection title={t(lang, "crm.lead.add")}>
       <LeadForm lang={lang} csrf={csrf} onSaved={() => void load()} />
     </DisclosureSection>
@@ -64,7 +64,7 @@ export function LeadsPanel({ lang, csrf, viewerID, canManage, members }: { lang:
           </Button>)}
         </div>
         {leads !== null && leads.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{status ? t(lang, "crm.lead.emptyFiltered") : t(lang, "crm.lead.empty")}</p>}
-        {leads !== null && leads.length > 0 && <ul className="grid divide-y rounded-lg border">
+        {leads !== null && leads.length > 0 && <ul className="grid divide-y rounded-xl border">
           {leads.map(lead => <li key={lead.id} className="px-3">
             <button type="button" aria-expanded={selectedID === lead.id} onClick={() => setSelectedID(current => current === lead.id ? null : lead.id)} className="grid w-full gap-1 py-3 text-left">
               <span className="flex flex-wrap items-center gap-2"><span className="min-w-0 font-medium [overflow-wrap:anywhere]">{leadName(lead, lang)}</span><Badge variant="secondary">{t(lang, `crm.leadStatus.${lead.status}`)}</Badge><ResponseBadge lead={lead} lang={lang} /></span>

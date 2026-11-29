@@ -99,7 +99,7 @@ function StageRow({ stage, index, count, lang, csrf, busy, act }: {
   const url = `/api/crm/stages/${encodeURIComponent(stage.stage)}`
   const changed = name.trim() !== stage.name || kind !== stage.kind
 
-  return <li className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_11rem] sm:items-end">
+  return <li className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[1fr_11rem] sm:items-end">
     <div className="grid gap-2">
       <Label htmlFor={`crm-stage-${index}-name`}>{t(lang, "crm.stageName")}</Label>
       <Input id={`crm-stage-${index}-name`} value={name} onChange={event => setName(event.target.value)} maxLength={200} style={{ fontSize: 16 }} />

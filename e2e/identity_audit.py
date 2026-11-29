@@ -78,6 +78,10 @@ JS = """
       add('field:text', el, { variant: 'select' });
     } else if (tag === 'input' && type === 'checkbox') {
       add('field:checkbox', el);
+    } else if (slot === 'button' && el.hasAttribute('data-card')) {
+      // A selectable card is a panel a person can press, not a button: the design
+      // system gives it the panel corner, so it is measured as its own role.
+      add('control:card-button', el);
     } else if (slot === 'button') {
       add('control:button', el, { variant: el.getAttribute('data-variant') });
     } else if (slot === 'card') {

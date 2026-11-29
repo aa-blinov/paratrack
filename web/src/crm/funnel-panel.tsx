@@ -39,11 +39,11 @@ export function FunnelPanel({ lang }: { lang: string }) {
         <div className="grid gap-1.5"><Label htmlFor="funnel-from">{t(lang, "crm.funnel.from")}</Label><DateField id="funnel-from" name="from" defaultValue={from} onValueChange={setFrom} /></div>
         <div className="grid gap-1.5"><Label htmlFor="funnel-to">{t(lang, "crm.funnel.to")}</Label><DateField id="funnel-to" name="to" defaultValue={to} onValueChange={setTo} /></div>
       </div>
-      {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
       {!from || !to ? <p className="text-sm text-muted-foreground">{t(lang, "crm.funnel.badPeriod")}</p> : report && <>
         <section aria-label={t(lang, "crm.funnel.pipeline")} className="grid gap-2">
           <h3 className="text-sm font-semibold">{t(lang, "crm.funnel.pipeline")}</h3>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[16rem] border-collapse text-sm">
               <thead><tr className="border-b text-left text-muted-foreground">
                 <th scope="col" className="px-3 py-2 font-medium">{t(lang, "crm.stageLabel")}</th>
@@ -83,7 +83,7 @@ export function FunnelPanel({ lang }: { lang: string }) {
             </div>
             <div className="grid gap-2">
               <h4 className="text-sm font-medium">{t(lang, "crm.funnel.sources")}</h4>
-              <ul className="grid divide-y rounded-lg border">
+              <ul className="grid divide-y rounded-xl border">
                 {report.leads.sources.map(item => <li key={item.source} className="flex justify-between gap-3 px-3 py-2 text-sm">
                   <span className="[overflow-wrap:anywhere]">{item.label}</span><span className="font-mono tabular-nums">{item.count}</span>
                 </li>)}

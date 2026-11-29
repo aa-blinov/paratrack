@@ -93,7 +93,7 @@ export function ClientTags({ lang, csrf, clientID, tags, canManage }: {
       {items.map(tag => <li key={tag}>
         <Badge variant="secondary" className="gap-1 pe-1">
           <span>{tag}</span>
-          <button type="button" aria-label={t(lang, "clients.tagRemove", tag)} onClick={() => remove(tag)} className="rounded-sm p-0.5 hover:bg-accent">
+          <button type="button" aria-label={t(lang, "clients.tagRemove", tag)} onClick={() => remove(tag)} className="rounded-full p-0.5 hover:bg-accent">
             <X aria-hidden="true" className="size-3" />
           </button>
         </Badge>

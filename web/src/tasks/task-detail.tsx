@@ -294,11 +294,11 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
       {task.ExternalURL && <a href={task.ExternalURL} target="_blank" rel="noreferrer" className="w-fit text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">{t(lang, "tasks.openGitHub")}</a>}
     </header>
 
-    {task.Archived && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 text-sm">
+    {task.Archived && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm">
       <span>{t(lang, "tasks.archivedNotice")}</span>
       {task.CanArchive && <Button type="button" variant="outline" onClick={restore}><RotateCcw aria-hidden="true" />{t(lang, "tasks.restore")}</Button>}
     </div>}
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     {saved && !error && <p role="status" className="text-sm text-muted-foreground">{t(lang, "tasks.saved")}</p>}
 
     <form onSubmit={save} className="grid gap-4 sm:grid-cols-2" aria-label={t(lang, "tasks.cardTitle")}>

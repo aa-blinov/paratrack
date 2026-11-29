@@ -66,7 +66,7 @@ export function ClientSearch({ lang }: { lang: string }) {
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {groups.map(group => <section key={group.kind} aria-label={group.label} className="grid gap-1">
         <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{group.label}</h2>
-        <ul className="grid divide-y rounded-lg border">
+        <ul className="grid divide-y rounded-xl border">
           {group.items.map(item => <li key={`${item.href}|${item.title}`}>
             <a href={item.href} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2 hover:bg-accent">
               <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{item.title}</span>

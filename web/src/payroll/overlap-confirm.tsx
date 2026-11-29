@@ -8,7 +8,7 @@ import { translate as t } from "@/i18n"
 // required, and the server keeps it in the audit trail; the confirm button waits for it.
 export function OverlapConfirm({ lang, csrfToken, overlap, start, end, notes, userIds }: { lang: string; csrfToken: string; overlap: string; start: string; end: string; notes: string; userIds?: number[] }) {
   const [reason, setReason] = React.useState("")
-  return <div role="alert" className="flex flex-wrap items-start gap-3 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm">
+  return <div role="alert" className="flex flex-wrap items-start gap-3 rounded-xl border border-warning/40 bg-warning/5 p-4 text-sm">
     <span className="min-w-0 flex-1">{t(lang, "pay.overlap", overlap)}</span>
     <form method="POST" action="/payroll" className="flex w-full flex-wrap items-end gap-2">
       <input type="hidden" name="csrf_token" value={csrfToken} />

@@ -49,11 +49,27 @@
   --color-positive: var(--positive);
   --color-positive-ink: var(--positive-ink);
   --color-sidebar-ring: var(--sidebar-ring);
+  /* One corner scale, five steps, and every radius in the app comes from it.
+     `xl` is the panel: a card, a section drawn with a border, a field, a menu,
+     the popover sheet, the disclosure — all 12 px, because a person reads a
+     bordered box as one object whatever drew it. `lg` (10) and `md` (8) are
+     the inner boxes: menu rows, chips, badges. `sm` (6) is the small status
+     pill, `xs` (4) the checkbox and the bar cap. `full` is Tailwind's own
+     `rounded-full`, written the same way so the browser reports one value
+     instead of two stadium spellings.
+     Anything off this scale is a bug, not a choice: measured before this, the
+     payouts screen alone carried cards at 12, sections at 10 and an alert at
+     12 while a field was 12 and a chip 8, and no rule said which was which. */
+  --radius-xs: calc(var(--radius) * 0.4);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.2);
+  --radius-full: calc(infinity * 1px);
+  /* The two Material 3 phone shapes that are not on the ledger scale: the
+     dialog and the bottom sheet at 28 dp, the timer button at 16 dp. */
+  --radius-sheet: 28px;
+  --radius-fab: 16px;
 }
 
 /* ── Colours that carry meaning ────────────────────────────────────────
@@ -262,7 +278,7 @@
 #paratrack-react-root .app-boot-main h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.025em; }
 #paratrack-react-root .app-boot-main p { margin-top: 1rem; color: var(--muted-foreground); }
 #paratrack-react-root .app-boot-skeleton { display: grid; gap: .75rem; margin-top: 1rem; }
-#paratrack-react-root .app-boot-bar, #paratrack-react-root .app-boot-blocks span { display: block; border-radius: .5rem; background: var(--muted); }
+#paratrack-react-root .app-boot-bar, #paratrack-react-root .app-boot-blocks span { display: block; border-radius: var(--radius-md); background: var(--muted); }
 #paratrack-react-root .app-boot-bar { height: 1rem; max-width: 20rem; }
 #paratrack-react-root .app-boot-blocks { display: grid; gap: .75rem; }
 #paratrack-react-root .app-boot-blocks span { height: 7rem; border: 1px solid var(--border); background: var(--card); }
@@ -315,9 +331,9 @@
 #paratrack-react-root[data-navigating] main { opacity: 0.55; transition: opacity 150ms ease-out; }
 #paratrack-react-root[data-navigating]::before { content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 2px; background: var(--primary); z-index: 100; }
 #paratrack-react-root .app-shell-footer { display: none; }
-#paratrack-react-root .app-shell-skip { position: absolute; left: .75rem; top: -5rem; z-index: 100; border: 1px solid var(--border); border-radius: .375rem; background: var(--background); padding: .5rem .75rem; display: inline-flex; align-items: center; min-height: 48px; }
+#paratrack-react-root .app-shell-skip { position: absolute; left: .75rem; top: -5rem; z-index: 100; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); padding: .5rem .75rem; display: inline-flex; align-items: center; min-height: 48px; }
 #paratrack-react-root .app-shell-skip:focus { top: .5rem; }
-#paratrack-react-root .app-shell-workspace, #paratrack-react-root .app-shell-account { display: flex; align-items: center; gap: .45rem; max-width: 14rem; min-height: 2.25rem; cursor: pointer; list-style: none; border-radius: .4rem; padding: .4rem .55rem; font-size: .85rem; }
+#paratrack-react-root .app-shell-workspace, #paratrack-react-root .app-shell-account { display: flex; align-items: center; gap: .45rem; max-width: 14rem; min-height: 2.25rem; cursor: pointer; list-style: none; border-radius: var(--radius-md); padding: .4rem .55rem; font-size: .85rem; }
 #paratrack-react-root .app-shell-workspace-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 14rem; color: var(--muted-foreground); padding-inline: .5rem; line-height: 1.3; font-size: .85rem; }
 #paratrack-react-root summary::-webkit-details-marker { display: none; }
 #paratrack-react-root .app-shell-workspace { align-items: flex-start; overflow: hidden; }
@@ -327,8 +343,8 @@
 /* The display rules above outrank Tailwind's group-data hidden, so on the icon
    rail the workspace box stayed on screen squeezed to 24px with a clipped gear. */
 #paratrack-react-root [data-collapsible="icon"] :is(.app-shell-workspace, .app-shell-workspace-label) { display: none; }
-#paratrack-react-root .app-shell-popover { position: absolute; z-index: 55; top: calc(100% + .35rem); left: 0; width: max-content; min-width: 13rem; max-width: 20rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--popover); color: var(--popover-foreground); padding: .5rem; }
-#paratrack-react-root .app-shell-popover-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .6rem; border-radius: .35rem; padding: .45rem .5rem; text-align: left; font-size: .85rem; }
+#paratrack-react-root .app-shell-popover { position: absolute; z-index: 55; top: calc(100% + .35rem); left: 0; width: max-content; min-width: 13rem; max-width: 20rem; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--popover); color: var(--popover-foreground); padding: .5rem; }
+#paratrack-react-root .app-shell-popover-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .6rem; border-radius: var(--radius-md); padding: .45rem .5rem; text-align: left; font-size: .85rem; }
 #paratrack-react-root .app-shell-popover-item:hover { background: var(--secondary); }
 #paratrack-react-root .app-shell-popover-item span { color: var(--muted-foreground); font-size: .75rem; }
 
@@ -384,7 +400,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   padding: 0.15rem 0.55rem;
   font-size: 0.75rem;
   font-weight: 600;
@@ -446,7 +462,7 @@
   width: 0.5rem;
   height: 0.5rem;
   flex: 0 0 auto;
-  border-radius: 999px;
+  border-radius: 50%;
 }
 
 #paratrack-react-root .mobile-data-label {
@@ -597,7 +613,7 @@
     left: 50%;
     width: 4rem;
     height: 2rem;
-    border-radius: 1rem;
+    border-radius: var(--radius-full);
     transform: translateX(-50%);
     background: color-mix(in oklab, var(--foreground) 12%, transparent);
   }
@@ -613,7 +629,7 @@
     justify-content: center;
     width: 3.5rem;
     height: 3.5rem;
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     padding: 0;
     box-shadow: 0 6px 16px rgb(0 0 0 / .18);
   }
@@ -643,7 +659,7 @@
     min-height: 3rem;
     align-items: center;
     gap: .75rem;
-    border-radius: .625rem;
+    border-radius: var(--radius-lg);
     padding: .5rem .75rem;
     color: var(--foreground);
     font-size: 1rem;
@@ -972,7 +988,7 @@ html,body{background:#fff!important}
 #paratrack-react-root *{color:#000!important;background-color:transparent!important;border-color:#999!important;box-shadow:none!important}
 }
 .sk-chart{align-items:flex-end;gap:.5rem;height:380px;padding:1rem .5rem 2rem;display:flex}
-.sk-chart>span{background-color:var(--muted);background-image:linear-gradient(90deg, transparent, var(--border), transparent);border-radius:4px 4px 0 0;flex:1}
+.sk-chart>span{background-color:var(--muted);background-image:linear-gradient(90deg, transparent, var(--border), transparent);border-radius:var(--radius-xs) var(--radius-xs) 0 0;flex:1}
 @supports (color:color-mix(in lab, red, red)) {
 .sk-chart>span{background-image:linear-gradient(90deg, transparent, color-mix(in srgb, var(--border) 70%, transparent), transparent)}
 }
@@ -1035,16 +1051,16 @@ body {
 @media (max-width: 1023px) {
   #paratrack-react-root [data-slot="button"] {
     position: relative;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
   }
   #paratrack-react-root [data-slot="button"]::after {
     content: "";
     position: absolute;
     inset: -4px;
   }
-  #paratrack-react-root .period-tabs { border-radius: 9999px; }
-  #paratrack-react-root .mobile-nav-sheet { border-radius: 28px 28px 0 0; }
-  #paratrack-react-root [data-m3-dialog] { border-radius: 28px; }
+  #paratrack-react-root .period-tabs { border-radius: var(--radius-full); }
+  #paratrack-react-root .mobile-nav-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
+  #paratrack-react-root [data-m3-dialog] { border-radius: var(--radius-sheet); }
   #paratrack-react-root .mobile-nav-item-active::before { width: 4rem; }
 }
 
@@ -1087,7 +1103,7 @@ body {
    keeps the native control. */
 #paratrack-react-root [data-slot="input"]:not([type="file"]),
 #paratrack-react-root [data-slot="select-trigger"]:not(.ledger-project),
-#paratrack-react-root select:not([data-slot]) { border-radius: 12px; }
+#paratrack-react-root select:not([data-slot]) { border-radius: var(--radius-xl); }
 /* A native select ignores border-radius while the OS draws its arrow, so it takes
    no appearance of its own: the arrow is a background image and the corner shows. */
 #paratrack-react-root select:not([data-slot]) {
@@ -1107,20 +1123,19 @@ body {
   /* The timesheet's day list: the clear button sits centred on a 56dp minutes field. */
   #paratrack-react-root .ts-row-clear { margin-top: 0.5rem; }
 }
-#paratrack-react-root [data-slot="textarea"] { border-radius: 12px; }
-#paratrack-react-root [data-slot="card"] { border-radius: 12px; }
-#paratrack-react-root [data-slot="checkbox"] { width: 18px; height: 18px; min-height: 18px; border-radius: 2px; align-self: flex-start; }
+#paratrack-react-root [data-slot="textarea"] { border-radius: var(--radius-xl); }
+#paratrack-react-root [data-slot="checkbox"] { width: 18px; height: 18px; min-height: 18px; border-radius: var(--radius-xs); align-self: flex-start; }
 /* A menu is a container of 48dp items with the same corner as the field it opens from. */
-#paratrack-react-root [data-slot="select-content"] { border-radius: 12px; }
+#paratrack-react-root [data-slot="select-content"] { border-radius: var(--radius-xl); }
 #paratrack-react-root [data-slot="select-item"] { min-height: 48px; }
 /* Assist and filter chips are 32dp with an 8dp corner and a 48dp hit area, and
    the timer button is a FAB with the 16dp corner, not a circle; both stay phone-only. */
 @media (max-width: 1023px) {
   #paratrack-react-root [data-chip][data-slot="button"],
-  #paratrack-react-root [data-touch-chip] { position: relative; height: 32px; min-height: 32px; min-width: 44px; justify-content: center; text-align: center; border-radius: 8px; }
+  #paratrack-react-root [data-touch-chip] { position: relative; height: 32px; min-height: 32px; min-width: 44px; justify-content: center; text-align: center; }
   #paratrack-react-root [data-chip][data-slot="button"]::after,
   #paratrack-react-root [data-touch-chip]::after { inset: -8px; }
-  #paratrack-react-root .mobile-nav-fab { border-radius: 16px; }
+  #paratrack-react-root .mobile-nav-fab { border-radius: var(--radius-fab); }
 }
 
 /* Full M3 audit of the phone components: primary tabs 48dp (were 44px) and
@@ -1131,7 +1146,7 @@ body {
 }
 /* An M3 snackbar is at least 48dp tall with a 4dp corner. */
 @media (max-width: 1023px) {
-  #paratrack-react-root [data-snackbar] { min-height: 48px; border-radius: 4px; display: flex; align-items: center; }
+  #paratrack-react-root [data-snackbar] { min-height: 48px; border-radius: var(--radius-xs); display: flex; align-items: center; }
 }
 
 /* M3 list items on the phone: a one-line item is 56dp, a two-line item 72dp.
@@ -1172,7 +1187,7 @@ body {
   /* A name that is a row of its own (the project in the stats list) is a row link, not a sentence link. */
   #paratrack-react-root main div > a.min-w-0 { display: inline-flex; align-items: center; min-height: 44px; }
 }
-  #paratrack-react-root [data-card][data-slot="button"] { height: auto; border-radius: 12px; }
+  #paratrack-react-root [data-card][data-slot="button"] { height: auto; border-radius: var(--radius-xl); }
   /* A field with flex-1 in a column had a zero basis, so its height was the 48px touch floor.
      The basis is now its own height. */
   #paratrack-react-root [data-slot="input"]:not([type="file"]):not(:is(td, th) *) { height: 56px; flex: 0 1 auto; }

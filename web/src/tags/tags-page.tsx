@@ -88,7 +88,7 @@ export function TagsPage({ data }: { data: TagsData }) {
 
   return <main className="mx-auto w-full max-w-5xl space-y-5">
     <header><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "stats.tags")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "tags.blurbFull")}</p></header>
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     <Card><CardHeader><CardTitle>{t(lang, "tags.new")}</CardTitle></CardHeader><CardContent>
       <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end" aria-busy={busy}>
         <datalist id="known-tags">{data.AllTagNames.map(name => <option key={name} value={name} />)}</datalist>
@@ -98,7 +98,7 @@ export function TagsPage({ data }: { data: TagsData }) {
     </CardContent></Card>
     {tags.length ? <Card><CardHeader><CardTitle>{t(lang, "tags.all")} ({tags.length})</CardTitle></CardHeader><CardContent>
       <ul className="flex flex-wrap items-start gap-2" aria-label={t(lang, "tags.all")}>
-        {tags.map(tag => <li key={tag.ID} className="inline-flex max-w-full flex-col gap-1 rounded-lg border px-3 py-1.5 text-sm">
+        {tags.map(tag => <li key={tag.ID} className="inline-flex max-w-full flex-col gap-1 rounded-md border px-3 py-1.5 text-sm">
           <span className="flex max-w-full items-center gap-2">
             <TagIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
             {/* The chip is the way into the time this tag carries — the same

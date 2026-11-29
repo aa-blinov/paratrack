@@ -101,7 +101,7 @@ export function GoalsPage({ data }: { data: GoalsData }) {
 
   return <main className="mx-auto w-full max-w-5xl space-y-5">
     <header><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "nav.goals")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "goals.blurbFull")}{!data.CanManage && ` ${t(lang, "goals.managersSet")}`}</p></header>
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     {data.CanManage && <DisclosureSection title={t(lang, "goals.new")} defaultOpen={!goals.length}>
       <form onSubmit={submit} className="goal-form" aria-busy={busy}>
         <datalist id="goal-activities">{data.Activities.map(activity => <option key={activity.ID} value={activity.Name} />)}</datalist>

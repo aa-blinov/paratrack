@@ -84,7 +84,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
       </form>
       <p className="mt-3 text-xs text-muted-foreground">{t(lang, "pay.rateHint")} <a href="/settings/members" className="underline underline-offset-4">{t(lang, "pay.rateLink")}</a></p>
     </DisclosureSection>}
-    <section aria-labelledby="unapproved-title" className="space-y-3 rounded-lg border border-border p-4 text-sm">
+    <section aria-labelledby="unapproved-title" className="space-y-3 rounded-xl border border-border p-4 text-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="unapproved-title" className="font-medium">{t(lang, "pay.unapprovedTitle")}</h2>
         {/* No action attribute: the form goes back to this page, and the generate form keeps its own selector. */}
@@ -108,7 +108,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
         </li>)}</ul>
       </div> : data.UnapprovedAsked ? <p className="text-muted-foreground">{t(lang, "pay.unapprovedNone")}</p> : null}
     </section>
-    <section id="period" aria-labelledby="period-title" className="space-y-3 rounded-lg border border-border p-4 text-sm">
+    <section id="period" aria-labelledby="period-title" className="space-y-3 rounded-xl border border-border p-4 text-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="period-title" className="font-medium">{t(lang, "pay.periodTitle")}</h2>
         {/* Any day in the month names the month; the store closes the whole month. */}
@@ -230,8 +230,8 @@ function RecalcPreview({ lang, runID, csrfToken, preview }: { lang: string; runI
           <TableRow className="border-t font-semibold"><TableCell>{t(lang, "pdf.total")}</TableCell><TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{preview.Before}</TableCell><TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{preview.After}</TableCell><TableCell /></TableRow>
         </TableBody>
       </Table></div>}
-      {(preview.NoEarnings?.length ?? 0) > 0 && <p role="status" className="rounded-md border border-warning/40 bg-warning/5 p-3">{t(lang, "pay.recalcNoEarnings", (preview.NoEarnings ?? []).join(", "))}</p>}
-      {(preview.NotInRun?.length ?? 0) > 0 && <p role="status" className="rounded-md border border-border p-3 text-muted-foreground">{t(lang, "pay.recalcNotInRun", (preview.NotInRun ?? []).join(", "))}</p>}
+      {(preview.NoEarnings?.length ?? 0) > 0 && <p role="status" className="rounded-xl border border-warning/40 bg-warning/5 p-3">{t(lang, "pay.recalcNoEarnings", (preview.NoEarnings ?? []).join(", "))}</p>}
+      {(preview.NotInRun?.length ?? 0) > 0 && <p role="status" className="rounded-xl border border-border p-3 text-muted-foreground">{t(lang, "pay.recalcNotInRun", (preview.NotInRun ?? []).join(", "))}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {preview.Changed && <form method="POST" action={`/payroll/${runID}/recalculate`}><input type="hidden" name="csrf_token" value={csrfToken} /><input type="hidden" name="expect" value={preview.Expect} /><Button type="submit" size="sm">{t(lang, "pay.recalcApply")}</Button></form>}
         <Button asChild size="sm" variant="ghost"><a href={`/payroll/${runID}`}>{preview.Changed ? t(lang, "pay.recalcCancel") : t(lang, "pay.recalcClose")}</a></Button>

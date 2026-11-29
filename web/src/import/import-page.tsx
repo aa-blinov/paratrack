@@ -69,7 +69,7 @@ function WorkspaceRestore({ lang, csrf }: { lang: string; csrf: string }) {
       </div>
       <Button type="submit" disabled={busy}><Upload aria-hidden="true" />{busy ? t(lang, "imp.workspaceUploading") : t(lang, "imp.workspaceRun")}</Button>
     </form>
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
   </CardContent></Card>
 }
 
@@ -80,7 +80,7 @@ export function ImportPage({ data }: { data: ImportData }) {
   const timeLabel = (value: string) => `${value.slice(5, 7)}-${value.slice(8, 10)} ${value.slice(11, 16).replace(":", ":")}`
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
     <header><h1 className="mb-1 text-2xl font-semibold tracking-tight">{t(lang, "imp.title")}</h1><p className="text-sm text-muted-foreground">{t(lang, "imp.blurb")}</p></header>
-    {data.Error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{data.Error}</p>}
+    {data.Error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{data.Error}</p>}
     <Card><CardHeader><CardTitle>{t(lang, "imp.pick")}</CardTitle></CardHeader><CardContent><form method="post" action="/import/preview" className="grid gap-3 sm:grid-cols-2"><input type="hidden" name="tz" value={formTZ} /><input type="hidden" name="csrf_token" value={data.CSRFToken} />
       <div className="grid gap-1.5"><Label htmlFor="import-provider">{t(lang, "int.provider")}</Label><Select name="provider" value={provider} onValueChange={setProvider}><SelectTrigger id="import-provider"><SelectValue /></SelectTrigger><SelectContent>{providers.map(item => <SelectItem key={item} value={item}>{item === "toggl" ? "Toggl Track" : item === "harvest" ? "Harvest" : "Clockify"}</SelectItem>)}</SelectContent></Select></div>
       <div className="grid gap-1.5"><Label htmlFor="import-secret">{t(lang, "int.secret")}</Label><Input id="import-secret" type="password" name="secret" required placeholder={t(lang, "imp.keyPh")} autoComplete="off" /><p className="text-xs text-muted-foreground">{t(lang, provider === "toggl" ? "imp.key.toggl" : provider === "harvest" ? "imp.key.harvest" : "imp.key.clockify")}</p></div>

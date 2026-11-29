@@ -96,7 +96,7 @@ export function GraphPage({ data }: { data: GraphData }) {
 
     {/* The custom range is one of the periods: its fields belong to it, not
         to «Сегодня», where they read as a second, competing period. */}
-    {data.Period.Label === "custom" && <form method="get" action="/graph" className="no-print flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
+    {data.Period.Label === "custom" && <form method="get" action="/graph" className="no-print flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
       <div className="grid gap-1.5"><Label htmlFor="graph-start">{t(lang, "graph.customFrom")}</Label><DateTimeField id="graph-start" name="start" defaultValue={data.PeriodStartInput} required /></div>
       <div className="grid gap-1.5"><Label htmlFor="graph-end">{t(lang, "graph.customTo")}</Label><DateTimeField id="graph-end" name="end" defaultValue={data.PeriodEndInput} required /></div>
       <input type="hidden" name="period" value="custom" />
@@ -106,7 +106,7 @@ export function GraphPage({ data }: { data: GraphData }) {
       <Button type="submit">{t(lang, "graph.applyPeriod")}</Button>
     </form>}
 
-    {filtered && <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-sm">
+    {filtered && <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 text-sm">
       <span className="text-muted-foreground">{t(lang, "graph.scope")}</span>{data.ProjectFilter && <strong>{data.ProjectName}</strong>}{data.TagFilter && <strong>#{data.TagFilter}</strong>}{data.PersonFilter > 0 && <strong>{data.PersonName}</strong>}
       <Button asChild variant="ghost" size="sm" className="ms-auto"><a href={queryFor(data, data.Period.Label, false)}>{t(lang, "stats.clearFilters")}</a></Button>
     </div>}
@@ -135,7 +135,7 @@ export function GraphPage({ data }: { data: GraphData }) {
     </Card>
 
     {canShowGraph && <Card><CardHeader><CardTitle>{t(lang, "graph.legend")}</CardTitle></CardHeader><CardContent><div ref={legendRef} className="flex flex-wrap gap-2" id="legend-chips">
-      {data.Chart.legend.map((item, index) => <Button variant="ghost" key={`${item.name}:${index}`} type="button" className="legend-chip inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-sm hover:bg-muted" data-series-index={index} aria-pressed="true" title={t(lang, "graph.toggleSeries", item.name)}>
+      {data.Chart.legend.map((item, index) => <Button variant="ghost" key={`${item.name}:${index}`} type="button" className="legend-chip inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-sm hover:bg-muted" data-series-index={index} aria-pressed="true" title={t(lang, "graph.toggleSeries", item.name)}>
         <ColorMark color={activityColor(item.color)} /><span className="truncate">{item.name}</span>
       </Button>)}
     </div></CardContent></Card>}

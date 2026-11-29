@@ -97,7 +97,7 @@ export function GlobalSearch({ lang }: { lang: string }) {
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
     }}
   >
-    <div className="grid w-full max-w-xl gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg">
+    <div className="grid w-full max-w-xl gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg">
       <div className="flex items-center gap-2">
         <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         <Input autoFocus type="search" value={text} onChange={event => setText(event.target.value)} placeholder={t(lang, "search.placeholder")} aria-label={t(lang, "search.title")} className="h-10 min-w-0" />

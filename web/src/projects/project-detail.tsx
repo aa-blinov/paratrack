@@ -48,7 +48,7 @@ function BudgetCard({ data }: { data: ProjectDetailData }) {
         {budget.ForecastLabel && <div><dt>{t(lang, "budget.forecast")}</dt><dd className={`mt-1 font-mono text-base font-medium tabular-nums ${budget.ForecastOver ? "text-warning-ink" : "text-foreground"}`}>{budget.ForecastLabel}</dd>{budget.ForecastShare ? <p className="mt-0.5 font-normal text-muted-foreground">{t(lang, "budget.forecastShare", String(budget.ForecastShare))}</p> : null}</div>}
       </dl> : <p className="text-sm text-muted-foreground">{t(lang, "budget.unset")}</p>}
       {!budget.HasRate && <p className="text-sm text-muted-foreground">{t(lang, "budget.noRate")}</p>}
-      {budget.Over && <p role="status" className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm text-warning-ink">{t(lang, "budget.over")}</p>}
+      {budget.Over && <p role="status" className="rounded-xl border border-warning/40 bg-warning/5 p-3 text-sm text-warning-ink">{t(lang, "budget.over")}</p>}
     </CardContent>
   </Card>
 }

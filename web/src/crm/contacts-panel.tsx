@@ -127,7 +127,7 @@ export function ContactsPanel({ lang, csrf, clients }: { lang: string; csrf: str
           </Select>
           <FieldIssue issue={issue} name="client" id="contacts-client-issue" />
         </div>
-        {contacts === null ? null : contacts.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "crm.noContacts")}</p> : <ul className="grid divide-y rounded-lg border">
+        {contacts === null ? null : contacts.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "crm.noContacts")}</p> : <ul className="grid divide-y rounded-xl border">
           {contacts.map(contact => editingID === contact.id
             ? <li key={contact.id} className="grid gap-3 p-3 text-sm sm:grid-cols-2" aria-busy={busy}>
               <FormIssue issue={editIssue} />

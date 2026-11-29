@@ -389,8 +389,8 @@ export function SchedulePage({ initial }: { initial: ScheduleData }) {
       </div>
     </header>
 
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
-    {notice && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">{notice}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {notice && <p role="status" className="rounded-xl border p-3 text-sm text-muted-foreground">{notice}</p>}
 
     {data.Projects.length ? <>
       {data.Projects.length > 1 && <div className="flex flex-wrap items-center gap-2">

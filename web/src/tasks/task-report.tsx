@@ -26,7 +26,7 @@ export function TaskReport({ lang, from, to, note, rows, total }: { lang: string
       <Button asChild variant="ghost" size="sm"><a href={`${csvHref}&format=excel`} download>{t(lang, "rep.csvExcel")}</a></Button>
     </form>
 
-    {note ? <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{note}</p>
+    {note ? <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{note}</p>
       : rows.length === 0 ? <Card><CardContent className="py-7 text-center"><p className="font-medium">{t(lang, "tasks.reportEmpty")}</p></CardContent></Card>
       : <Card className="overflow-hidden">
         <CardContent className="overflow-x-auto p-0">

@@ -36,7 +36,7 @@ export function WebhookRotate({ id, csrfToken, lang }: { id: number; csrfToken: 
 
   return <div className="grid w-full gap-2">
     <div><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void rotate()}>{t(lang, "wh.rotate")}</Button></div>
-    {secret && <div role="status" className="grid gap-1 rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+    {secret && <div role="status" className="grid gap-1 rounded-xl border border-warning/40 bg-warning/5 p-3 text-sm">
       <span>{t(lang, "wh.rotateOnce")}</span>
       <Input aria-label={t(lang, "wh.rotateSecret")} readOnly value={secret} onFocus={event => event.currentTarget.select()} className="font-mono text-xs" />
     </div>}

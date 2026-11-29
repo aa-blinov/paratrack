@@ -122,7 +122,7 @@ export function ProjectList({ data }: { data: ProjectListData }) {
       {data.Projects?.length ? (
         // Подложка как у карточки: без неё таблица лежит на фоне страницы, и
         // в тёмной теме строки теряются.
-        <div className="min-w-0 overflow-hidden rounded-lg border bg-card">
+        <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
           <Table>
             {/* На телефоне от таблицы остаётся одна полоса, и над ней висит одинокая
           шапка «Проекты» — то же слово, что стоит заголовком страницы. */}

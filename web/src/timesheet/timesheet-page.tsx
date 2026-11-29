@@ -342,7 +342,7 @@ export function TimesheetPage({ initial }: { initial: TimesheetData }) {
 
     <p className="text-sm text-muted-foreground">{data.Person ? t(lang, "ts.personSheetHint") : t(lang, "ts.saveHint")}</p>
     {data.AutoLockNotice && <p className="text-sm text-muted-foreground">{data.AutoLockNotice}</p>}
-    <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
+    <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm">
       <span className="font-medium">{approved ? t(lang, "ts.approvedOn", data.Approval.ApprovedOn) : t(lang, "ts.notApproved")}</span>
       {approved && <span className="text-muted-foreground">{t(lang, data.Approval.CanManage ? "ts.lockedManager" : "ts.lockedMember")}</span>}
       {!approved && !data.Approval.Finished && <span className="text-muted-foreground">{t(lang, "ts.weekRunningNote")}</span>}
@@ -435,7 +435,7 @@ export function TimesheetPage({ initial }: { initial: TimesheetData }) {
       <StatusLine text={saving.size > 0 ? t(lang, "ts.saving") : noticeText} className="text-sm" />
       {lastEdit && <Button type="button" variant="ghost" size="sm" disabled={busy} title={t(lang, "ts.undoCell", lastEdit.activity, lastEdit.date)} onClick={() => void undoLastEdit()}>{t(lang, "toast.undo")}</Button>}
     </div>
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
 
     {planFact.length > 0 && <Card data-plan-fact><CardContent className="p-4">
       <h3 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(lang, "ts.planFactTitle")}</h3>

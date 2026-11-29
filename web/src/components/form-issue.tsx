@@ -9,5 +9,5 @@ export function FieldIssue({ issue, name, id }: { issue: Issue | null; name: str
 /** The refusal that names no input, shown once above the form's buttons. */
 export function FormIssue({ issue }: { issue: Issue | null }) {
   if (!issue || issue.key !== "") return null
-  return <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{issue.message}</p>
+  return <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{issue.message}</p>
 }

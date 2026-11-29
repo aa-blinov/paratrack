@@ -48,6 +48,13 @@ typography:
     letterSpacing: "-0.045em"
 rounded:
   base: "0.625rem"
+  scale:
+    xs: "4px"
+    sm: "6px"
+    md: "8px"
+    lg: "10px"
+    xl: "12px"
+    full: "calc(infinity * 1px)"
 spacing:
   unit: "4px"
 components:
@@ -55,32 +62,32 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
     typography: "{typography.body}"
-    rounded: "{rounded.base}"
-    height: "36px"
-    padding: "0 10px"
+    rounded: "{rounded.scale.full}"
+    height: "40px"
+    padding: "0 24px"
   button-outline:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.base}"
-    height: "36px"
-    padding: "0 10px"
+    rounded: "{rounded.scale.full}"
+    height: "40px"
+    padding: "0 24px"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.foreground}"
-    rounded: "8px"
-    height: "28px"
-    padding: "0 10px"
+    rounded: "{rounded.scale.full}"
+    height: "32px"
+    padding: "0 16px"
   input:
     backgroundColor: "transparent"
     textColor: "{colors.foreground}"
     typography: "{typography.body}"
-    rounded: "{rounded.base}"
-    height: "36px"
+    rounded: "{rounded.scale.xl}"
+    height: "40px"
     padding: "4px 10px"
   card:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
-    rounded: "14px"
+    rounded: "{rounded.scale.xl}"
     padding: "16px"
 ---
 
@@ -257,18 +264,39 @@ as a response to a layer that floats above the page.
 
 ## Shapes
 
-- **Radius base** is `0.625rem` (10px), the `--radius` token. Scales derive from it:
-  `sm` 6px, `md` 8px, `lg` 10px, `xl` 14px.
-- **Buttons** use `lg` (10px) at default size, `md` (8px) at `sm` and `icon` sizes.
-- **Cards** use `xl` (14px) with a 1px ring.
-- **Inputs** use `lg` (10px) with a 1px border at 3:1 contrast against the card.
-- **Pills** (the phone timer button, the activity spine, status pills) are fully round.
-- **Clipping:** the card paints with `overflow-hidden`, so any popover rendered
+- **Radius base** is `0.625rem` (10px), the `--radius` token, and one scale
+  derives from it: `xs` 4px, `sm` 6px, `md` 8px, `lg` 10px, `xl` 12px, `full`
+  (Tailwind's `rounded-full`, written once in `--radius-full` as
+  `calc(infinity * 1px)` so the browser reports one value).
+- **A pressable control is a pill.** Buttons, tabs, chips, the settings
+  sub-navigation, the phone's segmented strip: `full`, whatever their size.
+  The two heights are 40px and 32px. This holds on the phone too, where the
+  Material 3 chip would be 8dp: a chip here is pressable, and one rule for
+  every pressable thing beats a second corner for the same gesture.
+- **A panel is `xl` (12px).** A card, a section drawn with a border, a
+  disclosure, an alert or a notice standing on the page, a popover sheet, a
+  dropdown menu, a text field or a select trigger: one corner for every
+  bordered box, because a person reads a box as one object whatever drew it.
+  A selectable card (`data-card`) is a panel a person can press and keeps the
+  panel corner.
+- **An inner box is `md` (8px).** A menu row, a badge, a tag, a row inside a
+  card. **A status pill is `sm` (6px)**, the corner that stops a 22px label
+  reading as a stadium. **A checkbox is `xs` (4px)**, and a dot is `50%`.
+- **A table cell is square**, and fills the row it sits in.
+- **Fields** carry a 1px border at 3:1 contrast against the card, 40px tall
+  with a mouse and 56px on a touch screen; the corner is the panel's on both.
+- **Clipping:** the card paints with `overflow-hidden`, so the popover rendered
   inside it is portalled out (see Components).
-- **On the phone (below 1024px)** the Material 3 shapes replace the ones above:
-  cards 12dp with no ring (a tonal surface), buttons and segmented tabs fully
-  round, text fields and dropdown triggers 4dp, chips 8dp, menus 4dp, the dialog
-  and the bottom sheet 28dp, the FAB 16dp. See Components for sizes.
+- **On the phone (below 1024px)** the Material 3 shapes apply where they do not
+  fight the rule above: cards 12dp with no ring (a tonal surface), the dialog
+  and the bottom sheet 28dp, the timer button 16dp, the snackbar 4dp, fields
+  56dp tall. Buttons, tabs and chips stay pills.
+
+Measured, not asserted: `e2e/identity_audit.py` walks every role in the app and
+reports the ones drawn with more than one shape, and `e2e/button_audit.py`
+counts the distinct button geometries. Before this section matched the code,
+the payouts screen alone carried cards at 12, sections at 10 and a notice at 12
+while a field was 12 and a chip 8; the button role carried three radii.
 
 ## Components
 
@@ -318,11 +346,12 @@ row). Tables and cards that carry forms or buttons are not list items.
 For each component: the character line first, then shape, colour and states.
 
 ### Buttons
-- **Shape:** `default` 36px tall, `sm` 28px, `icon` 32px square on the desktop.
-  One variant per cluster; do not mix sizes in a row.
-- **Phone (Material 3):** every button is a pill 40dp tall, `icon` buttons are
-  40dp circles. The 48dp touch floor is the hit area, drawn 4px outside the
-  visible shape in `::after`, so the shape stays at 40dp.
+- **Shape:** a pill at every size and on both devices. `default` 40px tall,
+  `sm` 32px, `icon` 40px square, `icon-sm` 32px square. One variant per
+  cluster; do not mix sizes in a row.
+- **Touch floor:** 48px is the hit area, drawn 4px outside the visible shape in
+  `::after` (8px for the small sizes), so the shape keeps its own height
+  (`test_mobile_navigation.py` measures the area, not only the box).
 - **Primary:** brand violet `oklch(0.52 0.185 284)` with `oklch(0.99 0 0)` text
   (dark theme: pale violet with a deep violet ink).
 - **Outline:** card ground with a hairline border on the paper.
@@ -335,7 +364,9 @@ For each component: the character line first, then shape, colour and states.
 
 ### Inputs and fields
 - **Style:** transparent ground, 1px `--input` border at 3:1 against the card
-  and the muted row, 10px radius, 36px tall.
+  and the muted row, the panel's 12px radius, 40px tall and 56px on a touch
+  screen. A dense table cell keeps 32px. Dropdown triggers, menus and the
+  textarea take the same corner.
 - **Text size:** 16px on a phone (iOS zoom), 14px from `md` up.
 - **Focus:** the `--ring` colour with a 3px ring at 50% opacity.
 - **Date and time fields** use `DateField` / `DateTimeField`
@@ -345,7 +376,8 @@ For each component: the character line first, then shape, colour and states.
   no room below. Native `<input type="date">` is not used.
 
 ### Cards
-- **Shape:** 14px radius, 1px ring, `--card` ground on the warm paper.
+- **Shape:** 12px radius, 1px ring, `--card` ground on the warm paper. A section
+  drawn with a border instead of the `Card` component takes the same corner.
 - **Title and body** align together. An empty state inside a card follows the
   card's title, not a centred block.
 - **Tables** become labelled cards on a phone; cells that carry a time or a sum

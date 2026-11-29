@@ -76,7 +76,7 @@ export function TwoFactorCard({ data }: { data: ProfileData }) {
   return <Card><CardHeader><CardTitle>{t(lang, "profile.twoFactor.title")}</CardTitle><CardDescription>{t(lang, "profile.twoFactor.blurb")}</CardDescription></CardHeader>
     <CardContent className="grid max-w-xl gap-4" aria-busy={busy}>
       <p className="text-sm font-medium">{enabled ? t(lang, "profile.twoFactor.on") : t(lang, "profile.twoFactor.off")}</p>
-      {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
       {codes && <div className="grid gap-2 rounded-md border p-3">
         <p className="font-medium">{t(lang, "profile.twoFactor.codesTitle")}</p>
         <p className="text-sm text-muted-foreground">{t(lang, "profile.twoFactor.codesHint")}</p>

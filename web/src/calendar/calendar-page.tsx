@@ -147,7 +147,7 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
 
   // The events of a day, each opening into its notes and the actions its author or a manager has.
   function renderEvents(list: CalendarEvent[]) {
-    return <ul className="grid divide-y rounded-lg border">
+    return <ul className="grid divide-y rounded-xl border">
       {list.map(event => {
         const open = selectedID === event.id
         return <li key={event.id} className="px-3">
@@ -183,7 +183,7 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
 
   return <main className="mx-auto w-full max-w-3xl space-y-5">
     <header><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "nav.calendar")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "cal.zoneLabel")}: {data.Zone}</p></header>
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     <DisclosureSection title={t(lang, "cal.newEvent")}>
       <EventForm lang={lang} csrf={data.CSRFToken} canManage={data.CanManage} members={members} startAt={defaultStart} syncProviders={data.SyncProviders} userID={data.UserID} onSaved={() => void load(first, last)} />
     </DisclosureSection>
@@ -217,7 +217,7 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
         })}
       </div>
       : <>
-        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border bg-border">
+        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border bg-border">
           {gridDays.slice(0, 7).map(day => <div key={`head-${day}`} className="bg-muted/40 px-1 py-1 text-center text-xs font-medium text-muted-foreground">{capitalize(dayName(locale, day, { weekday: "short" }))}</div>)}
           {gridDays.map(day => {
             const list = byDay.get(day) ?? []

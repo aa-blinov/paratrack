@@ -143,7 +143,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
 
     {rounding && <p data-rounding className="text-xs text-muted-foreground">{rounding}</p>}
 
-    {!data.Billable && <div role="alert" className="flex flex-col gap-3 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm sm:flex-row sm:items-center">
+    {!data.Billable && <div role="alert" className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning/5 p-4 text-sm sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 gap-3">
         <AlertTriangle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warning-ink" />
         <div className="min-w-0"><p className="font-medium">{t(lang, "inv.noRateTitle")}</p><p className="text-muted-foreground">{t(lang, "inv.noRateHint")}</p></div>
@@ -165,7 +165,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
       </ul></CardContent>
     </Card>}
 
-    {data.CanManage && !!data.Unassigned.length && <Disclosure className="group rounded-lg border bg-card">
+    {data.CanManage && !!data.Unassigned.length && <Disclosure className="group rounded-xl border bg-card">
       <DisclosureTrigger className="flex cursor-pointer list-none items-start gap-3 p-4 text-sm marker:hidden">
         <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1"><strong>{t(lang, "inv.unassignedTitle")}</strong><span className="mt-1 block text-muted-foreground">{t(lang, "inv.unassignedHint")}</span></span><ChevronDown aria-hidden="true" className="mt-0.5 size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
@@ -273,7 +273,7 @@ export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
     <InvoiceFlash data={data} />
     <InvoiceActions data={data} />
 
-    {inv.Status === "void" && <p role="status" className="rounded-md border border-destructive/40 p-3 text-sm">{t(lang, "inv.voidedBecause")}{inv.VoidReason ? `: ${inv.VoidReason}` : ""}</p>}
+    {inv.Status === "void" && <p role="status" className="rounded-xl border border-destructive/40 p-3 text-sm">{t(lang, "inv.voidedBecause")}{inv.VoidReason ? `: ${inv.VoidReason}` : ""}</p>}
     <Card className="print:border-0"><CardContent className="space-y-5 p-5 sm:p-7">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>{inv.Logo && <img src={inv.Logo} alt="" width={192} height={48} className="mb-3 h-12 w-48 object-contain" />}<h1 className="text-2xl font-semibold tracking-tight">{t(lang, "inv.invoice")} <span className="font-mono">{inv.Number}</span></h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "pdf.issued")} {inv.IssuedLabel}</p></div>
@@ -323,7 +323,7 @@ export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
       {data.MailReady && (inv.Status === "sent" || inv.Status === "paid") && <form method="POST" action={`/invoices/${inv.ID}/resend`} className="flex flex-wrap gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Label className="sr-only" htmlFor="resend-to">{t(lang, "inv.clientEmail")}</Label><Input id="resend-to" type="email" name="to" required defaultValue={inv.ClientEmail} className="min-w-56 flex-1" /><Button type="submit" size="sm" variant="outline"><Mail aria-hidden="true" />{t(lang, "inv.resend")}</Button><label className="flex w-full items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" name="no_act" value="1" className="accent-primary" />{t(lang, "inv.sendNoAct")}</label></form>}
       <div>{data.MailReady ? inv.Status !== "draft" ? null : <><form method="POST" action={`/invoices/${inv.ID}/send`} className="flex flex-wrap gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Label className="sr-only" htmlFor="send-to">{t(lang, "inv.clientEmail")}</Label><Input id="send-to" type="email" name="to" required defaultValue={inv.ClientEmail} placeholder="buh@romashka.ru" className="min-w-56 flex-1" /><Button type="submit" size="sm"><Mail aria-hidden="true" />{t(lang, "inv.send")}</Button><label className="flex w-full items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" name="no_act" value="1" className="accent-primary" />{t(lang, "inv.sendNoAct")}</label></form><p className="mt-1 text-xs text-muted-foreground">{t(lang, "inv.sendHint")}</p></> : <><div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="ghost"><a href={`/invoices/${inv.ID}/letter.eml`}><Download aria-hidden="true" />{t(lang, "inv.letterFile")}</a></Button><Button asChild size="sm" variant="ghost"><a href={data.MailtoURL}><Mail aria-hidden="true" />{t(lang, "inv.sendMailto")}</a></Button></div><p className="mt-1 text-xs text-muted-foreground">{t(lang, "inv.mailtoHint")}</p><p className="mt-1 text-xs text-muted-foreground">{t(lang, "inv.letterFileHint")}</p></>}</div>
 
-      {inv.DriftMessage && <p role="status" className="rounded-md border p-3 text-sm">{inv.DriftMessage}</p>}
+      {inv.DriftMessage && <p role="status" className="rounded-xl border p-3 text-sm">{inv.DriftMessage}</p>}
       {inv.Status === "draft" && <Disclosure className="group border-t pt-4">
         <DisclosureTrigger className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-medium sm:min-h-0">{t(lang, "inv.edit")}<ChevronDown aria-hidden="true" className="size-4 transition-transform group-data-[state=open]:rotate-180" /></DisclosureTrigger>
         <form method="POST" action={`/invoices/${inv.ID}/edit`} className="mt-3 grid gap-3 sm:grid-cols-2">
