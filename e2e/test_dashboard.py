@@ -576,16 +576,19 @@ def main() -> int:
               and page.locator('#paratrack-react-root table').count() == 1)
         # A row starts closed and opens on demand: the activities are what the
         # card used to reduce to a bare count.
-        toggle = project_row.locator('button[aria-controls^="project-activities-"]')
+        # The toggle points at its panel only while the panel exists: an
+        # aria-controls naming an id that is not on the page is silence for a
+        # screen reader, so the row carries no id until it opens.
+        toggle = project_row.locator("button[aria-expanded]").first
+        panel = page.locator('#paratrack-react-root tbody tr[id^="project-activities-"]')
         check("the row's activity toggle starts closed", toggle.get_attribute("aria-expanded") == "false")
-        activities_panel = page.locator("#project-activities-" + toggle.get_attribute("aria-controls").removeprefix("project-activities-"))
-        check("activities stay hidden until asked for", activities_panel.count() == 0)
+        check("activities stay hidden until asked for", panel.count() == 0)
         toggle.click()
         check("the row opens into its activities", toggle.get_attribute("aria-expanded") == "true"
-              and activities_panel.count() == 1)
+              and panel.count() == 1 and toggle.get_attribute("aria-controls") == panel.get_attribute("id"))
         toggle.click()
         check("the row closes again", toggle.get_attribute("aria-expanded") == "false"
-              and activities_panel.count() == 0)
+              and panel.count() == 0)
         original_theme = page.locator("html").get_attribute("data-theme")
         page.locator('#paratrack-react-root [data-slot="table"]').first.evaluate("el => document.documentElement.dataset.theme = 'paratrack-dark'")
         # The table has no paint of its own: it sits on a card, so the token

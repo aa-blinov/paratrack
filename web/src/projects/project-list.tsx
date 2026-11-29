@@ -54,7 +54,10 @@ function ProjectRow({ data, project, open, onToggle }: {
             size="icon"
             className="shrink-0"
             aria-expanded={open}
-            aria-controls={panelID}
+            // The row of activities is rendered only while open, and a
+            // reference to an id that is not on the page is silence for a
+            // screen reader: the control points at the panel once it exists.
+            aria-controls={open ? panelID : undefined}
             aria-label={t(lang, "projects.toggleActivities", project.Name)}
             onClick={onToggle}
           >

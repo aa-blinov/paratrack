@@ -360,8 +360,10 @@ export function SchedulePage({ initial }: { initial: ScheduleData }) {
   return <main className="mx-auto w-full max-w-6xl space-y-4">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div><h1 className="type-page">{t(lang, "sch.title")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, data.CanManage ? "sch.blurb" : "sch.blurbMember")}</p></div>
-      <div className="flex flex-col items-end gap-2">
-        <nav className="week-nav flex items-center gap-1" aria-label={t(lang, "sch.title")}>
+      {/* The week label, five controls and the repeat-week row are wider than a
+          phone: they wrap rather than push the page sideways. */}
+      <div className="flex min-w-0 max-w-full flex-col items-end gap-2">
+        <nav className="week-nav flex flex-wrap items-center justify-end gap-1" aria-label={t(lang, "sch.title")}>
           <Button asChild variant="ghost" size="icon" className="text-foreground" title={t(lang, "sch.prev")}><a href={`/schedule?date=${data.PrevWeek}`} aria-label={t(lang, "sch.prev")}><ArrowLeft aria-hidden="true" /></a></Button>
           <span className="whitespace-nowrap px-2 font-mono text-sm">{data.WeekLabel}</span>
           <Button asChild variant="ghost" size="icon" className="text-foreground" title={t(lang, "sch.next")}><a href={`/schedule?date=${data.NextWeek}`} aria-label={t(lang, "sch.next")}><ArrowRight aria-hidden="true" /></a></Button>
@@ -377,7 +379,7 @@ export function SchedulePage({ initial }: { initial: ScheduleData }) {
           {copyHint && <span className="text-xs text-muted-foreground">{copyHint}</span>}
           {/* A plan that holds for a while is set once: the weeks ahead that
               already have a plan are skipped, and the notice names them. */}
-          {!data.WeekEmpty && <div className="flex items-center gap-1">
+          {!data.WeekEmpty && <div className="flex flex-wrap items-center justify-end gap-1">
             <Button type="button" variant="outline" size="sm" disabled={saving !== null} onClick={() => void copyWeek(repeatWeeks)}>
               <Copy aria-hidden="true" />{t(lang, "sch.repeatWeek")}
             </Button>
