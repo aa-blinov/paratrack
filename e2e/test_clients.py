@@ -105,6 +105,40 @@ def submit_form(page: Page, form: str) -> None:
     page.wait_for_load_state("networkidle")
 
 
+def client_id(page: Page) -> str:
+    """The project form's own client field, which the picker drives."""
+    field = page.locator('form#project-settings input[name="client_id"], input[name="client_id"]').first
+    return field.input_value() if field.count() else ""
+
+
+def pick_option(page: Page, trigger, client_name: str) -> bool:
+    """Choose one item of an open Radix listbox, and say whether it took.
+
+    The listbox highlights its items as the arrows walk over them, and Enter
+    chooses the highlighted one, so the walk stops when the highlighted label
+    is exactly the wanted name. A kept database holds clients of earlier runs
+    whose names begin the same way, so a walk that greps the text can stop one
+    item early and attach a neighbour; each step is therefore read back after
+    it lands. The trigger's own label is the answer, because the client's name
+    is also the name of an option and the page says nothing about the choice.
+    """
+    if trigger.get_attribute("aria-expanded") != "true":
+        trigger.click()
+        page.wait_for_timeout(200)
+    listbox = page.locator('[role="listbox"]').last
+    picked = ""
+    for _ in range(60):
+        highlighted = listbox.locator('[data-highlighted]')
+        picked = highlighted.first.inner_text().strip() if highlighted.count() else ""
+        if picked == client_name:
+            break
+        page.keyboard.press("ArrowDown")
+        page.wait_for_timeout(120)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    return client_name in trigger.inner_text()
+
+
 def fill_client(page: Page, scope: str, name: str, email: str, details: str = "", contract: str = "") -> None:
     page.fill(f'{scope} input[name="name"]', name)
     page.fill(f'{scope} input[name="email"]', email)
@@ -196,17 +230,15 @@ def main() -> int:
         picked = next((i for i, n in enumerate(names) if client_name in n), None)
         check("the picker offers the client", picked is not None, " | ".join(names))
         if picked is not None:
-            # Radix unmounts the listbox the instant an item is chosen, so a
-            # normal click waits on an element that is already gone. Dispatch
-            # the event straight at the item instead.
-            # Click the item by coordinates: the listbox is portalled, and its
-            # items are re-rendered while React settles, so locator-based
-            # clicks keep waiting on a node that is replaced mid-gesture.
-            box = options.nth(picked).bounding_box()
-            if box:
-                page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            chosen = pick_option(page, picker, client_name)
+            check("the picker took the client", chosen, f"client_id={client_id(page)!r}")
             submit_form(page, edit_form)
-            check("the project keeps the client", client_name in page.content(), page.url)
+            # The picker's own hidden field is the honest proof: the client's
+            # name on the page is also the name of an option in the list.
+            page.goto(f"{BASE}/projects/{slug}", wait_until="networkidle")
+            open_all_sections(page)
+            check("the project keeps the client", client_id(page) != "",
+                  f"client_id={client_id(page)!r}")
 
         page.goto(f"{BASE}/projects/{slug}", wait_until="networkidle")
         open_all_sections(page)

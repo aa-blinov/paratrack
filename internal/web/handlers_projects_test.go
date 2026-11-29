@@ -288,3 +288,38 @@ func TestProjectUpdate_AcceptsFormattedBudgetFromTheForm(t *testing.T) {
 		t.Fatalf("budget = %v, want %d cents", budget, 600_000_00)
 	}
 }
+
+// The client picker posts an empty value for "no client", and the form always
+// carries it. Read with ParseInt straight, that empty value was a broken id:
+// the save was refused with «Клиент не найден» and every other field of the
+// form went with it, so a project without a client could not be edited at all
+// once the clients section was on.
+func TestProjectUpdate_SavesWithoutAClient(t *testing.T) {
+	e := newProjectTestEnv(t)
+	project := createProject(t, e, "Сайт", "sait")
+
+	form := url.Values{
+		"name": {"Сайт"}, "color": {"#7c8499"}, "budget": {"250000"},
+		"client_id": {""}, "billable": {"1"}, "estimate_minutes": {""},
+		"rate": {""}, "currency": {""}, "deadline": {""}, "lead_user_id": {""},
+	}
+	w := e.do("POST", "/projects/"+project, []byte(form.Encode()), "application/x-www-form-urlencoded")
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("save: code=%d", w.Code)
+	}
+	if location := w.Header().Get("Location"); strings.Contains(location, "flash=e%3A") || strings.Contains(location, "flash=e:") {
+		t.Fatalf("a project with no client must save, got %q", location)
+	}
+	var budget *int
+	var clientID *int64
+	if err := e.db.TestSQL().QueryRowContext(t.Context(),
+		`SELECT budget_cents, client_id FROM projects WHERE slug = ?`, project).Scan(&budget, &clientID); err != nil {
+		t.Fatal(err)
+	}
+	if budget == nil || *budget != 250_000_00 {
+		t.Fatalf("budget = %v, want %d cents", budget, 250_000_00)
+	}
+	if clientID != nil {
+		t.Fatalf("client_id = %v, want no client", *clientID)
+	}
+}

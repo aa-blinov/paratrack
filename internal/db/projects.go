@@ -393,8 +393,10 @@ func (d *DB) UpdateProjectWithOptions(ctx context.Context, request appmodel.Proj
 				return model.Project{}, err
 			}
 		}
+		// Zero is the form saying "no client": it has to land as NULL, because
+		// the column holds a reference and there is no row with id zero.
 		query += `, client_id = ?`
-		args = append(args, *request.Update.ClientID)
+		args = append(args, nullIfZero(*request.Update.ClientID))
 	}
 	query += ` WHERE id = ? AND team_id = ?`
 	args = append(args, request.ProjectID, request.TeamID)

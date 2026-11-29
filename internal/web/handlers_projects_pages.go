@@ -352,12 +352,20 @@ func (s *Server) handleProjectUpdateForm(w http.ResponseWriter, r *http.Request)
 	billable := r.Form.Get("billable") == "1" || r.Form.Get("billable") == "on" || r.Form.Get("billable") == "true"
 	update.Billable = &billable
 	// The client picker is always present in the project form, so an empty
-	// value means "detach" rather than "leave as is".
+	// value means "detach" rather than "leave as is". It used to be read with
+	// ParseInt straight, which refused the empty value as a broken id: a
+	// project without a client could not be saved at all, and every field of
+	// the form went with it.
 	if _, sent := r.Form["client_id"]; sent {
-		clientID, convErr := strconv.ParseInt(strings.TrimSpace(r.Form.Get("client_id")), 10, 64)
-		if convErr != nil || clientID < 0 {
-			http.Redirect(w, r, "/projects/"+slug+"?flash="+encodeFlash(false, i18n.T(resolveLang(r), "flash.msg.bad client")), http.StatusSeeOther)
-			return
+		raw := strings.TrimSpace(r.Form.Get("client_id"))
+		clientID := int64(0)
+		if raw != "" {
+			parsed, convErr := strconv.ParseInt(raw, 10, 64)
+			if convErr != nil || parsed < 0 {
+				http.Redirect(w, r, "/projects/"+slug+"?flash="+encodeFlash(false, i18n.T(resolveLang(r), "flash.msg.bad client")), http.StatusSeeOther)
+				return
+			}
+			clientID = parsed
 		}
 		update.ClientID = &clientID
 	}
