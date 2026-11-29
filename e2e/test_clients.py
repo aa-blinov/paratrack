@@ -105,11 +105,13 @@ def submit_form(page: Page, form: str) -> None:
     page.wait_for_load_state("networkidle")
 
 
-def fill_client(page: Page, scope: str, name: str, email: str, details: str = "") -> None:
+def fill_client(page: Page, scope: str, name: str, email: str, details: str = "", contract: str = "") -> None:
     page.fill(f'{scope} input[name="name"]', name)
     page.fill(f'{scope} input[name="email"]', email)
     if details:
         page.fill(f'{scope} textarea[name="details"]', details)
+    if contract:
+        page.fill(f'{scope} input[name="contract"]', contract)
 
 
 def main() -> int:
@@ -118,6 +120,9 @@ def main() -> int:
     # directory ends up with several cards called the same thing and the page
     # under test is whichever one happens to be first.
     client_name = f'ООО «Ромашка» {int(time.time())}'
+    # The agreement the documents are issued under: it is printed in the
+    # invoice and the act, so the card has to keep it word for word.
+    contract = "Договор №17/2026 от 12.01.2026"
     # The client name must repeat — refusing a duplicate is one of the checks
     # — but the project name must not, or a re-run on a kept database fails on
     # a slug it used last time.
@@ -142,10 +147,11 @@ def main() -> int:
         # ---------------------------------------------------------------- 2
         print("\n== 2. A client card is filed")
         page.evaluate("document.querySelector('details#client-new') && (document.querySelector('details#client-new').open = true)")
-        fill_client(page, 'form[action="/clients"]', client_name, "buh@romashka.ru", "ИНН 7707083893")
+        fill_client(page, 'form[action="/clients"]', client_name, "buh@romashka.ru", "ИНН 7707083893", contract)
         submit_form(page, 'form[action="/clients"]')
         check("card is listed", client_name in page.content(), page.url)
         check("the address it was given is kept", "buh@romashka.ru" in page.content())
+        check("the agreement it was filed under is kept", contract in page.content())
         page.screenshot(path=str(SHOTS / "clients-list.png"), full_page=True)
 
         # ---------------------------------------------------------------- 3
@@ -263,6 +269,8 @@ def main() -> int:
         page.wait_for_timeout(300)
         row_form = page.locator('form[action^="/clients/"]').filter(has=page.locator('input[name="name"]')).first
         check("the edit form belongs to this client", row_form.locator('input[name="name"]').input_value() == client_name)
+        check("the edit form carries the agreement", row_form.locator('input[name="contract"]').input_value() == contract,
+              row_form.locator('input[name="contract"]').input_value())
         trigger = row_form.locator("[id$='-billing-day']").first
         expect(trigger).to_be_visible(timeout=5000)
         trigger.click()

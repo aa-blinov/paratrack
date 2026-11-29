@@ -71,6 +71,7 @@ func (s *Server) handleInvoiceCreate(w http.ResponseWriter, r *http.Request) {
 		Start: start, End: end,
 		Options: appmodel.InvoiceOptions{
 			ClientDetails: clientDetails, ClientEmail: clientEmail,
+			Contract:  strings.TrimSpace(r.PostForm.Get("contract")),
 			ProjectID: projectID, ByPerson: byPerson, RememberClient: projectID > 0,
 			UpdateClientCard: r.PostForm.Get("update_client_card") != "",
 		},

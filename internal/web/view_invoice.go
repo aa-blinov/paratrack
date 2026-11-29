@@ -52,7 +52,10 @@ type invoiceVM struct {
 	IssuedISO                             string `json:"-"`
 	VATIncludedRU                         string `json:"-"`
 	SellerDetails, ClientDetails, VATNote string
-	ClientEmail, Receipt                  string
+	// Contract is the agreement the document names, if the client's card
+	// carried one when the draft was made.
+	Contract             string
+	ClientEmail, Receipt string
 	// HasClientCard is a draft whose project has a client card the edit form
 	// can update; without one the "update the card too" box is not offered.
 	HasClientCard    bool
@@ -86,6 +89,8 @@ type invoiceProjectOpt struct {
 	Selected, Eligible                     bool
 	// HasClientCard offers "update the client card too" on the new invoice.
 	HasClientCard bool
+	// Contract is the agreement on the client's card, copied into the draft.
+	Contract string
 	// BillingDay and BillingEndDay are the client's period as two days of the
 	// month (1 to 28, and any day to 31 where 31 is the month's last day), and
 	// PeriodStart/PeriodEnd are the window that period closed on, as dates the
@@ -233,6 +238,7 @@ func (s *Server) invoiceVMFor(r *http.Request, id int64, includeStripeReadiness 
 		IssuedLabel:   fmtDate(lang, inv.CreatedAt.In(userLoc(r))),
 		IssuedISO:     inv.CreatedAt.In(userLoc(r)).Format("2006-01-02"),
 		SellerDetails: inv.SellerDetails, ClientDetails: inv.ClientDetails, VATNote: inv.VATNote,
+		Contract:    inv.Contract,
 		ClientEmail: inv.ClientEmail, Receipt: inv.Receipt,
 		DueISO: inv.DueDate, DueLabel: invoiceDueLabel(lang, inv.DueDate),
 		Overdue: invoiceOverdue(inv.Status, inv.DueDate, userNow(r).Format("2006-01-02")),

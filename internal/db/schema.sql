@@ -73,6 +73,10 @@ CREATE TABLE IF NOT EXISTS clients (
     details TEXT NOT NULL DEFAULT '',
     currency TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
+    -- The contract this client is billed under (number and date, free text):
+    -- procurement and the lawyer ask for it on the invoice and the act, and the
+    -- card is the only place it is typed.
+    contract TEXT NOT NULL DEFAULT '',
     -- The window this client's books close on: the day the period starts (1 =
     -- the calendar month) and the day it closes (31 = the month's last day, and
     -- an end before the start closes in the next month). Their rule, not the

@@ -154,6 +154,8 @@ export interface ClientRow {
   Email: string
   Details: string
   Notes: string
+  /** The agreement this client is billed under, printed on the invoice and the act. */
+  Contract: string
   Currency: string
   Archived: boolean
   Projects: number
@@ -186,6 +188,8 @@ export interface ClientDetailClient {
   Email: string
   Details: string
   Notes: string
+  /** The agreement this client is billed under, printed on the invoice and the act. */
+  Contract: string
   Currency: string
   Archived: boolean
   /** The day of the month this client's period starts, 1 being the calendar month. */
@@ -706,6 +710,8 @@ export interface InvoiceProjectOption {
   ClientName: string
   ClientDetails: string
   ClientEmail: string
+  /** The agreement on the client's card, copied into the draft. */
+  Contract?: string
   Selected: boolean
   Eligible: boolean
   HasClientCard?: boolean

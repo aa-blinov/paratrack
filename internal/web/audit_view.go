@@ -30,6 +30,12 @@ func auditRowTexts(lang i18n.Lang, entry model.AuditEntry, names map[int64]strin
 			return entry.Meta, ""
 		}
 		return entry.Target, ""
+	case "session.edit":
+		// The meta is "field: before -> after". The field name is a column, so it
+		// is read here as the person called it in the editor, and the arrow is the
+		// one the screen uses; without this the row named the session and nothing
+		// about the edit, which is the one thing the journal exists for.
+		return entry.Target, sessionEditDetail(lang, entry.Meta)
 	case "workspace.restore":
 		id, err := strconv.ParseInt(strings.TrimPrefix(entry.Target, "team:"), 10, 64)
 		if err != nil || id != teamID {
@@ -40,6 +46,40 @@ func auditRowTexts(lang i18n.Lang, entry model.AuditEntry, names map[int64]strin
 	// member.remove and invoice.delete already keep the name and the number as the
 	// target; their meta holds a code and stays off the page.
 	return entry.Target, ""
+}
+
+// sessionEditDetail writes one edit as "field: before → after" with the field's
+// name in the reader's language. A value the workflow wrote in another shape is
+// shown as it came, because a journal that hides what it cannot parse is worse
+// than one that shows it raw.
+func sessionEditDetail(lang i18n.Lang, meta string) string {
+	field, rest, ok := strings.Cut(meta, ": ")
+	if !ok {
+		return meta
+	}
+	label := sessionFieldLabel(lang, field)
+	if label == "" {
+		return meta
+	}
+	return label + ": " + strings.ReplaceAll(rest, " -> ", " → ")
+}
+
+// sessionFieldLabel names the field an edit touched. An unknown field returns
+// empty and the row keeps the code.
+func sessionFieldLabel(lang i18n.Lang, field string) string {
+	switch field {
+	case "start_at":
+		return i18n.T(lang, "audit.field.startAt")
+	case "end_at":
+		return i18n.T(lang, "audit.field.endAt")
+	case "accumulated_seconds":
+		return i18n.T(lang, "audit.field.duration")
+	case "project_id":
+		return i18n.T(lang, "audit.field.project")
+	case "note":
+		return i18n.T(lang, "audit.field.note")
+	}
+	return ""
 }
 
 // roleLabel names a role for the journal. An unknown role code is shown as it is.

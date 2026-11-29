@@ -93,6 +93,13 @@ func renderDocPDF(inv invoiceVM, teamName string, lang i18n.Lang, act bool) ([]b
 	pdf.SetFont("Inter", "", 9)
 	grey()
 	pdf.CellFormat(0, 5, T("inv.period")+": "+inv.PeriodLabel, "", 1, "L", false, 0, "")
+	// The agreement the document stands on: a client's lawyer and their
+	// procurement both look for it, and a document without it comes back.
+	// The act names it once, in the sentence under the work (act.grounds),
+	// so the header does not repeat it there.
+	if inv.Contract != "" && !act {
+		pdf.CellFormat(0, 5, T("pdf.contract")+": "+inv.Contract, "", 1, "L", false, 0, "")
+	}
 	if inv.DueLabel != "" {
 		pdf.CellFormat(0, 5, T("inv.due")+": "+inv.DueLabel, "", 1, "L", false, 0, "")
 	}
@@ -145,6 +152,9 @@ func renderDocPDF(inv invoiceVM, teamName string, lang i18n.Lang, act bool) ([]b
 		pdf.Ln(6)
 		pdf.SetFont("Inter", "", 9)
 		pdf.MultiCell(0, 5, T("act.statement"), "", "L", false)
+		if inv.Contract != "" {
+			pdf.MultiCell(0, 5, T("act.grounds")+": "+inv.Contract, "", "L", false)
+		}
 		// Two parties, two signatures, two stamps: a certificate of completion
 		// is signed by both, and an act without the lines is a draft nobody can
 		// sign. The names sit above the rules, the captions under them.

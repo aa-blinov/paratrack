@@ -36,6 +36,12 @@ func TestAuditRowTextsReadEachActionAsWords(t *testing.T) {
 		{"restore names this workspace", row("workspace.restore", "team:1", "участников: 3, счетов: 5"), 1, "Студия", "Студия", ""},
 		{"restore of another workspace names nothing", row("workspace.restore", "team:9", "участников: 3, счетов: 5"), 1, "Студия", "", ""},
 		{"other actions keep their target", row("invoice.create", "INV-2026-001", ""), 1, "", "INV-2026-001", ""},
+		// An edit names the field in the reader's words and the arrow the screen
+		// uses: the row has to say what changed, not only which session it was.
+		{"session edit reads as the field and the change", row("session.edit", "session:482", "start_at: 2026-10-05T09:00:00.000 -> 2026-10-05T10:00:00.000"), 1, "", "session:482", "Начало: 2026-10-05T09:00:00.000 → 2026-10-05T10:00:00.000"},
+		{"a duration edit names the duration", row("session.edit", "session:482", "accumulated_seconds: 3600 -> 5400"), 1, "", "session:482", "Длительность: 3600 → 5400"},
+		{"an unknown field keeps the meta as it came", row("session.edit", "session:482", "rate: 1 -> 2"), 1, "", "session:482", "rate: 1 -> 2"},
+		{"meta in another shape is shown whole", row("session.edit", "session:482", "правка"), 1, "", "session:482", "правка"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

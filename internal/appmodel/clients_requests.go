@@ -93,6 +93,8 @@ type ClientCreateRequest struct {
 	Details  string
 	Currency string
 	Notes    string
+	// Contract is the agreement the client is billed under, free text.
+	Contract string
 	// BillingDay is the day of the month the client's billing period starts
 	// (1 = the calendar month) and BillingEndDay the day it closes on (31 = the
 	// month's last day). Both are the workspace's default when a caller omits
@@ -109,6 +111,7 @@ type ClientUpdate struct {
 	Details  string
 	Currency *string
 	Notes    string
+	Contract string
 	Archived *bool
 	// BillingDay and BillingEndDay are pointers for the same reason Currency is:
 	// a caller that only archives or restores a card must not reset a rule it

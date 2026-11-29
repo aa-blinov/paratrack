@@ -45,6 +45,7 @@ type clientRow struct {
 	Email    string
 	Details  string
 	Notes    string
+	Contract string
 	Currency string
 	Archived bool
 	Projects int
@@ -124,6 +125,7 @@ func (s *Server) handleClientsList(w http.ResponseWriter, r *http.Request) {
 		}
 		if manage {
 			row.Email, row.Details, row.Notes = c.Email, c.Details, c.Notes
+			row.Contract = c.Contract
 		}
 		if agg := rollup[c.ID]; agg != nil {
 			row.Projects = agg.projects
@@ -246,6 +248,7 @@ func (s *Server) handleClientCreate(w http.ResponseWriter, r *http.Request) {
 	_, err := s.services.Clients.Create(r.Context(), appmodel.ClientCreateRequest{
 		TeamID: teamID(r), CallerID: authenticatedUserID(r), Name: name, Email: email,
 		Details: r.FormValue("details"), Currency: currency, Notes: r.FormValue("notes"),
+		Contract:   r.FormValue("contract"),
 		BillingDay: billingDay, BillingEndDay: billingEndDay,
 	})
 	if err != nil {
@@ -294,7 +297,7 @@ func (s *Server) handleClientUpdate(w http.ResponseWriter, r *http.Request) {
 		TeamID: teamID(r), ClientID: id, CallerID: authenticatedUserID(r),
 		Update: appmodel.ClientUpdate{
 			Name: name, Email: email, Details: r.FormValue("details"),
-			Notes: r.FormValue("notes"), Currency: &currency,
+			Notes: r.FormValue("notes"), Currency: &currency, Contract: r.FormValue("contract"),
 			BillingDay: &billingDay, BillingEndDay: &billingEndDay,
 		},
 	})
@@ -356,6 +359,7 @@ func clientUpdatePreserving(c model.Client) appmodel.ClientUpdate {
 	billingDay, billingEndDay := c.BillingDay, c.BillingEndDay
 	return appmodel.ClientUpdate{
 		Name: c.Name, Email: c.Email, Details: c.Details, Notes: c.Notes, Currency: &currency,
+		Contract:   c.Contract,
 		BillingDay: &billingDay, BillingEndDay: &billingEndDay,
 	}
 }
@@ -569,6 +573,7 @@ type clientDetailRow struct {
 	Email    string
 	Details  string
 	Notes    string
+	Contract string
 	Currency string
 	Archived bool
 	// BillingDay, BillingEndDay and BillingPeriod say when this client's books
@@ -724,6 +729,7 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	if manage {
 		data.Client.Email, data.Client.Details, data.Client.Notes = card.Email, card.Details, card.Notes
+		data.Client.Contract = card.Contract
 		data.Client.BilledLabel = moneyByCurrencyOrDash(lang, subtractPerCurrency(spentByCurrency, unbilledByCurrency))
 		data.Client.UnbilledLabel = moneyByCurrencyOrDash(lang, unbilledByCurrency)
 		data.Client.BilledTotal = moneyByCurrencyOrDash(lang, invoicedByCurrency)

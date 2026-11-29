@@ -74,6 +74,11 @@ var columnMigrations = []struct {
 	// written. migrateClientBillingEnd gives the cards written before this
 	// column the end they had implicitly, the day before their start.
 	{"clients", "billing_end_day", "BIGINT NOT NULL DEFAULT 31"},
+	// The contract a client is billed under, in the client's own words: a number
+	// and a date, sometimes with the subject. A draft copies it, so a document
+	// that has gone out keeps the contract it named.
+	{"clients", "contract", "TEXT NOT NULL DEFAULT ''"},
+	{"invoices", "contract", "TEXT NOT NULL DEFAULT ''"},
 	{"sessions", "paused_at", "TEXT"},
 	{"sessions", "accumulated_seconds", "BIGINT NOT NULL DEFAULT 0"},
 	{"sessions", "last_resume_at", "TEXT"},

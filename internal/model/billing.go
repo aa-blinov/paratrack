@@ -91,13 +91,17 @@ type Invoice struct {
 	Currency      string
 	SellerDetails string
 	ClientDetails string
-	VATNote       string
-	VATRate       int // percent; the invoice's VAT is included in its prices (FIN-16)
-	ProjectID     int64
-	ClientEmail   string
-	Receipt       string
-	ByPerson      bool
-	Revision      int64
+	// Contract is the agreement the document names, copied from the client card
+	// while it was a draft: a client's lawyer and their procurement both look
+	// for it, and an issued invoice keeps the one it went out under.
+	Contract    string
+	VATNote     string
+	VATRate     int // percent; the invoice's VAT is included in its prices (FIN-16)
+	ProjectID   int64
+	ClientEmail string
+	Receipt     string
+	ByPerson    bool
+	Revision    int64
 	// UnapprovedWeeks counts the weeks with unapproved time in the period when the
 	// invoice was drafted; nil for an invoice made before it was recorded.
 	UnapprovedWeeks *int

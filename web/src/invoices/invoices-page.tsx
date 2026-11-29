@@ -40,6 +40,9 @@ type ClientFields = { name: string; email: string; details: string }
 export function InvoicesPage({ data }: { data: InvoicesData }) {
   const [project, setProject] = React.useState(data.Projects.find(item => item.Selected)?.ID.toString() ?? "__all__")
   const [client, setClient] = React.useState<ClientFields>({ name: data.Prefill.ClientName, email: data.Prefill.ClientEmail, details: data.Prefill.ClientDetails })
+  // Договор не поле формы: он приходит с карточки клиента и уходит в черновик
+  // скрытым полем, чтобы у документа было основание, которое назовёт юрист.
+  const [contract, setContract] = React.useState(data.Prefill.Contract ?? "")
   const [period, setPeriod] = React.useState({ start: data.DefStart, end: data.DefEnd })
   // Период предзаполняется только не тронутым руками: если человек вписал
   // свой период, выбор проекта его не переписывает.
@@ -54,6 +57,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
     setProject(value)
     const selected = data.Projects.find(item => String(item.ID) === value)
     if (!selected) return
+    setContract(selected.Contract ?? "")
     // Ревизия ЦА (UX-47): при выборе проекта период должен подставляться сам,
     // вот от этого момента идёт невыставленное время, — как клиент и реквизиты.
     if (value === "__all__" && !periodTouched.current.start) setPeriod(previous => ({ ...previous, start: data.DefStart }))
@@ -225,6 +229,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
       <form method="POST" action="/invoices" className="grid gap-4 sm:grid-cols-2" onSubmit={askAboutUnapprovedWeeks}>
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <input type="hidden" name="project_id" value={project === "__all__" ? "" : project} />
+        <input type="hidden" name="contract" value={contract} />
         <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-project">{t(lang, "dash.projectLabel")}</Label>
           <Select value={project} onValueChange={setProjectAndPrefill}><SelectTrigger id="inv-project" className="w-full"><SelectValue /></SelectTrigger><SelectContent>
             <SelectItem value="__all__">{t(lang, "stats.all")}</SelectItem>{data.Projects.map(option => <SelectItem key={option.ID} value={String(option.ID)}>{option.Name}{option.Rate ? ` — ${option.Rate}/${t(lang, "inv.hourShort")}` : ""}</SelectItem>)}

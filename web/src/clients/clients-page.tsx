@@ -18,7 +18,7 @@ import type { ClientRow, ClientsPageData, CurrencyOption } from "@/dashboard/typ
 // пустое значение — поэтому служебный пункт, который в форму уходит как "".
 const inheritCurrency = "__workspace_currency__"
 
-const blankClient = { Name: "", Email: "", Details: "", Notes: "", Currency: "", BillingDay: 1, BillingEndDay: 31 }
+const blankClient = { Name: "", Email: "", Details: "", Notes: "", Contract: "", Currency: "", BillingDay: 1, BillingEndDay: 31 }
 
 // Начало периода — день, который есть в любом месяце (1-е — календарный месяц),
 // конец — любой день до 31, где 31 значит «последний день месяца».
@@ -31,7 +31,7 @@ function ClientFields({ id, lang, currencies, values, autoFocus = false }: {
   id: string
   lang: string
   currencies: CurrencyOption[]
-  values: { Name: string; Email: string; Details: string; Notes: string; Currency: string; BillingDay: number; BillingEndDay: number }
+  values: { Name: string; Email: string; Details: string; Notes: string; Contract: string; Currency: string; BillingDay: number; BillingEndDay: number }
   autoFocus?: boolean
 }) {
   const [currency, setCurrency] = React.useState(values.Currency || inheritCurrency)
@@ -56,6 +56,12 @@ function ClientFields({ id, lang, currencies, values, autoFocus = false }: {
       <Label htmlFor={`${id}-details`}>{t(lang, "clients.details")}</Label>
       <Textarea id={`${id}-details`} name="details" defaultValue={values.Details} placeholder={t(lang, "clients.detailsPlaceholder")} />
     </div>
+    {/* Договор печатается в счёте и акте: юрист заказчика ищет его в документе,
+        и без него документ возвращают на доработку. */}
+    <div className="space-y-2">
+      <Label htmlFor={`${id}-contract`}>{t(lang, "clients.contract")}</Label>
+      <Input id={`${id}-contract`} name="contract" maxLength={200} defaultValue={values.Contract} placeholder={t(lang, "clients.contractPlaceholder")} />
+    </div>
     <div className="space-y-2">
       <Label htmlFor={`${id}-notes`}>{t(lang, "clients.notes")}</Label>
       <Textarea id={`${id}-notes`} name="notes" defaultValue={values.Notes} placeholder={t(lang, "clients.notesPlaceholder")} />
@@ -69,6 +75,9 @@ function ClientFields({ id, lang, currencies, values, autoFocus = false }: {
           {currencies.map(option => <SelectItem key={option.Code} value={option.Code}>{option.Label}</SelectItem>)}
         </SelectContent>
       </Select>
+      {/* Валюта карточки не переписывает счёт: его валюта приходит с проекта.
+          Подсказка снимает ожидание, из-за которого счёт возвращали. */}
+      <p className="text-xs text-muted-foreground">{t(lang, "clients.currencyHint")}</p>
     </div>
     {/* Клиент считает период по своим книгам, а не по календарю студии: счёт
         с 25-го по 24-е иначе каждый месяц собирают руками, а кто платит дважды

@@ -87,9 +87,11 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 	// window that client's books closed on instead of the calendar month, so a
 	// customer billed from the 25th does not need the dates typed in again.
 	billingWindows := map[int64][2]int{}
+	billingCards := map[int64]string{}
 	if catalog, err := s.services.Clients.List(r.Context(), appmodel.ClientCatalogQuery{TeamID: teamID(r), IncludeArchived: true}); err == nil {
 		for _, client := range catalog {
 			billingWindows[client.ID] = [2]int{client.BillingDay, client.BillingEndDay}
+			billingCards[client.ID] = client.Contract
 		}
 	}
 	unbilledSince := map[int64]time.Time{}
@@ -118,6 +120,9 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 			option.ClientName = projectOption.Client.Name
 			option.ClientDetails = projectOption.Client.Details
 			option.ClientEmail = projectOption.Client.Email
+		}
+		if card, seen := billingCards[project.ClientID]; seen {
+			option.Contract = card
 		}
 		if option.Selected {
 			data.Prefill = option

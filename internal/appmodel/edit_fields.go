@@ -40,8 +40,12 @@ type SessionUpdate struct {
 
 // InvoiceOptions are creation-time metadata saved with an invoice.
 type InvoiceOptions struct {
-	ClientDetails  string
-	ClientEmail    string
+	ClientDetails string
+	ClientEmail   string
+	// Contract is the agreement the invoice names, copied from the client card
+	// when the draft is made so an issued document keeps what it was issued
+	// under.
+	Contract       string
 	ProjectID      int64
 	ByPerson       bool
 	RememberClient bool

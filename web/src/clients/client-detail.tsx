@@ -102,7 +102,8 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
     </CardContent></Card>}
 
     {/* Пустое поле не рисуем: заголовок без текста обесценивает сам факт его отсутствия. */}
-    {(client.Details || client.Notes) && <Card><CardContent className="grid gap-4 p-5">
+    {(client.Contract || client.Details || client.Notes) && <Card><CardContent className="grid gap-4 p-5">
+      {client.Contract && <div><p className="type-label text-muted-foreground">{t(lang, "clients.contract")}</p><p className="mt-1 text-sm [overflow-wrap:anywhere]">{client.Contract}</p></div>}
       {client.Details && <div><p className="type-label text-muted-foreground">{t(lang, "clients.details")}</p><p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{client.Details}</p></div>}
       {client.Notes && <div><p className="type-label text-muted-foreground">{t(lang, "clients.notes")}</p><p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{client.Notes}</p></div>}
     </CardContent></Card>}

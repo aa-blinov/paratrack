@@ -12,7 +12,7 @@ import (
 	"github.com/aa-blinov/paratrack/internal/money"
 )
 
-const clientColumns = `id, team_id, name, email, details, currency, notes, billing_day, billing_end_day, archived, created_at, updated_at`
+const clientColumns = `id, team_id, name, email, details, currency, notes, contract, billing_day, billing_end_day, archived, created_at, updated_at`
 
 func scanClient(r row) (model.Client, error) {
 	var (
@@ -21,7 +21,7 @@ func scanClient(r row) (model.Client, error) {
 		created  string
 		updated  string
 	)
-	if err := r.Scan(&c.ID, &c.TeamID, &c.Name, &c.Email, &c.Details, &c.Currency, &c.Notes, &c.BillingDay, &c.BillingEndDay, &archived, &created, &updated); err != nil {
+	if err := r.Scan(&c.ID, &c.TeamID, &c.Name, &c.Email, &c.Details, &c.Currency, &c.Notes, &c.Contract, &c.BillingDay, &c.BillingEndDay, &archived, &created, &updated); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return model.Client{}, ErrNotFound
 		}
@@ -134,10 +134,11 @@ func (d *DB) CreateClient(ctx context.Context, request appmodel.ClientCreateRequ
 	now := FormatTime(d.currentTime().UTC())
 	var id int64
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO clients (team_id, name, email, details, currency, notes, billing_day, billing_end_day, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		`INSERT INTO clients (team_id, name, email, details, currency, notes, contract, billing_day, billing_end_day, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 		request.TeamID, name, strings.TrimSpace(request.Email), strings.TrimSpace(request.Details),
-		request.Currency, strings.TrimSpace(request.Notes), billingDay, billingEndDay, now, now).Scan(&id)
+		request.Currency, strings.TrimSpace(request.Notes), strings.TrimSpace(request.Contract),
+		billingDay, billingEndDay, now, now).Scan(&id)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return model.Client{}, ErrDuplicate
@@ -206,8 +207,9 @@ func (d *DB) UpdateClient(ctx context.Context, request appmodel.ClientUpdateRequ
 		return model.Client{}, err
 	}
 	now := FormatTime(d.currentTime().UTC())
-	query := `UPDATE clients SET name = ?, email = ?, details = ?, notes = ?, updated_at = ?`
-	args := []any{name, strings.TrimSpace(request.Update.Email), strings.TrimSpace(request.Update.Details), strings.TrimSpace(request.Update.Notes), now}
+	query := `UPDATE clients SET name = ?, email = ?, details = ?, notes = ?, contract = ?, updated_at = ?`
+	args := []any{name, strings.TrimSpace(request.Update.Email), strings.TrimSpace(request.Update.Details),
+		strings.TrimSpace(request.Update.Notes), strings.TrimSpace(request.Update.Contract), now}
 	if request.Update.Currency != nil {
 		query += `, currency = ?`
 		args = append(args, currency)

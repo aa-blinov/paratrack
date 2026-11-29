@@ -26,6 +26,10 @@ type Client struct {
 	Email string
 	// Details is the postal or legal address printed on the invoice.
 	Details string
+	// Contract is the agreement this client is billed under, in their own words
+	// (a number and a date, sometimes the subject). Procurement and the lawyer
+	// ask for it on the invoice and the act.
+	Contract string
 	// Currency overrides the workspace default for documents addressed to
 	// this client ('' = inherit from the workspace, then from the project).
 	Currency string
