@@ -344,6 +344,13 @@ def seed(page):
 
 
 def audit(page, theme):
+    # The app transitions colours, so a reading taken right after the flip
+    # catches the light theme's near-black text on the dark theme's paper and
+    # reports about 1.1:1. The wait cannot fix it — the runner's speed decides
+    # — so the transitions go off for the duration of the measurement, the
+    # same way a11y_check does it. The style is injected here rather than at
+    # the route: add_style_tag does not survive a goto.
+    page.add_style_tag(content="*,*::before,*::after{transition:none!important;animation:none!important}")
     page.evaluate(
         "t => { document.documentElement.setAttribute('data-theme', t); }",
         "paratrack-dark" if theme == "dark" else "light",
