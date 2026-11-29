@@ -8,6 +8,7 @@ import { translate as t } from "@/i18n"
 import type { ClientDetailData, ClientDetailInvoice, ClientDetailProject } from "@/dashboard/types"
 import { ColorMark } from "@/components/color-mark"
 import { ClientTags } from "@/clients/client-tags"
+import { ClientEntities } from "@/clients/client-entities"
 
 function InvoiceStatus({ lang, status }: { lang: string; status: string }) {
   // Как в invoices-page: цвет статуса живёт в роли .doc-status, а variant
@@ -99,6 +100,13 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
     {/* Теги видят все, менять их может только руководитель (CRM-18). */}
     {(data.CanManage || client.Tags.length > 0) && <Card><CardContent className="p-5">
       <ClientTags lang={lang} csrf={data.CSRFToken} clientID={client.ID} tags={client.Tags} canManage={data.CanManage} />
+    </CardContent></Card>}
+
+    {/* Юрлица: у группы один договор и три компании, и каждая хочет свой
+        комплект реквизитов и свой номерной ряд. Секция видна и участнику —
+        по ней понятно, от чьего имени приходит счёт. */}
+    {(data.CanManage || client.Entities.length > 0) && <Card><CardContent className="p-5">
+      <ClientEntities lang={lang} csrf={data.CSRFToken} clientID={client.ID} entities={client.Entities} canManage={data.CanManage} />
     </CardContent></Card>}
 
     {/* Пустое поле не рисуем: заголовок без текста обесценивает сам факт его отсутствия. */}

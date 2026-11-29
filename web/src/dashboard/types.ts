@@ -205,6 +205,19 @@ export interface ClientDetailClient {
   BilledTotal: string
   /** Tags by name. Read by every member; changed by a manager only (CRM-18). */
   Tags: string[]
+  /** The companies this client pays through (FIN-36), archived ones included. */
+  Entities: ClientEntityRow[]
+}
+
+/** One company of a client: its own реквизиты, agreement and invoice series. */
+export interface ClientEntityRow {
+  ID: number
+  Name: string
+  Details: string
+  Contract: string
+  /** Starts this company's invoice numbers; empty keeps the workspace series. */
+  NumberPrefix: string
+  Archived: boolean
 }
 
 export interface ClientDetailProject {
@@ -712,6 +725,8 @@ export interface InvoiceProjectOption {
   ClientEmail: string
   /** The agreement on the client's card, copied into the draft. */
   Contract?: string
+  /** The companies of this client's card (FIN-36), offered as the document's buyer. */
+  Entities?: Array<{ ID: number; Name: string; Details: string; Contract: string }>
   Selected: boolean
   Eligible: boolean
   HasClientCard?: boolean

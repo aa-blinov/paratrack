@@ -184,6 +184,7 @@ var mcpMoneyTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
+			vm.Sessions, vm.SessionsWithPeople = s.actSessions(c.req, inv.ID, c.lang)
 			act, err := renderDocPDF(vm, seller, c.lang, true)
 			if err != nil {
 				return nil, err

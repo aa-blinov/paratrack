@@ -64,6 +64,17 @@ func (s *Server) handleInvoiceCreate(w http.ResponseWriter, r *http.Request) {
 		projectID = parsedID
 	}
 	byPerson := r.PostForm.Get("by_person") == "1"
+	// The company of the client the document is addressed to, when the form
+	// offered one: its name is the buyer and its series numbers the invoice.
+	var entityID int64
+	if raw := strings.TrimSpace(r.PostForm.Get("client_entity_id")); raw != "" {
+		parsed, parseErr := strconv.ParseInt(raw, 10, 64)
+		if parseErr != nil || parsed <= 0 {
+			http.Redirect(w, r, "/invoices?flash="+encodeFlash(false, i18n.T(resolveLang(r), "inv.badClientEntity")), http.StatusSeeOther)
+			return
+		}
+		entityID = parsed
+	}
 	clientDetails := strings.TrimSpace(r.PostForm.Get("client_details"))
 	clientEmail := strings.TrimSpace(r.PostForm.Get("client_email"))
 	created, err := s.services.Invoicing.Drafts.CreateDraftWithOverlapCheck(operationContext(r), appmodel.InvoiceDraftRequest{
@@ -71,8 +82,10 @@ func (s *Server) handleInvoiceCreate(w http.ResponseWriter, r *http.Request) {
 		Start: start, End: end,
 		Options: appmodel.InvoiceOptions{
 			ClientDetails: clientDetails, ClientEmail: clientEmail,
-			Contract:  strings.TrimSpace(r.PostForm.Get("contract")),
-			ProjectID: projectID, ByPerson: byPerson, RememberClient: projectID > 0,
+			Contract:       strings.TrimSpace(r.PostForm.Get("contract")),
+			ProjectID:      projectID,
+			ClientEntityID: entityID,
+			ByPerson:       byPerson, RememberClient: projectID > 0,
 			UpdateClientCard: r.PostForm.Get("update_client_card") != "",
 		},
 		ConfirmUnapproved: r.PostForm.Get("confirm_unapproved") == "1" || !s.teamModules(r)["payroll"],
@@ -283,6 +296,7 @@ func (s *Server) handleInvoiceSend(w http.ResponseWriter, r *http.Request) {
 	withAct := r.FormValue("no_act") == ""
 	var act []byte
 	if withAct {
+		vm.Sessions, vm.SessionsWithPeople = s.actSessions(r, inv.ID, lang)
 		act, err = renderDocPDF(vm, seller, lang, true)
 		if err != nil {
 			s.logInternalError(err)
@@ -398,6 +412,7 @@ func (s *Server) handleInvoiceLetter(w http.ResponseWriter, r *http.Request) {
 		s.writeInternalError(w, err)
 		return
 	}
+	vm.Sessions, vm.SessionsWithPeople = s.actSessions(r, inv.ID, lang)
 	act, err := renderDocPDF(vm, seller, lang, true)
 	if err != nil {
 		s.writeInternalError(w, err)
@@ -522,6 +537,7 @@ func (s *Server) handleInvoiceResend(w http.ResponseWriter, r *http.Request) {
 	number := strings.ReplaceAll(vm.Number, " ", "-")
 	files := []mailport.Attachment{{Name: invoicePDFName(vm), ContentType: "application/pdf", Data: pdf}}
 	if r.FormValue("no_act") == "" {
+		vm.Sessions, vm.SessionsWithPeople = s.actSessions(r, inv.ID, lang)
 		act, err := renderDocPDF(vm, seller, lang, true)
 		if err != nil {
 			s.logInternalError(err)

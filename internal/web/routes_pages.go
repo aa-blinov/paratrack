@@ -137,6 +137,11 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("POST /clients", s.manage(s.handleClientCreate))
 	pages.HandleFunc("POST /clients/{id}", s.manage(s.handleClientUpdate))
 	pages.HandleFunc("POST /clients/{id}/archive", s.manage(s.handleClientArchive))
+	// The companies of a client card (FIN-36): a group pays through several
+	// юрлиц, and each document names one of them.
+	pages.HandleFunc("POST /clients/{id}/entities", s.manage(s.handleClientEntityCreate))
+	pages.HandleFunc("POST /clients/{id}/entities/{entity}", s.manage(s.handleClientEntityUpdate))
+	pages.HandleFunc("POST /clients/{id}/entities/{entity}/{action}", s.manage(s.handleClientEntityArchive))
 	pages.HandleFunc("POST /clients/{id}/restore", s.manage(s.handleClientRestore))
 
 	// Workspace settings, membership and profile.

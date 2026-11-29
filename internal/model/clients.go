@@ -92,3 +92,46 @@ func NormalizeClientTags(raw []string) ([]string, error) {
 	}
 	return out, nil
 }
+
+// ClientEntity is one legal entity of a client. A group of companies signs one
+// contract and pays through three companies, and each of them wants its own
+// invoice series: procurement matches a number to the company that pays, not to
+// the workspace. A client with no entities is billed as itself, which is what
+// every card did before entities existed.
+type ClientEntity struct {
+	ID       int64
+	TeamID   int64
+	ClientID int64
+	// Name is what the document calls the buyer, exactly as they write it.
+	Name string
+	// Details are this company's реквизиты, printed instead of the client's.
+	Details string
+	// Contract is the agreement this entity is billed under; empty falls back
+	// to the client card's own.
+	Contract string
+	// NumberPrefix starts the invoice numbers of this entity ("РМ" makes
+	// РМ-2026-001). Empty keeps the workspace's series.
+	NumberPrefix string
+	Archived     bool
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+// NormalizeEntityNumberPrefix is what may start an invoice number: letters and
+// digits, no spaces, so a number stays one token in a register and in 1С.
+func NormalizeEntityNumberPrefix(prefix string) string {
+	trimmed := strings.TrimSpace(prefix)
+	out := strings.Map(func(r rune) rune {
+		switch {
+		case r >= '0' && r <= '9', r >= 'A' && r <= 'Z', r >= 'a' && r <= 'z':
+			return r
+		case r >= 'А' && r <= 'я', r == 'Ё', r == 'ё':
+			return r
+		}
+		return -1
+	}, trimmed)
+	if utf8.RuneCountInString(out) > 8 {
+		out = string([]rune(out)[:8])
+	}
+	return out
+}

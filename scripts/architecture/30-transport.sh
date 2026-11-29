@@ -23,6 +23,7 @@ while IFS= read -r route; do
 		"GET /forgot-password"|"GET /reset-password"|\
 		"POST /api/password/forgot"|"POST /api/password/reset"|\
 		"GET /sso/login"|"GET /sso/callback"|"GET /share/invoices/{token}"|\
+		"GET /share/invoices/{token}/edits.pdf"|\
 		"POST /api/leads/intake"|"OPTIONS /api/leads/intake"|"/")
 			;;
 		*)

@@ -170,3 +170,51 @@ type ClientInvoice struct {
 	Currency    string
 	TotalCents  int
 }
+
+// ClientEntityCreateRequest files one legal entity under a client card.
+type ClientEntityCreateRequest struct {
+	TeamID   int64
+	CallerID int64
+	ClientID int64
+	Name     string
+	Details  string
+	Contract string
+	// NumberPrefix starts this entity's invoice numbers; empty keeps the
+	// workspace's own series.
+	NumberPrefix string
+}
+
+// ClientEntityUpdateRequest rewrites one entity's fields.
+type ClientEntityUpdateRequest struct {
+	TeamID       int64
+	CallerID     int64
+	ClientID     int64
+	EntityID     int64
+	Name         string
+	Details      string
+	Contract     string
+	NumberPrefix string
+}
+
+// ClientEntityScopeQuery resolves one entity inside a client card.
+type ClientEntityScopeQuery struct {
+	TeamID   int64
+	ClientID int64
+	EntityID int64
+}
+
+// ClientEntityListQuery asks for the entities of one client card.
+type ClientEntityListQuery struct {
+	TeamID          int64
+	ClientID        int64
+	IncludeArchived bool
+}
+
+// ClientEntityArchiveRequest closes or reopens one company of a client card.
+type ClientEntityArchiveRequest struct {
+	TeamID   int64
+	CallerID int64
+	ClientID int64
+	EntityID int64
+	Archived bool
+}

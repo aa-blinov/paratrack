@@ -43,6 +43,11 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
   // Договор не поле формы: он приходит с карточки клиента и уходит в черновик
   // скрытым полем, чтобы у документа было основание, которое назовёт юрист.
   const [contract, setContract] = React.useState(data.Prefill.Contract ?? "")
+  // Юрлицо клиента: у группы один договор и три компании, и счёт выставляется
+  // одной из них — её имя и реквизиты печатаются как заказчик, её ряд нумерует
+  // документ (FIN-36).
+  const [entity, setEntity] = React.useState("")
+  const entities = (data.Projects.find(item => String(item.ID) === project)?.Entities) ?? []
   const [period, setPeriod] = React.useState({ start: data.DefStart, end: data.DefEnd })
   // Период предзаполняется только не тронутым руками: если человек вписал
   // свой период, выбор проекта его не переписывает.
@@ -58,6 +63,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
     const selected = data.Projects.find(item => String(item.ID) === value)
     if (!selected) return
     setContract(selected.Contract ?? "")
+    setEntity("")
     // Ревизия ЦА (UX-47): при выборе проекта период должен подставляться сам,
     // вот от этого момента идёт невыставленное время, — как клиент и реквизиты.
     if (value === "__all__" && !periodTouched.current.start) setPeriod(previous => ({ ...previous, start: data.DefStart }))
@@ -230,12 +236,31 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <input type="hidden" name="project_id" value={project === "__all__" ? "" : project} />
         <input type="hidden" name="contract" value={contract} />
+        <input type="hidden" name="client_entity_id" value={entity} />
         <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-project">{t(lang, "dash.projectLabel")}</Label>
           <Select value={project} onValueChange={setProjectAndPrefill}><SelectTrigger id="inv-project" className="w-full"><SelectValue /></SelectTrigger><SelectContent>
             <SelectItem value="__all__">{t(lang, "stats.all")}</SelectItem>{data.Projects.map(option => <SelectItem key={option.ID} value={String(option.ID)}>{option.Name}{option.Rate ? ` — ${option.Rate}/${t(lang, "inv.hourShort")}` : ""}</SelectItem>)}
           </SelectContent></Select><p className="text-xs text-muted-foreground">{(() => { const sel = data.Projects.find(item => String(item.ID) === project); if (sel?.Rate) return t(lang, "inv.rateFrom", sel.Name, sel.Rate); return t(lang, "inv.projectHint") })()}</p>
         </div>
-        <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-client">{t(lang, "inv.client")}</Label><Input id="inv-client" type="text" name="client" required placeholder={t(lang, "ph.client")} value={client.name} onChange={event => editClientField("name", event.target.value)} /></div>
+        {entities.length > 0 && <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-entity">{t(lang, "inv.clientEntity")}</Label>
+          <Select value={entity || "__none__"} onValueChange={value => {
+            const chosen = value === "__none__" ? undefined : entities.find(item => String(item.ID) === value)
+            setEntity(chosen ? String(chosen.ID) : "")
+            // Реквизиты и договор компании заменяют карточку: счёт выставляется
+            // ей, и юрист заказчика сверяет их с её договором.
+            if (chosen) {
+              setClient(previous => ({ ...previous, name: chosen.Name, details: chosen.Details || previous.details }))
+              if (chosen.Contract) setContract(chosen.Contract)
+            }
+          }}>
+            <SelectTrigger id="inv-entity" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">{t(lang, "inv.clientEntityNone")}</SelectItem>
+              {entities.map(item => <SelectItem key={item.ID} value={String(item.ID)}>{item.Name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{t(lang, "inv.clientEntityHint")}</p>
+        </div>}
 
         <div className="space-y-2"><Label htmlFor="inv-start">{t(lang, "inv.from")}</Label><DateField id="inv-start" name="start" required defaultValue={period.start} key={`period-start-${prefillNo}`} onValueChange={iso => { periodTouched.current.start = true; setPeriod(previous => ({ ...previous, start: iso })) }} /></div>
         <div className="space-y-2"><Label htmlFor="inv-end">{t(lang, "inv.to")}</Label><DateField id="inv-end" name="end" required defaultValue={period.end} key={`period-end-${prefillNo}`} onValueChange={iso => { periodTouched.current.end = true; setPeriod(previous => ({ ...previous, end: iso })) }} /></div>

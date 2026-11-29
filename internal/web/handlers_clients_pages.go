@@ -587,6 +587,19 @@ type clientDetailRow struct {
 	BilledTotal               string
 	// Tags are shown to every member; only a manager changes them (CRM-18).
 	Tags []string
+	// Entities are the companies this client pays through (FIN-36): each has
+	// its own реквизиты, its own agreement and its own invoice numbers.
+	Entities []clientEntityRow
+}
+
+// clientEntityRow is one company of a client, as its card lists it.
+type clientEntityRow struct {
+	ID           int64
+	Name         string
+	Details      string
+	Contract     string
+	NumberPrefix string
+	Archived     bool
 }
 
 type clientProjectRow struct {
@@ -733,6 +746,16 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 		data.Client.BilledLabel = moneyByCurrencyOrDash(lang, subtractPerCurrency(spentByCurrency, unbilledByCurrency))
 		data.Client.UnbilledLabel = moneyByCurrencyOrDash(lang, unbilledByCurrency)
 		data.Client.BilledTotal = moneyByCurrencyOrDash(lang, invoicedByCurrency)
+	}
+	if entities, err := s.services.Clients.Entities(r.Context(), appmodel.ClientEntityListQuery{
+		TeamID: teamID(r), ClientID: card.ID, IncludeArchived: true,
+	}); err == nil {
+		for _, entity := range entities {
+			data.Client.Entities = append(data.Client.Entities, clientEntityRow{
+				ID: entity.ID, Name: entity.Name, Details: entity.Details,
+				Contract: entity.Contract, NumberPrefix: entity.NumberPrefix, Archived: entity.Archived,
+			})
+		}
 	}
 	if flash := r.URL.Query().Get("flash"); flash != "" {
 		data.Flash, data.FlashOK = decodeFlash(flash, lang)

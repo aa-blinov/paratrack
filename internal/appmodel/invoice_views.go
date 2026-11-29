@@ -114,6 +114,20 @@ type InvoiceSessionRow struct {
 	Seconds  int
 }
 
+// SessionEditRow is one change to a session an invoice bills: who changed it,
+// which field, and what it was before. The client is handed these rows as the
+// history behind the hours, so they carry no ids.
+type SessionEditRow struct {
+	Activity string
+	Actor    string
+	// Field is the column the edit touched ("start_at" and friends) and Meta the
+	// stored "field: before -> after" line, which the transport reads into words.
+	Field string
+	Meta  string
+	Start time.Time
+	At    time.Time
+}
+
 // InvoiceExportQuery selects the invoice lines an accountant downloads: the issued
 // invoices of one workspace, optionally for one client and a period of invoice dates
 // (FIN-05). A zero From or To leaves that side open; To is exclusive.

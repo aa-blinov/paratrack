@@ -100,6 +100,13 @@ type ClientWorkflow interface {
 	Invoices(context.Context, appmodel.ClientScopeQuery, string) ([]appmodel.ClientInvoice, error)
 	Tags(context.Context, appmodel.ClientScopeQuery) ([]string, error)
 	SetTags(context.Context, appmodel.ClientTagsRequest) ([]string, error)
+	// The companies of a card and of the whole workspace (FIN-36).
+	Entities(context.Context, appmodel.ClientEntityListQuery) ([]model.ClientEntity, error)
+	AllEntities(context.Context, int64) ([]model.ClientEntity, error)
+	Entity(context.Context, appmodel.ClientEntityScopeQuery) (model.ClientEntity, error)
+	CreateEntity(context.Context, appmodel.ClientEntityCreateRequest) (model.ClientEntity, error)
+	UpdateEntity(context.Context, appmodel.ClientEntityUpdateRequest) (model.ClientEntity, error)
+	ArchiveEntity(context.Context, appmodel.ClientEntityArchiveRequest) (model.ClientEntity, error)
 }
 
 // AuditWorkflow is the audit query and recording surface used by HTTP routes.
@@ -392,6 +399,7 @@ type InvoiceQueries interface {
 	UnapprovedWeeks(context.Context, int64, int64, time.Time, time.Time) ([]time.Time, error)
 	Get(context.Context, appmodel.InvoiceLookupQuery) (appmodel.InvoiceDetailResult, error)
 	Sessions(context.Context, appmodel.InvoiceLookupQuery) ([]appmodel.InvoiceSessionRow, error)
+	SessionEdits(context.Context, appmodel.InvoiceLookupQuery) ([]appmodel.SessionEditRow, error)
 	HideNames(context.Context, appmodel.InvoiceLookupQuery) (appmodel.InvoiceHideNames, error)
 	IssuedSnapshot(context.Context, appmodel.InvoiceLookupQuery) (string, error)
 	VoidReason(context.Context, appmodel.InvoiceLookupQuery) (string, error)

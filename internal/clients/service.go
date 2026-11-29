@@ -19,6 +19,11 @@ type ClientDirectoryStore interface {
 	ClientProjects(context.Context, appmodel.ClientScopeQuery) ([]appmodel.ClientProject, error)
 	ClientInvoices(context.Context, appmodel.ClientScopeQuery, string) ([]appmodel.ClientInvoice, error)
 	ClientTags(context.Context, appmodel.ClientScopeQuery) ([]string, error)
+	// The companies of a card (FIN-36): a group pays through several юрлиц,
+	// and each document is addressed to one of them.
+	ListClientEntities(context.Context, appmodel.ClientEntityListQuery) ([]model.ClientEntity, error)
+	ListTeamClientEntities(context.Context, int64) ([]model.ClientEntity, error)
+	GetClientEntity(context.Context, appmodel.ClientEntityScopeQuery) (model.ClientEntity, error)
 }
 
 // ClientWriteStore provides atomic client mutations. Authorization is
@@ -27,6 +32,9 @@ type ClientWriteStore interface {
 	CreateClient(context.Context, appmodel.ClientCreateRequest) (model.Client, error)
 	UpdateClient(context.Context, appmodel.ClientUpdateRequest) (model.Client, error)
 	SetClientTags(context.Context, appmodel.ClientTagsRequest) ([]string, error)
+	CreateClientEntity(context.Context, appmodel.ClientEntityCreateRequest) (model.ClientEntity, error)
+	UpdateClientEntity(context.Context, appmodel.ClientEntityUpdateRequest) (model.ClientEntity, error)
+	ArchiveClientEntity(context.Context, appmodel.ClientEntityArchiveRequest) (model.ClientEntity, error)
 }
 
 // ClientBudgetStore prices what projects have consumed. It lives behind the

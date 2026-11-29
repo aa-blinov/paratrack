@@ -320,7 +320,10 @@ func validateInvoiceNumberUsesTransaction(source string, file *ast.File, method 
 				invalid = true
 				return false
 			}
-			if name == "nextInvoiceNumberWithRules" {
+			// A draft numbers itself inside its transaction. The series it
+			// takes can be the workspace's or a company's own, which is the
+			// prefix variant of the same call; both have to see the tx.
+			if name == "nextInvoiceNumberWithRules" || name == "nextInvoiceNumberWithPrefix" {
 				if len(call.Args) < 2 {
 					invalid = true
 					return false

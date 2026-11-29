@@ -94,6 +94,16 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 			billingCards[client.ID] = client.Contract
 		}
 	}
+	// The companies of each card, by client id: a group's invoice names one of
+	// them, and picking it changes the buyer, the реквизиты and the number.
+	entitiesByClient := map[int64][]invoiceEntityOpt{}
+	if entities, err := s.services.Clients.AllEntities(r.Context(), teamID(r)); err == nil {
+		for _, entity := range entities {
+			entitiesByClient[entity.ClientID] = append(entitiesByClient[entity.ClientID], invoiceEntityOpt{
+				ID: entity.ID, Name: entity.Name, Details: entity.Details, Contract: entity.Contract,
+			})
+		}
+	}
 	unbilledSince := map[int64]time.Time{}
 	for _, item := range snapshot.Unbilled {
 		unbilledSince[item.ProjectID] = item.Since
@@ -124,6 +134,7 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 		if card, seen := billingCards[project.ClientID]; seen {
 			option.Contract = card
 		}
+		option.Entities = entitiesByClient[project.ClientID]
 		if option.Selected {
 			data.Prefill = option
 			// Arriving with ?project= is the same act as picking it in the

@@ -90,6 +90,10 @@ export function ClientLink({ invoiceID, csrfToken, lang }: { invoiceID: number; 
     <Label htmlFor="client-link" className="text-xs">{t(lang, "inv.linkTitle")}</Label>
     <Input id="client-link" readOnly value={link.url} onFocus={event => event.currentTarget.select()} />
     <p className="text-xs text-muted-foreground">{t(lang, "inv.linkExpires", link.expires)}</p>
+    {/* Тот же адрес с /edits.pdf в конце отдаёт историю правок часов по этому
+        счёту: клиент, который спросил, кто двигал часы, получает документ, а не
+        скриншот с проектами других клиентов. */}
+    <p className="text-xs text-muted-foreground">{t(lang, "inv.linkEditsHint")}</p>
     <div>{revokeButton}</div>
     {list}
   </div>

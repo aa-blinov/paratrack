@@ -45,8 +45,12 @@ type InvoiceOptions struct {
 	// Contract is the agreement the invoice names, copied from the client card
 	// when the draft is made so an issued document keeps what it was issued
 	// under.
-	Contract       string
-	ProjectID      int64
+	Contract  string
+	ProjectID int64
+	// ClientEntityID names the company of the client the document is addressed
+	// to: its name becomes the buyer, its details and contract replace the
+	// card's, and its number prefix starts the invoice number.
+	ClientEntityID int64
 	ByPerson       bool
 	RememberClient bool
 	// UpdateClientCard writes the email and details to the project's client

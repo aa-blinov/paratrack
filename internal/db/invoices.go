@@ -117,8 +117,15 @@ func billedInvoiceNumbersInPeriod(ctx context.Context, queryer invoiceQueryer, t
 // nextInvoiceNumberWithRules uses its caller's queryer so invoice creation
 // never checks out a second pool connection while holding the workspace lock.
 func nextInvoiceNumberWithRules(ctx context.Context, queryer invoiceQueryer, teamID int64, rules BillingRules, at time.Time) (string, error) {
+	return nextInvoiceNumberWithPrefix(ctx, queryer, teamID, rules.InvoicePrefix, at)
+}
+
+// nextInvoiceNumberWithPrefix allocates the next number of one series. Every
+// company of a client has its own prefix, and the maximum is read per prefix,
+// so two series never consume each other's numbers.
+func nextInvoiceNumberWithPrefix(ctx context.Context, queryer invoiceQueryer, teamID int64, prefixName string, at time.Time) (string, error) {
 	year := at.Year()
-	prefix := fmt.Sprintf("%s-%d-", rules.InvoicePrefix, year)
+	prefix := fmt.Sprintf("%s-%d-", prefixName, year)
 	var maxNum int
 	err := queryer.QueryRowContext(ctx,
 		`SELECT COALESCE(MAX(CAST(SUBSTR(number, LENGTH(?) + 1) AS INTEGER)), 0)
@@ -128,6 +135,38 @@ func nextInvoiceNumberWithRules(ctx context.Context, queryer invoiceQueryer, tea
 		return "", err
 	}
 	return fmt.Sprintf("%s%03d", prefix, maxNum+1), nil
+}
+
+// invoiceEntity loads the company a draft is addressed to, and refuses one that
+// belongs to another workspace or another client card: the id comes from a form.
+func invoiceEntity(ctx context.Context, queryer invoiceQueryer, teamID, entityID int64) (clientEntityRow, error) {
+	if entityID <= 0 {
+		return clientEntityRow{}, nil
+	}
+	var row clientEntityRow
+	err := queryer.QueryRowContext(ctx,
+		`SELECT id, client_id, name, details, contract, number_prefix, archived
+		   FROM client_entities WHERE id = ? AND team_id = ?`,
+		entityID, teamID).Scan(&row.ID, &row.ClientID, &row.Name, &row.Details, &row.Contract, &row.NumberPrefix, &row.Archived)
+	if errors.Is(err, sql.ErrNoRows) {
+		return clientEntityRow{}, ErrNotFound
+	}
+	if err != nil {
+		return clientEntityRow{}, err
+	}
+	if row.Archived != 0 {
+		return clientEntityRow{}, model.ErrForbidden
+	}
+	return row, nil
+}
+
+// clientEntityRow is what an invoice takes from a company of the client.
+type clientEntityRow struct {
+	ID                      int64
+	ClientID                int64
+	Name, Details, Contract string
+	NumberPrefix            string
+	Archived                int
 }
 
 // ListInvoices returns the team's invoices, newest first.
@@ -238,7 +277,18 @@ func (d *DB) CreateInvoiceDraft(ctx context.Context, request appmodel.InvoiceDra
 	if err != nil {
 		return Invoice{}, nil, err
 	}
-	number, err := nextInvoiceNumberWithRules(ctx, tx, teamID, rules, now)
+	// A company of the client bills under its own series: procurement matches a
+	// number to the company that pays, and three companies sharing one series
+	// is what the group complained about.
+	entity, err := invoiceEntity(ctx, tx, teamID, options.ClientEntityID)
+	if err != nil {
+		return Invoice{}, nil, err
+	}
+	numberPrefix := rules.InvoicePrefix
+	if entity.NumberPrefix != "" {
+		numberPrefix = entity.NumberPrefix
+	}
+	number, err := nextInvoiceNumberWithPrefix(ctx, tx, teamID, numberPrefix, now)
 	if err != nil {
 		return Invoice{}, nil, fmt.Errorf("allocate invoice number: %w", err)
 	}
@@ -250,15 +300,26 @@ func (d *DB) CreateInvoiceDraft(ctx context.Context, request appmodel.InvoiceDra
 		}
 		return Invoice{}, nil, err
 	}
+	// The document is addressed to the company, not to the card: its name is the
+	// buyer, its реквизиты are printed, and its agreement wins when it names one.
+	if entity.ID > 0 {
+		clientName = entity.Name
+		if entity.Details != "" {
+			options.ClientDetails = entity.Details
+		}
+		if entity.Contract != "" {
+			options.Contract = entity.Contract
+		}
+	}
 	createdAt := FormatTime(now.UTC())
 	var invoiceID int64
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO invoices (team_id, number, client_name, period_start, period_end, status, notes,
-			currency, seller_details, client_details, contract, vat_note, vat_rate, project_id, client_email, by_person, created_at, revision)
-		VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1) RETURNING id`,
+			currency, seller_details, client_details, contract, vat_note, vat_rate, project_id, client_email, by_person, created_at, revision, client_entity_id)
+		VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?) RETURNING id`,
 		teamID, number, strings.TrimSpace(clientName), FormatTime(start), FormatTime(end), strings.TrimSpace(notes),
 		currency, sellerDetails, strings.TrimSpace(options.ClientDetails), strings.TrimSpace(options.Contract), vatNote, vatRate,
-		nullableInt64(projectID), strings.TrimSpace(options.ClientEmail), boolInt(byPerson), createdAt,
+		nullableInt64(projectID), strings.TrimSpace(options.ClientEmail), boolInt(byPerson), createdAt, nullableInt64(entity.ID),
 	).Scan(&invoiceID)
 	if err != nil {
 		if isUniqueViolation(err) {

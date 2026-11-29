@@ -14,6 +14,7 @@ import (
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/i18n"
 	"github.com/aa-blinov/paratrack/internal/model"
+	"github.com/aa-blinov/paratrack/internal/money"
 )
 
 // ---------------------------------------------------------------------------
@@ -113,6 +114,131 @@ func (s *Server) handleSharedInvoicePDF(w http.ResponseWriter, r *http.Request) 
 	_, _ = w.Write(pdf)
 }
 
+// handleSharedInvoiceEditsPDF is the same client's link, one document further:
+// the history behind the hours this invoice bills. It is what a freelancer hands
+// to a client who asks who moved the hours, and it carries only the sessions of
+// that invoice — no other client's projects, no ids, no workspace pages.
+func (s *Server) handleSharedInvoiceEditsPDF(w http.ResponseWriter, r *http.Request) {
+	token := strings.TrimSuffix(r.PathValue("token"), ".pdf")
+	link, err := s.services.Invoicing.Shares.ResolveShareLink(r.Context(), token, s.config.Now())
+	if err != nil {
+		if errors.Is(err, model.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		s.writeInternalError(w, err)
+		return
+	}
+	team, err := s.services.Teams.Directory.FindByID(r.Context(), link.TeamID)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	r = r.WithContext(WithTeam(r.Context(), team))
+	inv, vm, _, err := s.invoiceVMFor(r, link.InvoiceID, false)
+	if err != nil {
+		s.invoiceLoadError(w, r, err)
+		return
+	}
+	if vm.Status == "void" {
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusGone)
+		_, _ = w.Write([]byte(fmt.Sprintf(i18n.T(resolveLang(r), "inv.voidShared"), vm.Number)))
+		return
+	}
+	lang := resolveLang(r)
+	rows, err := s.services.Invoicing.Queries.SessionEdits(r.Context(), appmodel.InvoiceLookupQuery{TeamID: link.TeamID, InvoiceID: inv.ID})
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	hide, err := s.invoiceHidesNames(r, inv)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	pdf, err := renderInvoiceEditsPDF(vm, editRowsVM(rows, userLoc(r), hide, lang), vm.Seller, lang)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+invoicePDFName(vm)+`-edits.pdf"`)
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex")
+	_, _ = w.Write(pdf)
+}
+
+// editChange writes one edit as the client reads it: the field name, and the
+// value before and after in the shape that field has. Seconds become a length,
+// timestamps a day and a time in the reader's zone; an unknown field keeps what
+// the log stored.
+func editChange(lang i18n.Lang, loc *time.Location, row appmodel.SessionEditRow) string {
+	label := sessionFieldLabel(lang, row.Field)
+	if label == "" {
+		return sessionEditDetail(lang, row.Meta)
+	}
+	_, rest, ok := strings.Cut(row.Meta, ": ")
+	if !ok {
+		return sessionEditDetail(lang, row.Meta)
+	}
+	before, after, ok := strings.Cut(rest, " -> ")
+	if !ok {
+		return label + ": " + rest
+	}
+	switch row.Field {
+	case "start_at", "end_at":
+		before, after = editClock(before, loc), editClock(after, loc)
+	case "accumulated_seconds":
+		before, after = editLength(lang, before), editLength(lang, after)
+	}
+	return label + ": " + before + " → " + after
+}
+
+// editClock writes a stored timestamp as a day and a time, leaving a value it
+// cannot read as it came.
+func editClock(value string, loc *time.Location) string {
+	// A session stores its clock without a zone ("2026-11-05T09:00:00.000"),
+	// so the reading is done in UTC and moved to the reader's zone after.
+	for _, layout := range []string{
+		"2006-01-02T15:04:05.000Z", time.RFC3339Nano, time.RFC3339,
+		"2006-01-02T15:04:05.000", "2006-01-02T15:04:05", "2006-01-02 15:04:05",
+	} {
+		if at, err := time.ParseInLocation(layout, value, time.UTC); err == nil {
+			return at.In(loc).Format("02.01 15:04")
+		}
+	}
+	return value
+}
+
+// editLength writes a stored number of seconds as a length.
+func editLength(lang i18n.Lang, value string) string {
+	if seconds, err := strconv.Atoi(strings.TrimSpace(value)); err == nil && seconds >= 0 {
+		return fmtDurL(lang, seconds)
+	}
+	return value
+}
+
+// editRowsVM turns the audit rows into the document's lines: the day the hour
+// belongs to, the work, and the change written as a person reads it.
+func editRowsVM(rows []appmodel.SessionEditRow, loc *time.Location, hidePeople bool, lang i18n.Lang) []editRowVM {
+	out := make([]editRowVM, 0, len(rows))
+	for _, row := range rows {
+		actor := row.Actor
+		if hidePeople {
+			actor = ""
+		}
+		out = append(out, editRowVM{
+			When:   row.At.In(loc).Format("02.01 15:04"),
+			Day:    row.Start.In(loc).Format("02.01"),
+			Work:   row.Activity,
+			Actor:  actor,
+			Change: editChange(lang, loc, row),
+		})
+	}
+	return out
+}
+
 // handleInvoicesExportCSV is the accountant's download: the lines of the issued invoices,
 // one row each, for one client and a period of invoice dates in the viewer's zone (FIN-05).
 func (s *Server) handleInvoicesExportCSV(w http.ResponseWriter, r *http.Request) {
@@ -204,6 +330,24 @@ func (s *Server) handleInvoiceSessionsCSV(w http.ResponseWriter, r *http.Request
 // invoiceSessionsCSV is the invoice's appendix as a file: one row per billed
 // session, people's names left out when the workspace hides them on invoices.
 func (s *Server) invoiceSessionsCSV(r *http.Request, invoiceID int64) ([]byte, error) {
+	rows, err := s.invoiceSessionRows(r, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	// The appendix goes to the client's accountant: the dialect a person opens.
+	// Names are already left out of the rows when the invoice hides them.
+	if err := writeInvoiceSessionsCSV(&buf, rows, userLoc(r), false, excelDialect(r)); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// invoiceSessionRows is what the documents show behind the hours: the sessions
+// the invoice bills, as the client was given them once the invoice was issued,
+// and as they are now while it is a draft. People's names are left out when the
+// invoice hides them.
+func (s *Server) invoiceSessionRows(r *http.Request, invoiceID int64) ([]appmodel.InvoiceSessionRow, error) {
 	rows, err := s.liveInvoiceSessions(r, invoiceID)
 	if err != nil {
 		return nil, err
@@ -215,13 +359,32 @@ func (s *Server) invoiceSessionsCSV(r *http.Request, invoiceID int64) ([]byte, e
 			rows = issued.Sessions
 		}
 	}
-	var buf bytes.Buffer
-	// The appendix goes to the client's accountant: the dialect a person opens.
-	// Names are already left out of the rows when the invoice hides them.
-	if err := writeInvoiceSessionsCSV(&buf, rows, userLoc(r), false, excelDialect(r)); err != nil {
-		return nil, err
+	return rows, nil
+}
+
+// actSessions shapes those rows for the act: the day in the viewer's zone, the
+// hours as the document writes them, and no person column at all when every
+// name was left out — a column of dashes says less than no column.
+func (s *Server) actSessions(r *http.Request, invoiceID int64, lang i18n.Lang) ([]actSession, bool) {
+	rows, err := s.invoiceSessionRows(r, invoiceID)
+	if err != nil {
+		s.logInternalError(err)
+		return nil, false
 	}
-	return buf.Bytes(), nil
+	loc := userLoc(r)
+	out := make([]actSession, 0, len(rows))
+	withPeople := false
+	for _, row := range rows {
+		if row.Person != "" {
+			withPeople = true
+		}
+		out = append(out, actSession{
+			Day: row.Start.In(loc).Format("02.01"), Person: row.Person,
+			Project: row.Project, Activity: row.Activity,
+			Hours: fmtHoursL(lang, money.HoursHundredths(row.Seconds)),
+		})
+	}
+	return out, withPeople
 }
 
 // liveInvoiceSessions reads the billed sessions as they are now, with the
@@ -278,7 +441,9 @@ func (s *Server) handleInvoiceActPDF(w http.ResponseWriter, r *http.Request) {
 		s.invoiceLoadError(w, r, err)
 		return
 	}
-	pdf, err := renderDocPDF(vm, vm.Seller, resolveLang(r), true)
+	lang := resolveLang(r)
+	vm.Sessions, vm.SessionsWithPeople = s.actSessions(r, inv.ID, lang)
+	pdf, err := renderDocPDF(vm, vm.Seller, lang, true)
 	if err != nil {
 		s.writeInternalError(w, err)
 		return

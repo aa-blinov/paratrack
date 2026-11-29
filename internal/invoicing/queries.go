@@ -181,6 +181,16 @@ func (s *Service) overlappingDocuments(ctx context.Context, query appmodel.Invoi
 }
 
 // Sessions lists the sessions billed on one invoice, for its appendix (FIN-06).
+// SessionEdits is the history behind an invoice's hours: the logged edits of
+// the sessions it bills. It is what a client's link hands over beside the PDF,
+// so the rows are scoped by the invoice, not by a period the reader chooses.
+func (s *Service) SessionEdits(ctx context.Context, query appmodel.InvoiceLookupQuery) ([]appmodel.SessionEditRow, error) {
+	if query.TeamID <= 0 || query.InvoiceID <= 0 {
+		return nil, ErrInvalidInvoice
+	}
+	return s.reader.ListInvoiceSessionEdits(ctx, query)
+}
+
 func (s *Service) Sessions(ctx context.Context, query appmodel.InvoiceLookupQuery) ([]appmodel.InvoiceSessionRow, error) {
 	if query.TeamID <= 0 || query.InvoiceID <= 0 {
 		return nil, ErrInvalidInvoice

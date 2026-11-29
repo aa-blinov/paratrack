@@ -146,6 +146,27 @@ Confirmed by the code:
   breakdown leaves the person column empty too. Whether the names are hidden
   is frozen on the invoice when it is sent or emailed (`invoices.hide_names`):
   a draft follows the workspace switch, a sent document reads as it went out.
+- The act carries the hours it signs as a breakdown of its own: below the
+  works, «Расшифровка работ» lists one row per session with the day, the
+  executor, the project, the work and the hours, repeating its column titles
+  on each page and leaving the executor column out when the invoice hides the
+  names. The CSV appendix stays the file for a spreadsheet; the breakdown is
+  what the client's accountant reads in the document itself.
+- A client link also opens the history of the hours on its own invoice
+  (`/share/invoices/{token}/edits.pdf`): one row per change to the sessions
+  the invoice bills, with the day of the change, the day of the hour, the
+  work, who changed it and what moved, written as a day and a time or as a
+  length rather than as the log stored them. The link belongs to one invoice,
+  so no other document's edit reaches it, and an invoice whose hours were
+  never edited says so. Served `no-store` and `noindex` like the PDF.
+- A client card holds the companies its documents are addressed to
+  (`client_entities`): a name, requisites, an agreement and a numbering
+  series of its own, up to eight letters or digits. A draft made for a company
+  takes its name as the buyer, its requisites and agreement, and the next
+  number of its series (`МС-2026-001`), so two companies of one client keep
+  two separate registers; a company without a series bills from the
+  workspace's own numbering. A company of another workspace or of another
+  card is refused, and an archived one cannot be billed.
 - An accountant role reads the money without managing: invoices, payouts and
   reports with their exports, recording payments and closing a month, never
   editing a document, a rate or the time. A month an accountant closed is

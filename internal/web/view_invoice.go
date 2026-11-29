@@ -71,6 +71,12 @@ type invoiceVM struct {
 	RemainingCents int
 	TodayISO       string
 	Payments       []paymentVM
+	// Sessions is the act's breakdown, filled only where the act is drawn: the
+	// invoice page and the letter do not need a month of rows to show a table.
+	Sessions []actSession `json:"-"`
+	// SessionsWithPeople is false when the invoice leaves the executors' names
+	// out, and then the breakdown has no person column at all.
+	SessionsWithPeople bool `json:"-"`
 }
 
 // paymentVM is one entry of the payment journal on the invoice page.
@@ -100,6 +106,18 @@ type invoiceProjectOpt struct {
 	// BillingLabel is that rule written out for the hint under the dates.
 	BillingLabel           string
 	PeriodStart, PeriodEnd string
+	// Entities are the companies of this client's card. More than one means the
+	// form asks which of them the document is addressed to; the pick carries
+	// its own name, details, agreement and number series.
+	Entities []invoiceEntityOpt
+}
+
+// invoiceEntityOpt is one company of a client, as the invoice form offers it.
+type invoiceEntityOpt struct {
+	ID       int64
+	Name     string
+	Details  string
+	Contract string
 }
 
 type unassignedActivityView struct {

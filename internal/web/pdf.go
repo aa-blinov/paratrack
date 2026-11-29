@@ -24,6 +24,175 @@ var (
 // renderInvoicePDF builds a one-page A4 invoice in the reader's language.
 // Layout is plain: title and number, seller and client, dates, the lines
 // table, total, notes. It prints cleanly anywhere.
+// editRowVM is one line of the history behind an invoice's hours: when it was
+// changed, the day it belongs to, the work, and who changed it to what.
+type editRowVM struct {
+	When, Day, Work, Actor, Change string
+}
+
+// renderInvoiceEditsPDF draws that history as a document the client can keep.
+// It carries the invoice's own number and period and nothing else: the link is
+// the client's, and a client's link must not open a window on the workspace.
+func renderInvoiceEditsPDF(inv invoiceVM, rows []editRowVM, teamName string, lang i18n.Lang) ([]byte, error) {
+	T := func(k string) string { return i18n.T(lang, k) }
+	pdf := fpdf.New("P", "mm", "A4", "")
+	pdf.AddUTF8FontFromBytes("Inter", "", interRegular)
+	pdf.AddUTF8FontFromBytes("Inter", "B", interSemiBold)
+	pdf.SetAutoPageBreak(true, 18)
+	pdf.SetMargins(15, 15, 15)
+	pdf.AddPage()
+	grey := func() { pdf.SetTextColor(105, 105, 110) }
+	ink := func() { pdf.SetTextColor(20, 20, 24) }
+	ink()
+	pdf.SetFont("Inter", "B", 15)
+	pdf.CellFormat(0, 9, T("edits.title"), "", 1, "L", false, 0, "")
+	pdf.SetFont("Inter", "", 9)
+	grey()
+	pdf.CellFormat(0, 5, T("inv.invoice")+" "+inv.Number+" · "+inv.PeriodLabel, "", 1, "L", false, 0, "")
+	pdf.CellFormat(0, 5, T("pdf.from")+": "+teamName+" · "+T("pdf.billedTo")+": "+inv.ClientName, "", 1, "L", false, 0, "")
+	pdf.Ln(3)
+	ink()
+	if len(rows) == 0 {
+		pdf.SetFont("Inter", "", 10)
+		pdf.MultiCell(0, 5, T("edits.empty"), "", "L", false)
+		_, _ = pdf, rows
+		var buf bytes.Buffer
+		if err := pdf.Output(&buf); err != nil {
+			return nil, err
+		}
+		return buf.Bytes(), nil
+	}
+	cols := []struct {
+		width float64
+		align string
+		name  string
+	}{
+		{22, "L", T("edits.when")},
+		{18, "L", T("csv.date")},
+		{38, "L", T("csv.activity")},
+		{92, "L", T("edits.change")},
+	}
+	if rows[0].Actor != "" {
+		cols = append(cols[:3:3], append([]struct {
+			width float64
+			align string
+			name  string
+		}{{30, "L", T("csv.person")}}, cols[3:]...)...)
+		cols[3].width, cols[4].width = 30, 92
+	}
+	header := func() {
+		pdf.SetFont("Inter", "B", 8)
+		grey()
+		for _, col := range cols {
+			pdf.CellFormat(col.width, 6, col.name, "B", 0, col.align, false, 0, "")
+		}
+		pdf.Ln(-1)
+		pdf.SetFont("Inter", "", 8)
+		ink()
+	}
+	header()
+	_, pageH := pdf.GetPageSize()
+	for _, row := range rows {
+		if pdf.GetY()+6 > pageH-24 {
+			pdf.AddPage()
+			header()
+		}
+		values := []string{row.When, row.Day, row.Work, row.Change}
+		if row.Actor != "" {
+			values = []string{row.When, row.Day, row.Work, row.Actor, row.Change}
+		}
+		for j, col := range cols {
+			text := values[j]
+			for pdf.GetStringWidth(text) > col.width-2 && len([]rune(text)) > 4 {
+				text = truncateRunes(text, len([]rune(text))-2) + "…"
+				text = strings.TrimSuffix(text, "……")
+			}
+			pdf.CellFormat(col.width, 5, text, "B", 0, col.align, false, 0, "")
+		}
+		pdf.Ln(-1)
+	}
+	var buf bytes.Buffer
+	if err := pdf.Output(&buf); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// actSession is one row of the act's breakdown: the work behind the hours, as
+// the client's accountant has to see it to post the document. A PDF is the
+// only file an ЭДО operator takes, and the sessions CSV beside it is the wrong
+// shape for the case: the act has to carry its own proof.
+type actSession struct {
+	Day, Person, Project, Activity, Hours string
+}
+
+// drawActBreakdown writes the sessions under the statement: day, person when
+// the invoice names them, project, work and hours. It breaks pages by itself
+// and repeats the column headers, because a month of tracked time is longer
+// than one page and a table without headers on page two is unreadable.
+func drawActBreakdown(pdf *fpdf.Fpdf, inv invoiceVM, T func(string) string) {
+	if len(inv.Sessions) == 0 {
+		return
+	}
+	pdf.Ln(6)
+	pdf.SetFont("Inter", "B", 10)
+	ink := func() { pdf.SetTextColor(20, 20, 24) }
+	grey := func() { pdf.SetTextColor(105, 105, 110) }
+	ink()
+	pdf.CellFormat(0, 6, T("act.breakdown"), "", 1, "L", false, 0, "")
+	cols := []struct {
+		width float64
+		align string
+		name  string
+	}{
+		{22, "L", T("csv.date")},
+		{38, "L", T("csv.person")},
+		{38, "L", T("csv.project")},
+		{60, "L", T("csv.activity")},
+		{22, "R", T("csv.hours")},
+	}
+	if !inv.SessionsWithPeople {
+		cols = append(cols[:1:1], cols[2:]...)
+		cols[2].width = 60
+		cols[3].width = 76
+	}
+	header := func() {
+		pdf.SetFont("Inter", "B", 8)
+		grey()
+		for _, col := range cols {
+			pdf.CellFormat(col.width, 6, col.name, "B", 0, col.align, false, 0, "")
+		}
+		pdf.Ln(-1)
+		pdf.SetFont("Inter", "", 8)
+		ink()
+	}
+	header()
+	_, pageH := pdf.GetPageSize()
+	for i, row := range inv.Sessions {
+		if pdf.GetY()+6 > pageH-26 {
+			pdf.AddPage()
+			header()
+		}
+		values := []string{row.Day, row.Person, row.Project, row.Activity, row.Hours}
+		if !inv.SessionsWithPeople {
+			values = []string{row.Day, row.Project, row.Activity, row.Hours}
+		}
+		for j, col := range cols {
+			text := values[j]
+			for pdf.GetStringWidth(text) > col.width-2 && len([]rune(text)) > 4 {
+				text = truncateRunes(text, len([]rune(text))-2) + "…"
+				text = strings.TrimSuffix(text, "……")
+			}
+			pdf.CellFormat(col.width, 5, text, "B", 0, col.align, false, 0, "")
+		}
+		pdf.Ln(-1)
+		if i == len(inv.Sessions)-1 {
+			pdf.Ln(1)
+		}
+	}
+	pdf.Ln(2)
+}
+
 func renderInvoicePDF(inv invoiceVM, teamName string, lang i18n.Lang) ([]byte, error) {
 	return renderDocPDF(inv, teamName, lang, false)
 }
@@ -155,6 +324,7 @@ func renderDocPDF(inv invoiceVM, teamName string, lang i18n.Lang, act bool) ([]b
 		if inv.Contract != "" {
 			pdf.MultiCell(0, 5, T("act.grounds")+": "+inv.Contract, "", "L", false)
 		}
+		drawActBreakdown(pdf, inv, T)
 		// Two parties, two signatures, two stamps: a certificate of completion
 		// is signed by both, and an act without the lines is a draft nobody can
 		// sign. The names sit above the rules, the captions under them.

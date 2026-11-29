@@ -3,6 +3,8 @@ package db
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"strings"
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 )
@@ -43,6 +45,46 @@ func (d *DB) ListInvoiceSessions(ctx context.Context, query appmodel.InvoiceLook
 		row.Start = session.StartAt
 		row.End = *session.EndAt
 		row.Seconds = session.DurationSeconds(row.End)
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+// ListInvoiceSessionEdits is the history behind an invoice's hours: every logged
+// edit of a session this invoice bills, oldest first. The rows come from the
+// audit trail, whose target is "session:<id>", so the join is on that text and
+// the workspace, and nothing outside the invoice can show through.
+func (d *DB) ListInvoiceSessionEdits(ctx context.Context, query appmodel.InvoiceLookupQuery) ([]appmodel.SessionEditRow, error) {
+	if query.TeamID <= 0 || query.InvoiceID <= 0 {
+		return nil, ErrNotFound
+	}
+	rows, err := d.sql.QueryContext(ctx,
+		`SELECT a.name, COALESCE(u.name, ''), al.meta, s.start_at, al.created_at
+		   FROM audit_log al
+		   JOIN sessions s ON al.target = 'session:' || s.id::text
+		       AND s.team_id = al.team_id
+		   JOIN activities a ON a.id = s.activity_id AND a.team_id = s.team_id
+		   LEFT JOIN users u ON u.id = al.user_id
+		  WHERE al.team_id = ? AND al.action = 'session.edit' AND s.invoice_id = ?
+		  ORDER BY al.id`, query.TeamID, query.InvoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []appmodel.SessionEditRow
+	for rows.Next() {
+		var row appmodel.SessionEditRow
+		var start, created string
+		if err := rows.Scan(&row.Activity, &row.Actor, &row.Meta, &start, &created); err != nil {
+			return nil, err
+		}
+		row.Field, _, _ = strings.Cut(row.Meta, ": ")
+		if row.Start, err = ScanTime(start); err != nil {
+			return nil, fmt.Errorf("parse session start: %w", err)
+		}
+		if row.At, err = ScanTime(created); err != nil {
+			return nil, fmt.Errorf("parse edit time: %w", err)
+		}
 		out = append(out, row)
 	}
 	return out, rows.Err()
