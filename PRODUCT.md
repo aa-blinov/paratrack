@@ -32,7 +32,10 @@ The product has to carry one person from tracking alone to a small team
 without a change of tool. The interview notes in
 [docs/research/studio-interviews.md](docs/research/studio-interviews.md) are a
 draft for the first round; they set out who to talk to and which questions are
-not being asked, and no decision is taken from them yet.
+not being asked, and no decision is taken from them yet. The synthetic run in
+[docs/research/interviews-2026-11/](docs/research/interviews-2026-11/README.md)
+walks that guide across the three audiences to test the wording; it is our own
+guess at what people would say, not field data, and it decides nothing either.
 
 ## Product Purpose
 

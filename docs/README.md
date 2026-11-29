@@ -16,6 +16,7 @@ works on the product. The documents of the house standard are in English.
 | [QA.md](QA.md) | The CI gates, the browser checks and the manual passes. |
 | [backlog/](backlog/README.md) | The backlog, the priorities, and what each area is waiting for. |
 | [research/studio-interviews.md](research/studio-interviews.md) | The interview notes the product decisions are waiting on. |
+| [research/interviews-2026-11/](research/interviews-2026-11/README.md) | A synthetic run of the interview guide across the three audiences: eight notes and a summary. Not field data. |
 | [integration-favicon-sources.md](integration-favicon-sources.md) | Where the bundled favicons of the marketplace come from. |
 | [screenshots/README.md](screenshots/README.md) | The screenshots of the application, and where each one came from. |
 | [index.html](../site/index.html) | The landing page. |
