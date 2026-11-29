@@ -36,6 +36,8 @@ not being asked, and no decision is taken from them yet. The synthetic run in
 [docs/research/interviews-2026-11/](docs/research/interviews-2026-11/README.md)
 walks that guide across the three audiences to test the wording; it is our own
 guess at what people would say, not field data, and it decides nothing either.
+The live second series, sharpened by that run, is
+[docs/research/studio-interviews-2.md](docs/research/studio-interviews-2.md).
 
 ## Product Purpose
 
