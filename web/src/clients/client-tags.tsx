@@ -82,13 +82,13 @@ export function ClientTags({ lang, csrf, clientID, tags, canManage }: {
   if (!canManage) {
     if (tags.length === 0) return null
     return <div className="grid gap-2">
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(lang, "clients.tags")}</h2>
+      <p className="type-label text-muted-foreground">{t(lang, "clients.tags")}</p>
       <ul className="flex flex-wrap gap-2">{tags.map(tag => <li key={tag}><Badge variant="secondary">{tag}</Badge></li>)}</ul>
     </div>
   }
 
   return <div className="grid gap-3" aria-busy={busy}>
-    <h2 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(lang, "clients.tags")}</h2>
+    <p className="type-label text-muted-foreground">{t(lang, "clients.tags")}</p>
     {items.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "clients.tagsEmpty")}</p> : <ul className="flex flex-wrap gap-2">
       {items.map(tag => <li key={tag}>
         <Badge variant="secondary" className="gap-1 pe-1">

@@ -14,7 +14,7 @@ export function LoginForm({ data }: { data: AuthPageData }) {
   const lang = data.Lang || "en"
   return <Card className="w-full">
     <CardHeader className="space-y-1">
-      <h1 className="text-2xl font-semibold tracking-tight">{t(lang, "auth.welcomeBack")}</h1>
+      <h1 className="type-page">{t(lang, "auth.welcomeBack")}</h1>
       <CardDescription>{t(lang, "auth.signInContinue")}</CardDescription>
     </CardHeader>
     <CardContent className="grid gap-4">

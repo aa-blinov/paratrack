@@ -26,7 +26,7 @@ export function TokensPage({ data }: { data: TokensData }) {
     catch { setCopyError(true) }
   }
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
-    <h1 className="text-2xl font-semibold tracking-tight">{settingsTitle(lang, data.Active)}</h1>
+    <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage={data.CanManage} />
     <Flash message={data.Flash} ok={data.FlashOK} />
     {data.JustCreated && <Card className="border-primary/50"><CardContent className="grid gap-2 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{t(lang, "tokens.once")}</p><Button type="button" size="sm" variant="outline" onClick={() => void copyToken()}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{copied ? t(lang, "tokens.copied") : t(lang, "tokens.copy")}</Button></div><code className="block break-all rounded-xl bg-muted p-3 text-sm">{data.JustCreated}</code><p className="text-xs text-muted-foreground">{t(lang, "tokens.cliHint")}</p><code className="block break-all rounded-xl bg-muted/60 px-3 py-2 text-xs">{`PARATRACK_URL=${typeof window !== "undefined" ? window.location.origin : ""} PARATRACK_TOKEN=${data.JustCreated} paratrack status`}</code>{copyError && <p role="alert" className="text-xs text-destructive">{t(lang, "err.generic")}</p>}</CardContent></Card>}

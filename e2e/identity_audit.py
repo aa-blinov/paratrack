@@ -64,12 +64,24 @@ JS = """
   };
 
   const root = document.getElementById('paratrack-react-root');
-  for (const el of root.querySelectorAll('input, textarea, select, button, a, [role], h1, h2, h3, svg')) {
+  for (const el of root.querySelectorAll('input, textarea, select, button, a, [role], h1, h2, h3, svg, [class*=type-]')) {
     const tag = el.tagName.toLowerCase();
     const slot = el.getAttribute('data-slot') || '';
     const type = el.getAttribute('type') || '';
     const role = el.getAttribute('role') || '';
 
+    // The type scale names its roles in the class, so a heading is measured as
+    // the role it declares (page, section, subsection, label) rather than by its
+    // tag: an h2 is both a page section and a card title, and those are two
+    // different steps on purpose.
+    let typeRole = '';
+    for (const cls of (el.getAttribute('class') || '').split(' ')) {
+      if (/^type-(page|section|subsection|label|wordmark)$/.test(cls)) { typeRole = cls.slice(5); break; }
+    }
+    if (typeRole) {
+      add('type:' + typeRole, el);
+      continue;
+    }
     if (tag === 'input' && !['checkbox', 'radio', 'submit', 'button'].includes(type)) {
       add('field:text', el, { variant: 'input' });
     } else if (tag === 'textarea') {

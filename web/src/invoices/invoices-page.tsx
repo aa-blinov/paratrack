@@ -137,7 +137,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
   }
   const flash = <InvoiceFlash data={data} />
   return <main className="mx-auto w-full max-w-6xl space-y-5">
-    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "inv.title")}</h1></div>{data.CanManage && data.Items.length > 0 && <Button asChild size="sm" className="hidden sm:inline-flex"><a href="#new" onClick={() => openDisclosure("new")}><Plus aria-hidden="true" />{t(lang, "inv.generate")}</a></Button>}</header>
+    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="type-page">{t(lang, "inv.title")}</h1></div>{data.CanManage && data.Items.length > 0 && <Button asChild size="sm" className="hidden sm:inline-flex"><a href="#new" onClick={() => openDisclosure("new")}><Plus aria-hidden="true" />{t(lang, "inv.generate")}</a></Button>}</header>
     {flash}
     {data.RequisitesEmpty && <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm">{t(lang, "inv.requisitesEmpty")} <a href="/settings/money#requisites" className="underline underline-offset-4">{t(lang, "inv.requisitesFill")}</a></p>}
 
@@ -172,7 +172,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
       </DisclosureTrigger>
       <div className="space-y-4 px-4 pb-4">
         {data.Unassigned.map(activity => <div key={activity.ID} className="min-w-0 border-t pt-3">
-          <p className="break-words font-medium">{activity.Name} <span className="font-normal text-sm text-muted-foreground">{t(lang, "inv.assignCount", activity.Sessions)}</span></p>
+          <p className="type-subsection">{activity.Name} <span className="font-normal text-sm text-muted-foreground">{t(lang, "inv.assignCount", activity.Sessions)}</span></p>
           {activity.Billed ? <p className="mt-1 text-sm text-muted-foreground">{t(lang, "inv.assignLocked")}</p> : data.Billable ? <form method="POST" action="/invoices/assign" className="mt-2 flex flex-col items-start gap-3">
             <input type="hidden" name="csrf_token" value={data.CSRFToken} /><input type="hidden" name="activity_id" value={activity.ID} />
             <div className="w-full max-w-md space-y-2"><Label htmlFor={`assign-activity-${activity.ID}`}>{t(lang, "inv.assignProject")}</Label>
@@ -276,7 +276,7 @@ export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
     {inv.Status === "void" && <p role="status" className="rounded-xl border border-destructive/40 p-3 text-sm">{t(lang, "inv.voidedBecause")}{inv.VoidReason ? `: ${inv.VoidReason}` : ""}</p>}
     <Card className="print:border-0"><CardContent className="space-y-5 p-5 sm:p-7">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>{inv.Logo && <img src={inv.Logo} alt="" width={192} height={48} className="mb-3 h-12 w-48 object-contain" />}<h1 className="text-2xl font-semibold tracking-tight">{t(lang, "inv.invoice")} <span className="font-mono">{inv.Number}</span></h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "pdf.issued")} {inv.IssuedLabel}</p></div>
+        <div>{inv.Logo && <img src={inv.Logo} alt="" width={192} height={48} className="mb-3 h-12 w-48 object-contain" />}<h1 className="type-page">{t(lang, "inv.invoice")} <span className="font-mono">{inv.Number}</span></h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "pdf.issued")} {inv.IssuedLabel}</p></div>
       </header>
       <dl className="grid gap-4 sm:grid-cols-2">
         <div><dt className="text-xs text-muted-foreground">{t(lang, "pdf.from")}</dt><dd className="font-medium">{data.Seller}</dd>{inv.SellerDetails && <dd className="mt-1 whitespace-pre-line text-sm">{inv.SellerDetails}</dd>}</div>
@@ -363,7 +363,7 @@ export function InvoiceActPage({ data }: { data: InvoiceDetailData }) {
     <div className="no-print flex flex-wrap items-center gap-2"><a href={`/invoices/${invoice.ID}`} className="text-sm text-muted-foreground underline underline-offset-4">{t(lang, "inv.invoice")} {invoice.Number}</a><a href={`/invoices/${invoice.ID}/act.pdf`} className="ms-auto inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"><Download aria-hidden="true" />PDF</a><Button type="button" size="sm" variant="ghost" data-print><Printer aria-hidden="true" />{t(lang, "inv.print")}</Button></div>
     <Card className="print:border-0"><CardContent className="grid gap-4 p-6">
       {invoice.Logo && <img src={invoice.Logo} alt="" width={192} height={48} className="h-12 w-48 self-start object-contain" />}
-      <h1 className="text-2xl font-semibold">{t(lang, "act.heading")} <span className="font-mono">{invoice.Number}</span></h1>
+      <h1 className="type-page">{t(lang, "act.heading")} <span className="font-mono">{invoice.Number}</span></h1>
       <p className="text-sm text-muted-foreground">{t(lang, "pdf.issued")} {invoice.IssuedLabel}, {t(lang, "inv.period")}: {invoice.PeriodLabel}</p>
       <dl className="grid gap-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">{t(lang, "pdf.from")}</dt><dd className="font-medium">{seller}</dd>{invoice.SellerDetails && <dd className="mt-1 whitespace-pre-line">{invoice.SellerDetails}</dd>}</div><div><dt className="text-xs text-muted-foreground">{t(lang, "pdf.billedTo")}</dt><dd className="font-medium">{invoice.ClientName}</dd>{invoice.ClientDetails && <dd className="mt-1 whitespace-pre-line">{invoice.ClientDetails}</dd>}</div></dl>
       <InvoiceLineCards data={data} />
@@ -379,7 +379,7 @@ function InvoiceLineCards({ data }: { data: InvoiceDetailData }) {
   const invoice = data.Inv
   return <div className="grid gap-3 sm:hidden print:hidden">
     {invoice.Lines.map((line, index) => <article key={`${line.Label}:${index}`} className="grid gap-3 border-b pb-3 last:border-0 last:pb-0">
-      <h2 className="break-words font-medium">{line.Label}</h2>
+      <h2 className="type-subsection">{line.Label}</h2>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{line.Hours}</dd></div>
         <div><dt className="text-xs text-muted-foreground">{t(lang, "inv.rate")}</dt><dd className="font-mono tabular-nums">{line.Rate}</dd></div>

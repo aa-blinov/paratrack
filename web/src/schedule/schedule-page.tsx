@@ -359,7 +359,7 @@ export function SchedulePage({ initial }: { initial: ScheduleData }) {
 
   return <main className="mx-auto w-full max-w-6xl space-y-4">
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "sch.title")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, data.CanManage ? "sch.blurb" : "sch.blurbMember")}</p></div>
+      <div><h1 className="type-page">{t(lang, "sch.title")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, data.CanManage ? "sch.blurb" : "sch.blurbMember")}</p></div>
       <div className="flex flex-col items-end gap-2">
         <nav className="week-nav flex items-center gap-1" aria-label={t(lang, "sch.title")}>
           <Button asChild variant="ghost" size="icon" className="text-foreground" title={t(lang, "sch.prev")}><a href={`/schedule?date=${data.PrevWeek}`} aria-label={t(lang, "sch.prev")}><ArrowLeft aria-hidden="true" /></a></Button>

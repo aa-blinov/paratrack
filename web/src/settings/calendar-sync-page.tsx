@@ -54,7 +54,7 @@ export function CalendarSyncPage({ data }: { data: CalendarSyncData }) {
   }
 
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
-    <h1 className="text-2xl font-semibold tracking-tight">{settingsTitle(lang, data.Active)}</h1>
+    <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage={data.CanManage} />
     <Flash message={data.Flash} ok={data.FlashOK} />
     <div className="grid gap-4 md:grid-cols-2">

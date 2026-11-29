@@ -104,7 +104,7 @@ export function ProjectList({ data }: { data: ProjectListData }) {
   return (
     <main className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{t(lang, "nav.projects")}</h1>
+        <h1 className="type-page">{t(lang, "nav.projects")}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <a href={archivedURL}>{t(lang, data.ShowArchived ? "projects.hideArchived" : "projects.showArchived")}</a>

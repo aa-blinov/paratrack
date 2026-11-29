@@ -79,7 +79,7 @@ export function CRMPage({ data, viewerID }: { data: CRMData; viewerID: number })
   const emptyText = loaded && deals.length === 0 ? (stage || overdueOnly ? t(lang, "crm.emptyFiltered") : t(lang, "crm.empty")) : ""
 
   return <main className="mx-auto w-full max-w-5xl space-y-5">
-    <header><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "nav.crm")}</h1></header>
+    <header><h1 className="type-page">{t(lang, "nav.crm")}</h1></header>
     {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     <ClientSearch lang={lang} />
     <div role="group" aria-label={t(lang, "crm.tabsLabel")} className="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ export function CRMPage({ data, viewerID }: { data: CRMData; viewerID: number })
         </div>
         {emptyText && <Card><CardContent className="p-5"><EmptyState title={emptyText} text={stage || overdueOnly ? undefined : t(lang, "crm.emptyHint")} /></CardContent></Card>}
         {groups.map(group => <section key={group.stage.stage} aria-labelledby={`stage-${group.stage.stage}`} className="grid gap-2">
-          <h2 id={`stage-${group.stage.stage}`} className="flex items-center gap-2 text-sm font-semibold">{group.stage.name}<Badge variant="secondary">{group.deals.length}</Badge></h2>
+          <h2 id={`stage-${group.stage.stage}`} className="type-subsection">{group.stage.name}<Badge variant="secondary">{group.deals.length}</Badge></h2>
           <ul className="grid divide-y rounded-xl border">
             {group.deals.map(deal => <li key={deal.id} className="px-3">
               <button type="button" aria-expanded={selectedID === deal.id} onClick={() => setSelectedID(current => current === deal.id ? null : deal.id)} className="grid w-full gap-1 py-3 text-left">

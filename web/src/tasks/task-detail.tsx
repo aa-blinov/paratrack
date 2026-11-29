@@ -290,7 +290,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
 
     <header className="space-y-1">
       <p className="flex items-center gap-2 text-sm text-muted-foreground"><span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: task.ProjectColor }} />{task.ProjectName}</p>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="type-page">{title}</h1>
       {task.ExternalURL && <a href={task.ExternalURL} target="_blank" rel="noreferrer" className="w-fit text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">{t(lang, "tasks.openGitHub")}</a>}
     </header>
 
@@ -345,7 +345,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
     </form>
 
     <section aria-label={t(lang, "tasks.activities")} className="space-y-3">
-      <h2 className="text-sm font-semibold tracking-wide text-muted-foreground">{t(lang, "tasks.activities")}</h2>
+      <h2 className="type-subsection">{t(lang, "tasks.activities")}</h2>
       {activities.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "tasks.noActivities")}</p> : <ul className="flex flex-wrap gap-2">
         {activities.map(activity => <li key={activity.ID} className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm">
           <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: activity.Color }} />{activity.Name}
@@ -372,7 +372,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
         </form>}
       </CardContent></Card>}
       <section aria-label={t(lang, "tasks.watchers")} className="grid gap-3">
-        <h2 className="text-sm font-medium">{t(lang, "tasks.watchers")}</h2>
+        <h2 className="type-subsection">{t(lang, "tasks.watchers")}</h2>
         {data.Watchers.length ? <ul className="grid gap-1">{data.Watchers.map(item => <li key={item.UserID} className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="min-w-0 [overflow-wrap:anywhere]">{item.Name}</span>
           <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -394,7 +394,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
         </form>}
       </section>
       <section aria-label={t(lang, "tasks.files")} className="grid gap-3">
-        <h2 className="text-sm font-medium">{t(lang, "tasks.files")}</h2>
+        <h2 className="type-subsection">{t(lang, "tasks.files")}</h2>
         {data.Attachments.length ? <ul className="grid gap-2">{data.Attachments.map(item => <li key={item.ID} className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <a href={item.URL} className="min-w-0 break-words underline underline-offset-4">{item.Name}</a>
           <span className="text-xs text-muted-foreground">{item.Size}, {item.Author}, {item.When}</span>
@@ -407,7 +407,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
         </form>}
       </section>
       <section aria-label={t(lang, "tasks.dependencies")} className="grid gap-3">
-        <h2 className="text-sm font-medium">{t(lang, "tasks.dependencies")}</h2>
+        <h2 className="type-subsection">{t(lang, "tasks.dependencies")}</h2>
         {data.Blocked && <p role="status" className="text-sm">{t(lang, "tasks.blockedNote")}</p>}
         {data.WaitsFor.length > 0 && <div className="grid gap-1">
           <p className="text-xs text-muted-foreground">{t(lang, "tasks.waitsFor")}</p>
@@ -431,7 +431,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
         </form>}
       </section>
       <section aria-label={t(lang, "tasks.subtasks")} className="grid gap-3">
-        <h2 className="text-sm font-medium">{t(lang, "tasks.subtasks")}</h2>
+        <h2 className="type-subsection">{t(lang, "tasks.subtasks")}</h2>
         {data.Subtasks.length ? <>
           <p className="text-sm text-muted-foreground">{data.SubtaskRollup}</p>
           <ul className="grid gap-1">{data.Subtasks.map(sub => <li key={sub.ID} className="flex items-center justify-between gap-3 text-sm">
@@ -446,7 +446,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
         </form>}
       </section>
       <section aria-label={t(lang, "tasks.checklist")} className="grid gap-3">
-        <h2 className="text-sm font-medium">{t(lang, "tasks.checklist")}</h2>
+        <h2 className="type-subsection">{t(lang, "tasks.checklist")}</h2>
         {checklist.length ? <ul className="grid gap-2">{checklist.map(item => <li key={item.ID} className="flex items-start gap-3 text-sm">
           <Checkbox id={`step-${item.ID}`} checked={item.Done} disabled={task.Archived} onCheckedChange={value => void toggleStep(item.ID, value === true)} className="mt-0.5" />
           <label htmlFor={`step-${item.ID}`} className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${item.Done ? "text-muted-foreground line-through" : ""}`}>{item.Body}</label>
@@ -459,7 +459,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
         </form>}
       </section>
       <section aria-label={t(lang, "tasks.feed")} className="grid gap-3">
-        <h2 className="text-sm font-medium">{t(lang, "tasks.feed")}</h2>
+        <h2 className="type-subsection">{t(lang, "tasks.feed")}</h2>
         {comments.length ? <ul className="grid gap-3">{comments.map(item => <li key={item.ID} className="grid gap-1 border-b pb-3 last:border-0">
           <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">{item.Author}</span>, {item.When}</p>
           <p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">{item.Body}</p>

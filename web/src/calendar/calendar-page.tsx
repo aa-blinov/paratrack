@@ -182,13 +182,13 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
   const pickedTitle = capitalize(dayName(locale, selectedDay, { weekday: "long", day: "numeric", month: "long" }))
 
   return <main className="mx-auto w-full max-w-3xl space-y-5">
-    <header><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "nav.calendar")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "cal.zoneLabel")}: {data.Zone}</p></header>
+    <header><h1 className="type-page">{t(lang, "nav.calendar")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "cal.zoneLabel")}: {data.Zone}</p></header>
     {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     <DisclosureSection title={t(lang, "cal.newEvent")}>
       <EventForm lang={lang} csrf={data.CSRFToken} canManage={data.CanManage} members={members} startAt={defaultStart} syncProviders={data.SyncProviders} userID={data.UserID} onSaved={() => void load(first, last)} />
     </DisclosureSection>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="type-section">{title}</h2>
       <div className="flex flex-wrap items-center gap-1">
         <div role="group" aria-label={t(lang, "cal.viewLabel")} className="mr-1 flex rounded-md border p-0.5">
           <Button type="button" variant={view === "week" ? "secondary" : "ghost"} size="sm" aria-pressed={view === "week"} onClick={() => switchView("week")}>{t(lang, "cal.viewWeek")}</Button>
@@ -211,7 +211,7 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
           const list = byDay.get(day) ?? []
           const dayTitle = capitalize(dayName(locale, day, { weekday: "long", day: "numeric", month: "long" }))
           return <section key={day} aria-labelledby={`day-${day}`} className="grid gap-2">
-            <h3 id={`day-${day}`} className="flex items-center gap-2 text-sm font-semibold">{dayTitle}{day === data.Today && <Badge variant="secondary">{t(lang, "dash.today")}</Badge>}</h3>
+            <h3 id={`day-${day}`} className="flex items-center gap-2 type-subsection">{dayTitle}{day === data.Today && <Badge variant="secondary">{t(lang, "dash.today")}</Badge>}</h3>
             {list.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "cal.noEvents")}</p> : renderEvents(list)}
           </section>
         })}
@@ -225,13 +225,13 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
             const inMonth = day.slice(0, 7) === monthStart.slice(0, 7)
             return <button key={day} type="button" aria-pressed={picked} aria-label={`${capitalize(dayName(locale, day, { weekday: "long", day: "numeric", month: "long" }))}, ${list.length}`} onClick={() => { setSelectedDay(day); resetPicks() }} className={`grid min-h-16 content-start gap-1 bg-background p-1 text-left sm:min-h-24 ${inMonth ? "" : "text-muted-foreground/60"} ${picked ? "ring-2 ring-inset ring-ring" : ""}`}>
               <span className={`w-fit rounded-full px-1.5 text-xs font-medium ${day === data.Today ? "bg-primary text-primary-foreground" : ""}`}>{Number(day.slice(8))}</span>
-              {list.slice(0, 2).map(event => <span key={event.id} className="truncate rounded bg-muted px-1 text-[11px] leading-4">{event.title}</span>)}
-              {list.length > 2 && <span className="text-[11px] text-muted-foreground">{t(lang, "cal.moreEvents", String(list.length - 2))}</span>}
+              {list.slice(0, 2).map(event => <span key={event.id} className="truncate rounded bg-muted px-1 text-xs leading-4">{event.title}</span>)}
+              {list.length > 2 && <span className="text-xs text-muted-foreground">{t(lang, "cal.moreEvents", String(list.length - 2))}</span>}
             </button>
           })}
         </div>
         <section aria-labelledby="picked-day" className="grid gap-2">
-          <h3 id="picked-day" className="flex items-center gap-2 text-sm font-semibold">{pickedTitle}{selectedDay === data.Today && <Badge variant="secondary">{t(lang, "dash.today")}</Badge>}</h3>
+          <h3 id="picked-day" className="flex items-center gap-2 type-subsection">{pickedTitle}{selectedDay === data.Today && <Badge variant="secondary">{t(lang, "dash.today")}</Badge>}</h3>
           {pickedList.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "cal.noEvents")}</p> : renderEvents(pickedList)}
         </section>
       </>}

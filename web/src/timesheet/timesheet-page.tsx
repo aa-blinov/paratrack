@@ -315,7 +315,7 @@ export function TimesheetPage({ initial }: { initial: TimesheetData }) {
   return <main className="mx-auto w-full max-w-6xl space-y-4">
     <Flash message={initial.Flash} ok={initial.FlashOK} />
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "ts.title")}</h1></div>
+      <div><h1 className="type-page">{t(lang, "ts.title")}</h1></div>
       <nav className="week-nav flex items-center gap-1" aria-label={t(lang, "ts.title")}>
         <Button asChild variant="ghost" size="icon" title={t(lang, "sch.prev")}><a href={`/timesheet?date=${data.PrevWeek}`} aria-label={t(lang, "sch.prev")}><ArrowLeft aria-hidden="true" /></a></Button>
         <span className="week-nav-label whitespace-nowrap px-2 font-mono text-sm">{data.WeekLabel}</span>
@@ -438,7 +438,7 @@ export function TimesheetPage({ initial }: { initial: TimesheetData }) {
     {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
 
     {planFact.length > 0 && <Card data-plan-fact><CardContent className="p-4">
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(lang, "ts.planFactTitle")}</h3>
+      <p className="type-label text-muted-foreground">{t(lang, "ts.planFactTitle")}</p>
       <ul className="mt-2 grid gap-1.5">
         {planFact.map(item => <li key={item.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
           {item.slug ? <a href={`/projects/${item.slug}`} className="min-w-0 underline-offset-4 hover:underline [overflow-wrap:anywhere]">{item.name}</a> : <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>}

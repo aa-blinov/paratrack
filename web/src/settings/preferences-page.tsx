@@ -24,7 +24,7 @@ export function PreferencesPage({ data }: { data: PreferencesData }) {
   const saveNow = () => { if (formRef.current) void saveForm(formRef.current) }
   const toggleTab = (key: string, checked: boolean) => setSelectedTabs(current => checked ? [...current, key].slice(0, 4) : current.filter(item => item !== key))
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
-    <h1 className="text-2xl font-semibold tracking-tight">{settingsTitle(lang, data.Active)}</h1>
+    <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage={data.CanManage} />
     <Flash message={data.Flash} ok={data.FlashOK} />
     <LanguageAndTheme lang={lang} />

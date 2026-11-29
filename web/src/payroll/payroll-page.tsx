@@ -34,13 +34,13 @@ export function PayrollPage({ data }: { data: PayrollData }) {
   const allSelected = members.length > 0 && selectedIds.length === members.length
   return <main className="mx-auto w-full max-w-6xl space-y-5">
     <Flash message={data.Flash} ok={data.FlashOK} />
-    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "pay.title")}</h1></div>{data.CanManage && data.Items.length > 0 && <Button asChild size="sm"><a href="#new-payroll" onClick={() => openDisclosure("new-payroll")}>{t(lang, "pay.generate")}</a></Button>}</header>
+    <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="type-page">{t(lang, "pay.title")}</h1></div>{data.CanManage && data.Items.length > 0 && <Button asChild size="sm"><a href="#new-payroll" onClick={() => openDisclosure("new-payroll")}>{t(lang, "pay.generate")}</a></Button>}</header>
     {!!data.Overlap && <OverlapConfirm lang={lang} csrfToken={data.CSRFToken} overlap={data.Overlap} start={data.DefStart} end={data.DefEnd} notes={data.DefNotes} userIds={data.DefUserIDs} />}
 
 
 
     {data.Items.length ? <Card><CardHeader><CardTitle>{t(lang, "pay.list")}</CardTitle></CardHeader><CardContent>
-      <div className="grid gap-3 sm:hidden">{data.Items.map(item => <article key={item.ID} className="grid gap-2 border-b pb-3 last:border-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-2"><a href={`/payroll/${item.ID}`} className="py-1 font-mono font-medium underline-offset-4 hover:underline">{item.Number}</a><Status lang={lang} status={item.Status} /></div><p className="text-xs text-muted-foreground">{item.Period}{item.DuplicateOf && <span className="block mt-0.5">{t(lang, "pay.duplicateOf", item.DuplicateOf)}</span>}</p>{item.Members && <p className="text-xs text-muted-foreground">{item.Members}</p>}<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{item.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.amount")}</dt><dd className="font-mono tabular-nums">{item.Total}</dd></div></dl></article>)}</div>
+      <div className="grid gap-3 sm:hidden">{data.Items.map(item => <article key={item.ID} className="grid gap-2 border-b pb-3 last:border-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-2"><a href={`/payroll/${item.ID}`} className="py-1 font-mono type-section underline-offset-4 hover:underline">{item.Number}</a><Status lang={lang} status={item.Status} /></div><p className="text-xs text-muted-foreground">{item.Period}{item.DuplicateOf && <span className="block mt-0.5">{t(lang, "pay.duplicateOf", item.DuplicateOf)}</span>}</p>{item.Members && <p className="text-xs text-muted-foreground">{item.Members}</p>}<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{item.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.amount")}</dt><dd className="font-mono tabular-nums">{item.Total}</dd></div></dl></article>)}</div>
       <div className="hidden overflow-x-auto sm:block"><Table>
         <TableHeader><TableRow><TableHead>{t(lang, "inv.number")}</TableHead><TableHead>{t(lang, "pay.members")}</TableHead><TableHead>{t(lang, "inv.period")}</TableHead><TableHead>{t(lang, "inv.hours")}</TableHead><TableHead>{t(lang, "inv.amount")}</TableHead><TableHead>{t(lang, "team.status")}</TableHead></TableRow></TableHeader>
         <TableBody>{data.Items.map(item => <TableRow key={item.ID}>
@@ -65,7 +65,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
         <div className="flex min-w-0 items-center gap-2 sm:col-span-2"><Input type="text" name="notes" defaultValue={data.DefNotes} aria-label={t(lang, "stats.note")} className="min-w-0 flex-1" placeholder={t(lang, "pay.notesPh")} /><Button type="submit" className="shrink-0" disabled={members.length > 0 && selectedIds.length === 0}>{t(lang, "pay.create")}</Button></div>
         {members.length > 1 && <div className="space-y-2 sm:col-span-2 lg:col-span-4 border-t pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">{t(lang, "pay.filterMembers")}</span>
+            <span className="text-xs type-section text-muted-foreground">{t(lang, "pay.filterMembers")}</span>
             <Button type="button" size="sm" variant={allSelected ? "secondary" : "ghost"} className="h-6 px-2 text-xs" onClick={() => setSelectedIds(members.map(m => m.ID))}>{t(lang, "pay.filterAll")}</Button>
             {members.some(m => m.PayKind === "hourly") && <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setSelectedIds(members.filter(m => m.PayKind === "hourly").map(m => m.ID))}>{t(lang, "pay.filterHourly")}</Button>}
             {members.some(m => m.PayKind === "monthly") && <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setSelectedIds(members.filter(m => m.PayKind === "monthly").map(m => m.ID))}>{t(lang, "pay.filterMonthly")}</Button>}
@@ -73,7 +73,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
           <div className="flex flex-wrap gap-2">
             {members.map(m => {
               const checked = selectedIds.includes(m.ID)
-              return <label key={m.ID} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${checked ? "border-primary/50 bg-primary/5 font-medium" : "border-border text-muted-foreground"}`}>
+              return <label key={m.ID} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${checked ? "border-primary/50 bg-primary/5 type-section" : "border-border text-muted-foreground"}`}>
                 <input type="checkbox" checked={checked} onChange={() => toggleMember(m.ID)} className="accent-primary" />
                 {!allSelected && checked && <input type="hidden" name="user_id" value={String(m.ID)} />}
                 <span>{m.Name}</span>
@@ -86,7 +86,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
     </DisclosureSection>}
     <section aria-labelledby="unapproved-title" className="space-y-3 rounded-xl border border-border p-4 text-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="unapproved-title" className="font-medium">{t(lang, "pay.unapprovedTitle")}</h2>
+        <h2 id="unapproved-title" className="type-section">{t(lang, "pay.unapprovedTitle")}</h2>
         {/* No action attribute: the form goes back to this page, and the generate form keeps its own selector. */}
         <form method="GET" className="flex flex-wrap items-end gap-2">
           <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} /></div>
@@ -97,7 +97,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
       {data.UnapprovedWeeks?.length ? <div role="status" className="space-y-2">
         <p>{t(lang, "pay.unapprovedHint")}</p>
         <ul className="flex flex-col gap-2">{data.UnapprovedWeeks.map(week => <li key={week.Date} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <a className="font-medium underline underline-offset-4" href={`/timesheet?date=${week.Date}`}>{t(lang, "pay.unapprovedWeek", week.Label, week.Count)}</a>
+          <a className="type-section underline underline-offset-4" href={`/timesheet?date=${week.Date}`}>{t(lang, "pay.unapprovedWeek", week.Label, week.Count)}</a>
           {/* Approving here saves the trip to the timesheet; the approval itself is the same one the timesheet makes. */}
           {data.CanManage && <form method="POST" action="/api/timesheet/approve" className="inline">
             <input type="hidden" name="csrf_token" value={data.CSRFToken} />
@@ -110,7 +110,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
     </section>
     <section id="period" aria-labelledby="period-title" className="space-y-3 rounded-xl border border-border p-4 text-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="period-title" className="font-medium">{t(lang, "pay.periodTitle")}</h2>
+        <h2 id="period-title" className="type-section">{t(lang, "pay.periodTitle")}</h2>
         {/* Any day in the month names the month; the store closes the whole month. */}
         <form method="POST" action="/api/period/close" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="csrf_token" value={data.CSRFToken} />
@@ -120,7 +120,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
       </div>
       <p className="text-muted-foreground">{t(lang, "pay.periodHint")}</p>
       {data.ClosedMonths?.length ? <ul className="flex flex-col gap-2">{data.ClosedMonths.map(month => <li key={month.Month} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0"><span className="font-medium">{month.Label}</span><span className="ms-2 text-xs text-muted-foreground">{month.ClosedBy ? `${month.ClosedBy}, ${month.ClosedOn}` : month.ClosedOn}</span></div>
+        <div className="min-w-0"><span className="type-section">{month.Label}</span><span className="ms-2 text-xs text-muted-foreground">{month.ClosedBy ? `${month.ClosedBy}, ${month.ClosedOn}` : month.ClosedOn}</span></div>
         {month.CanReopen && <form method="POST" action="/api/period/reopen" className="inline">
           <input type="hidden" name="csrf_token" value={data.CSRFToken} />
           <input type="hidden" name="month" value={month.Month} />
@@ -161,8 +161,8 @@ export function PayrollDetail({ data }: { data: PayrollDetailData }) {
     </div>
 
     <Card className="print:border-0 print:shadow-none"><CardContent className="space-y-5 p-5 sm:p-7">
-      <header><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "pay.run")} <span className="font-mono">{data.Run.Number}</span></h1><p className="mt-1 font-mono text-sm text-muted-foreground">{data.Run.PeriodLabel}</p>{data.Run.WeeksLabel && <p className="mt-1 text-sm text-muted-foreground">{t(lang, "pay.weeksOf", data.Run.WeeksLabel)}</p>}</header>
-      <div className="grid gap-3 sm:hidden print:hidden">{data.Run.Lines.map((line, index) => <article key={`${line.Label}:${index}`} className={`grid gap-3 border-b pb-3 last:border-0 last:pb-0${line.Under ? " ps-4" : ""}`}><h2 className={`break-words ${line.Under ? "text-muted-foreground" : "font-medium"}`}>{line.Label}</h2>{line.Projects && line.Projects.length > 0 && <PayrollProjects lang={lang} projects={line.Projects} />}{line.Days && line.Days.length > 0 && <PayrollDays lang={lang} days={line.Days} />}<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{line.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "pay.payRate")}</dt><dd className="font-mono tabular-nums">{line.Rate}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.amount")}</dt><dd className="font-mono font-medium tabular-nums">{line.Amount}</dd></div></dl></article>)}<dl className="grid grid-cols-2 gap-x-4 border-t pt-3 text-sm font-semibold"><div><dt className="text-xs text-muted-foreground">{t(lang, "stats.total")}</dt><dd className="flex items-baseline justify-between gap-2 font-mono tabular-nums"><span className="font-sans text-xs text-muted-foreground">{t(lang, "inv.hours")}</span>{data.Run.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "stats.total")}</dt><dd className="flex items-baseline justify-between gap-2 font-mono tabular-nums"><span className="font-sans text-xs text-muted-foreground">{t(lang, "inv.amount")}</span>{data.Run.Total}</dd></div></dl></div>
+      <header><h1 className="type-page">{t(lang, "pay.run")} <span className="font-mono">{data.Run.Number}</span></h1><p className="mt-1 font-mono text-sm text-muted-foreground">{data.Run.PeriodLabel}</p>{data.Run.WeeksLabel && <p className="mt-1 text-sm text-muted-foreground">{t(lang, "pay.weeksOf", data.Run.WeeksLabel)}</p>}</header>
+      <div className="grid gap-3 sm:hidden print:hidden">{data.Run.Lines.map((line, index) => <article key={`${line.Label}:${index}`} className={`grid gap-3 border-b pb-3 last:border-0 last:pb-0${line.Under ? " ps-4" : ""}`}><h2 className={`break-words ${line.Under ? "text-muted-foreground" : "type-section"}`}>{line.Label}</h2>{line.Projects && line.Projects.length > 0 && <PayrollProjects lang={lang} projects={line.Projects} />}{line.Days && line.Days.length > 0 && <PayrollDays lang={lang} days={line.Days} />}<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{line.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "pay.payRate")}</dt><dd className="font-mono tabular-nums">{line.Rate}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.amount")}</dt><dd className="font-mono type-section tabular-nums">{line.Amount}</dd></div></dl></article>)}<dl className="grid grid-cols-2 gap-x-4 border-t pt-3 text-sm font-semibold"><div><dt className="text-xs text-muted-foreground">{t(lang, "stats.total")}</dt><dd className="flex items-baseline justify-between gap-2 font-mono tabular-nums"><span className="font-sans text-xs text-muted-foreground">{t(lang, "inv.hours")}</span>{data.Run.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "stats.total")}</dt><dd className="flex items-baseline justify-between gap-2 font-mono tabular-nums"><span className="font-sans text-xs text-muted-foreground">{t(lang, "inv.amount")}</span>{data.Run.Total}</dd></div></dl></div>
       <div className="hidden overflow-x-auto sm:block print:block"><Table className="doc-table">
         <TableHeader><TableRow><TableHead>{t(lang, "pay.member")}</TableHead><TableHead className="text-right">{t(lang, "inv.hours")}</TableHead><TableHead className="text-right">{t(lang, "pay.payRate")}</TableHead><TableHead className="text-right">{t(lang, "inv.amount")}</TableHead></TableRow></TableHeader>
         <TableBody>{data.Run.Lines.map((line, index) => <TableRow key={`${line.Label}:${index}`}><TableCell className={line.Under ? "ps-6 text-muted-foreground" : undefined}>{line.Label}{line.Projects && line.Projects.length > 0 && <PayrollProjects lang={lang} projects={line.Projects} />}{line.Days && line.Days.length > 0 && <PayrollDays lang={lang} days={line.Days} />}</TableCell><TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{line.Hours}</TableCell><TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{line.Rate}</TableCell><TableCell className="whitespace-nowrap text-right font-mono tabular-nums"><span className="inline-flex items-center gap-2">{line.Amount}{data.CanManage && data.Run.Status === "draft" && line.Adjustment && line.ID ? <form method="POST" action={`/payroll/${data.Run.ID}/adjustments/${line.ID}/delete`} className="no-print inline"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Button type="submit" variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive" aria-label={t(lang, "pay.adjDelete")}><Trash2 aria-hidden="true" className="size-3.5" /></Button></form> : null}</span></TableCell></TableRow>)}</TableBody>
@@ -221,7 +221,7 @@ function RecalcPreview({ lang, runID, csrfToken, preview }: { lang: string; runI
       {people.length > 0 && <div className="overflow-x-auto"><Table>
         <TableHeader><TableRow><TableHead>{t(lang, "pay.member")}</TableHead><TableHead className="text-right">{t(lang, "pay.recalcNow")}</TableHead><TableHead className="text-right">{t(lang, "pay.recalcThen")}</TableHead><TableHead className="text-right">{t(lang, "pay.recalcDelta")}</TableHead></TableRow></TableHeader>
         <TableBody>
-          {people.map(p => <TableRow key={p.UserID} className={p.Changed ? "font-medium" : "text-muted-foreground"}>
+          {people.map(p => <TableRow key={p.UserID} className={p.Changed ? "type-section" : "text-muted-foreground"}>
             <TableCell>{p.Name}{p.HoursChanged && <span className="block text-xs font-normal text-muted-foreground">{t(lang, "pay.recalcHours", p.HoursBefore, p.HoursAfter)}</span>}</TableCell>
             <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{p.Before}</TableCell>
             <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{p.After}</TableCell>

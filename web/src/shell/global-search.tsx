@@ -106,7 +106,7 @@ export function GlobalSearch({ lang }: { lang: string }) {
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {groups.length > 0 && <div className="grid max-h-[60vh] gap-4 overflow-y-auto">
         {groups.map(group => <section key={group.label} aria-label={group.label} className="grid gap-1">
-          <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{group.label}</h2>
+          <p className="type-label text-muted-foreground">{group.label}</p>
           <ul className="grid">
             {group.items.map(item => <li key={`${item.href}|${item.title}`}>
               <a href={item.href} onClick={() => setOpen(false)} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-md px-2 py-2 hover:bg-accent">

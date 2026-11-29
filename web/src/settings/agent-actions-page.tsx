@@ -11,7 +11,7 @@ import type { AgentActionsData } from "@/dashboard/types"
 export function AgentActionsPage({ data }: { data: AgentActionsData }) {
   const lang = data.Lang || "en"
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
-    <h1 className="text-2xl font-semibold tracking-tight">{settingsTitle(lang, data.Active)}</h1>
+    <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage />
     <Flash message={data.Flash} ok={data.FlashOK} />
     <Card><CardHeader><CardTitle>{t(lang, "agent.title")}</CardTitle></CardHeader><CardContent className="grid gap-3">

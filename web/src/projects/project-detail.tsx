@@ -17,7 +17,7 @@ import type { ProjectDetailData } from "@/dashboard/types"
 import { ColorMark } from "@/components/color-mark"
 
 function SummaryCard({ title, value, hint }: { title: string; value: string; hint?: string }) {
-  return <Card><CardContent className="space-y-2 p-5"><p className="text-xs font-semibold tracking-wide text-muted-foreground">{title}</p><p className="font-mono text-3xl tabular-nums">{value}</p>{hint && <p className="text-xs text-muted-foreground">{hint}</p>}</CardContent></Card>
+  return <Card><CardContent className="space-y-2 p-5"><p className="type-label text-muted-foreground">{title}</p><p className="font-mono text-2xl tabular-nums">{value}</p>{hint && <p className="text-xs text-muted-foreground">{hint}</p>}</CardContent></Card>
 }
 
 // Пустое значение client_id = «без клиента», а Radix-селект не умеет держать
@@ -181,7 +181,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
         {/* The name is text-2xl, so the mark matches that line rather than the body line. */}
         <ColorMark className="!h-8" color={project.Color} />
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2"><h1 className="max-w-full min-w-0 text-2xl font-semibold tracking-tight" title={project.Name}><span className="block truncate">{project.Name}</span></h1>{data.Archived && <Badge variant="secondary">{t(data.Lang, "projects.archivedBadge")}</Badge>}</div>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="max-w-full min-w-0 type-page" title={project.Name}><span className="block truncate">{project.Name}</span></h1>{data.Archived && <Badge variant="secondary">{t(data.Lang, "projects.archivedBadge")}</Badge>}</div>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -200,8 +200,8 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       {data.RateLabel && <SummaryCard title={t(data.Lang, "bill.rate")} value={data.RateLabel} hint={data.Project.Billable ? t(data.Lang, "proj.billableOn") : t(data.Lang, "proj.billableOff")} />}
       {data.RemainingLabel && <SummaryCard title={t(data.Lang, "proj.remaining")} value={data.RemainingLabel} hint={t(data.Lang, "proj.remainingHint")} />}
       {data.EstimateLabel && <Card><CardContent className="space-y-3 p-5">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(data.Lang, "est.vsActual")}</h3>
-        <p className="font-mono text-lg tabular-nums">{data.EstimateLabel} <span className="text-muted-foreground">/</span> {data.Total}</p>
+        <p className="type-label text-muted-foreground">{t(data.Lang, "est.vsActual")}</p>
+        <p className="font-mono text-base tabular-nums">{data.EstimateLabel} <span className="text-muted-foreground">/</span> {data.Total}</p>
         <Progress value={percent} aria-label={t(data.Lang, "est.vsActual")} />
         <p className="text-xs text-muted-foreground">{data.EstimatePercent}%</p>
       </CardContent></Card>}
@@ -214,7 +214,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
 
     <Card>
       <CardContent className="space-y-3 p-5">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(data.Lang, "proj.people")}</h3>
+        <p className="type-label text-muted-foreground">{t(data.Lang, "proj.people")}</p>
         {data.People?.length ? <Table className="w-full text-sm">
           <TableHeader><TableRow className="border-b text-muted-foreground">
             <TableHead className="p-2 text-left font-medium">{t(data.Lang, "rep.key")}</TableHead>
@@ -240,7 +240,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     {data.Weeks?.length ? <Card>
       <CardContent className="space-y-4 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(data.Lang, "proj.weeksTitle")}</h3>
+          <p className="type-label text-muted-foreground">{t(data.Lang, "proj.weeksTitle")}</p>
           {data.WeeklyNormLabel && <p className="text-sm"><span className="text-muted-foreground">{t(data.Lang, "proj.weekNorm")}: </span><span className="font-mono tabular-nums">{data.WeeklyNormLabel}</span></p>}
         </div>
         <Table className="w-full text-sm">

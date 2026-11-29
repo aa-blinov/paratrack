@@ -192,24 +192,52 @@ each activity token to a literal colour when it paints
 
 ## Typography
 
-- **Inter** for everything read: headings, labels, body. Body text is 16px with a
-  line height of 1.55 (`#paratrack-react-root` in `ui.css`).
-- **JetBrains Mono** (self-hosted, `/static/fonts`) for every figure a person
-  compares down a column: durations, money, times, counts. Always `tabular-nums`.
-- **Fraunces is not used in the app.** The app wordmark is Inter 750 with tight
-  tracking. The public site is the only place Fraunces appears (see Public site).
+Two faces, both self-hosted from `/static/fonts`, and no third:
+
+- **Inter** for everything read: headings, labels, body, controls. Body text is
+  16px with a line height of 1.55 (`#paratrack-react-root` in `ui.css`), and a
+  dense row is 14px.
+- **JetBrains Mono** for every figure a person compares down a column: durations,
+  money, times, counts. Always `tabular-nums`, and never for prose.
+- **Fraunces is not used in the app.** The app wordmark is Inter 750 at
+  `-0.045em` (`type-wordmark`, and the phone shell's brand). The public site is
+  the only place Fraunces appears (see Public site).
+
+### The scale is roles, not sizes
+
+A heading names what it is; the step comes from the class, so a page cannot
+quietly invent a fifth size. The classes live in `ui.css` and are the whole
+scale:
+
+| Role | Class | Size / weight | Where |
+|---|---|---|---|
+| Page | `type-page` | 24 / 600, tracking −0.01em | the single `h1` of a screen, on every screen |
+| Section | `type-section` | 16 / 600 | a page-level section, a dialog title |
+| Subsection | `type-subsection` | 14 / 600 | a card title, a block inside a card |
+| Label | `type-label` | 12 / 600, `0.04em`, upper | a group label over a cluster: sidebar МЕНЮ, kanban columns, search groups, card sub-labels. Never a title, and it is a `<p>`, not a heading |
+| Wordmark | `type-wordmark` | 17 / 750, tracking −0.045em | the name of the product |
+
+Body and meta stay on the utilities, because they are sizes and not roles:
+`text-base` 16 for reading and phone fields, `text-sm` 14 for rows and controls,
+`text-xs` 12 for meta and timestamps. **A figure has three steps**: 14 in a row,
+16 in a card, 24 for the one number a screen is about. There is no 11px, no
+18px and no 30px in the app.
+
 - Input text is 16px on a phone. iOS zooms a page when a field under 16px takes
-  focus and does not always zoom back.
+  focus and does not always zoom back, so a field inside a smaller step says
+  `{ fontSize: 16 }` through the `style` prop.
 - Headings: one `h1` per page, naming the page. Cards open with a title, not a
-  heading level jump.
+  heading level jump. A label is not a heading, so a cluster of card sub-labels
+  does not put four `h2`s in a screen reader's outline.
+- Weights: 600 for every heading, label and document total; 500 for controls;
+  400 for body. Nothing else.
 - Measure: body text holds 65–75ch by container width.
 
-### Hierarchy
-
-- **Page title** (`h1`, Inter 600, 1.5rem on the boot screen): names the page.
-- **Card title** (Inter 500–600, `text-sm`): opens each card.
-- **Body** (Inter 400, 1rem on a phone, 14px for dense desktop rows).
-- **Figure** (JetBrains Mono, tabular, `text-sm` to `text-base`): every time and sum.
+Measured before this scale existed: one screen carried `h2` at 12, 14, 16 and
+18px with four weights, the wordmark was set three ways (18 tight on auth, 16
+semibold in the sidebar, 1.1rem in the shell), and two arbitrary sizes (11px and
+`.7rem`) sat outside any token. `e2e/identity_audit.py` now reports each role by
+its class, so a role that takes two sizes shows up as a split.
 
 ### Named rules
 

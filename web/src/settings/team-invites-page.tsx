@@ -43,7 +43,7 @@ export function TeamInvitesPage({ data }: { data: TeamInvitesData }) {
     }
   }
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
-    <h1 className="text-2xl font-semibold tracking-tight">{settingsTitle(lang, data.Active)}</h1>
+    <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage={data.CanManage} />
     {data.Flash && <div className={`rounded-xl border p-3 text-sm ${data.FlashOK ? "border-border" : "border-destructive/40 text-destructive"}`}><p role={data.FlashOK ? "status" : "alert"}>{data.Flash}</p>{created && <div className="mt-2 grid gap-2"><a ref={createdRef} className="inline-flex min-h-11 items-center break-all font-mono text-xs underline underline-offset-4" href={created}>{created}</a><div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={() => void copyInviteLink()}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{copied ? t(lang, "tokens.copied") : t(lang, "tokens.copy")}</Button>{copied && <span aria-live="polite" className="sr-only">{t(lang, "tokens.copied")}</span>}</div>{copyRefused && <p role="alert" className="text-xs text-destructive">{t(lang, "team.copyFailed")}</p>}</div>}</div>}
     <Card><CardHeader><CardTitle>{t(lang, "team.inviteTitle")}</CardTitle><p className="text-sm text-muted-foreground">{t(lang, "team.inviteBlurb")}</p></CardHeader><CardContent className="grid gap-5">

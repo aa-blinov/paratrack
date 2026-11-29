@@ -25,7 +25,7 @@ export function ProjectCreate({ data }: { data: ProjectCreateData }) {
   return <main className="mx-auto w-full max-w-3xl space-y-6">
     <a href="/projects" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft aria-hidden="true" className="size-4" />{t(lang, "nav.projects")}</a>
     <header>
-      <h1 className="text-2xl font-semibold tracking-tight">{t(lang, "projects.new")}</h1>
+      <h1 className="type-page">{t(lang, "projects.new")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t(lang, "projects.slugHint")}</p>
     </header>
     <Card><CardContent className="p-5 sm:p-6">

@@ -18,7 +18,7 @@ export function WebhooksPage({ data }: { data: WebhooksData }) {
   const lang = data.Lang || "en"
   const eventName = (event: string) => t(lang, `wh.ev.${event}`)
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
-    <h1 className="text-2xl font-semibold tracking-tight">{settingsTitle(lang, data.Active)}</h1>
+    <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage />
     <Flash message={data.Flash} ok={data.FlashOK} />
     <Card><CardHeader><CardTitle>{t(lang, "wh.addTitle")}</CardTitle><p className="text-sm text-muted-foreground">{t(lang, "wh.blurb")}</p></CardHeader><CardContent className="grid gap-4">

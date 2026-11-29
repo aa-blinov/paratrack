@@ -9,7 +9,7 @@ export function PageSkeleton({ lang, title }: { lang: string; title?: string }) 
     <span className="sr-only">{t(lang, "page.loading")}</span>
     <header className="grid gap-2">
       {title
-        ? <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        ? <h1 className="type-page">{title}</h1>
         : <span className="h-8 w-48 max-w-full rounded-md bg-muted motion-safe:animate-pulse" aria-hidden="true" />}
       <span className="h-4 w-80 max-w-full rounded bg-muted motion-safe:animate-pulse" aria-hidden="true" />
     </header>

@@ -41,7 +41,7 @@ export function TeamSettingsPage({ data }: { data: TeamSettingsData }) {
   }, [savedCard])
   const cardFlash = (id: string) => savedCard === id ? <Flash message={data.Flash} ok={data.FlashOK} /> : null
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
-    <h1 className="text-2xl font-semibold tracking-tight">{settingsTitle(lang, data.Active)}</h1>
+    <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage={data.CanManage} />
     {!savedCard && <Flash message={data.Flash} ok={data.FlashOK} />}
     {/* Money has its own tab: currency, invoice rules, requisites and Stripe

@@ -289,7 +289,7 @@ function LeadTimeline({ leadID, lang, csrf }: { leadID: number; lang: string; cs
   }
 
   return <section className="grid gap-3" aria-labelledby={`lead-${leadID}-timeline`}>
-    <h3 id={`lead-${leadID}-timeline`} className="text-sm font-semibold">{t(lang, "crm.timeline")}</h3>
+    <h3 id={`lead-${leadID}-timeline`} className="type-subsection">{t(lang, "crm.timeline")}</h3>
     <form onSubmit={log} className="grid gap-3 sm:max-w-md">
       <FormIssue issue={issue} />
       <div className="grid gap-2">

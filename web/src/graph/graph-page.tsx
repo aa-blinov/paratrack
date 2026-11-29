@@ -83,7 +83,7 @@ export function GraphPage({ data }: { data: GraphData }) {
   const canShowGraph = data.Chart.hasData
 
   return <main className="mx-auto w-full max-w-6xl space-y-5">
-    <header><h1 className="text-2xl font-semibold tracking-tight">{t(lang, "graph.title")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "graph.pageBlurb")}</p></header>
+    <header><h1 className="type-page">{t(lang, "graph.title")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "graph.pageBlurb")}</p></header>
     <a href={`/stats${queryFor(data)}`} className="inline-flex items-center gap-1 py-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"><ArrowLeft aria-hidden="true" className="size-4" />{t(lang, "nav.stats")}</a>
 
     <SegmentedControl

@@ -42,7 +42,7 @@ export function FunnelPanel({ lang }: { lang: string }) {
       {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
       {!from || !to ? <p className="text-sm text-muted-foreground">{t(lang, "crm.funnel.badPeriod")}</p> : report && <>
         <section aria-label={t(lang, "crm.funnel.pipeline")} className="grid gap-2">
-          <h3 className="text-sm font-semibold">{t(lang, "crm.funnel.pipeline")}</h3>
+          <h3 className="type-subsection">{t(lang, "crm.funnel.pipeline")}</h3>
           <div className="overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[16rem] border-collapse text-sm">
               <thead><tr className="border-b text-left text-muted-foreground">
@@ -60,7 +60,7 @@ export function FunnelPanel({ lang }: { lang: string }) {
         </section>
 
         <section aria-label={t(lang, "crm.funnel.period")} className="grid gap-3">
-          <h3 className="text-sm font-semibold">{t(lang, "crm.funnel.period")}</h3>
+          <h3 className="type-subsection">{t(lang, "crm.funnel.period")}</h3>
           <div className="grid gap-4 sm:grid-cols-3">
             <FunnelTile label={t(lang, "crm.funnel.won")} total={report.won} showAmounts={showAmounts} lang={lang} />
             <FunnelTile label={t(lang, "crm.funnel.lost")} total={report.lost} showAmounts={showAmounts} lang={lang} />
@@ -70,7 +70,7 @@ export function FunnelPanel({ lang }: { lang: string }) {
         </section>
 
         <section aria-label={t(lang, "crm.funnel.leads")} className="grid gap-3">
-          <h3 className="text-sm font-semibold">{t(lang, "crm.funnel.leads")}</h3>
+          <h3 className="type-subsection">{t(lang, "crm.funnel.leads")}</h3>
           <h4 className="text-sm font-medium">{t(lang, "crm.funnel.leadsNow")}</h4>
           <div className="flex flex-wrap gap-2">
             {report.leads.statuses.map(item => <Badge key={item.status} variant="secondary">{t(lang, `crm.leadStatus.${item.status}`)}: {item.count}</Badge>)}

@@ -36,9 +36,9 @@ type FieldProps = {
   disabled?: boolean
   className?: string
   /**
-   * Inline styles for the text field. The project theme sizes `--text-base` at
-   * 14px, so anything that must stay at 16px on a phone — iOS zooms the page
-   * on focus below that — has to say so here.
+   * Inline styles for the text field. iOS zooms the page when a field under
+   * 16px takes focus and does not always zoom back, so a field placed inside a
+   * smaller type step says `{ fontSize: 16 }` here.
    */
   style?: React.CSSProperties
   ariaLabel?: string

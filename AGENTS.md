@@ -105,9 +105,11 @@ export data of Go 1.27.4, which v0.8.1 could not. `scripts/test.sh` passes
   screen ended up offering «10/13/2026». Use `DateField` and `DateTimeField`
   from `web/src/components/date-field.tsx`. Two rules the component holds to: a
   value that could not be read submits nothing, not the previous one, and
-  `--text-base` is 14px in this theme, so a field that has to stay at 16px on a
-  phone says so through the `style` prop, because a Tailwind `text-base` class
-  resolves to the same 14px token.
+  a field must render at 16px on a phone, because iOS zooms a page on focus
+  below that and does not always zoom back, so a field that would inherit a
+  smaller size from its container says so through the `style` prop. The type
+  scale is in `DESIGN.md` and in the `type-*` classes of `ui.css`: a heading
+  names its role, never its size.
 - **Measure colour with the transitions off.** The app animates colours, so
   anything that reads computed styles has to switch the transitions off first.
   `e2e/a11y_check.py` measured 200 ms after flipping `data-theme` and caught

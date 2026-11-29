@@ -121,7 +121,7 @@ export function TasksPage({ data }: { data: TasksData }) {
   return <main className="mx-auto w-full max-w-6xl space-y-4">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t(lang, "tasks.title")}</h1>
+        <h1 className="type-page">{t(lang, "tasks.title")}</h1>
       </div>
       <nav className="flex items-center gap-1" aria-label={t(lang, "tasks.title")}>
         <Button asChild variant={data.View === "table" ? "secondary" : "ghost"} size="sm"><a href={viewHref("table")} aria-current={data.View === "table" ? "page" : undefined}>{t(lang, "tasks.table")}</a></Button>
@@ -191,7 +191,7 @@ export function TasksPage({ data }: { data: TasksData }) {
     </CardContent></Card> : data.View === "board" ? (
       <div className="grid gap-4 md:grid-cols-3">
         {statuses.map(status => <section key={status} aria-label={t(lang, `tasks.${status}`)} className="grid content-start gap-2 rounded-xl bg-muted/40 p-3" onDragOver={event => event.preventDefault()} onDrop={() => { const task = tasks.find(item => item.ID === dragging); if (task) changeStatus(task, status); setDragging(null) }}>
-          <h2 className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t(lang, `tasks.${status}`)}<span className="tabular-nums">{byStatus(status).length}</span></h2>
+          <p className="type-label text-muted-foreground">{t(lang, `tasks.${status}`)}<span className="tabular-nums">{byStatus(status).length}</span></p>
           {byStatus(status).map(task => <article key={task.ID} draggable onDragStart={() => setDragging(task.ID)} onDragEnd={() => setDragging(null)} className="grid gap-2 rounded-xl border bg-card p-3 text-sm shadow-sm">
             <a href={`/tasks/${task.ID}`} className="font-medium underline-offset-4 hover:underline">{task.Title}</a>
             <span className="flex items-center gap-2 text-xs text-muted-foreground"><span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: task.ProjectColor }} />{task.ProjectName}</span>

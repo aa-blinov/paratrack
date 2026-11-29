@@ -11,7 +11,7 @@ export function AccessDeniedPage({ data }: { data: AccessDeniedData }) {
   return <main className="mx-auto grid w-full max-w-6xl gap-4 p-4 sm:p-6">
     <Card>
       <CardContent className="grid gap-3 p-5 sm:p-6">
-        <h1 className="text-xl font-semibold tracking-tight">{data.Heading || t(lang, "err.accessDeniedTitle")}</h1>
+        <h1 className="type-page">{data.Heading || t(lang, "err.accessDeniedTitle")}</h1>
         <p className="text-sm text-muted-foreground">{data.Message}</p>
         <Button asChild size="sm" className="w-fit"><a href={data.SignIn ? "/login" : "/"}>{t(lang, data.SignIn ? "nav.login" : "err.backToDashboard")}</a></Button>
       </CardContent>

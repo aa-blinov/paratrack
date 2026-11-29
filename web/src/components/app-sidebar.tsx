@@ -249,9 +249,9 @@ export function AppSidebar({ shell, themeControl }: { shell: AppSidebarShell; th
   const inSettings = shell.requestPath.startsWith("/settings/")
   return <Sidebar collapsible="icon" variant="sidebar">
     <SidebarHeader className="gap-2 px-3 py-2 group-data-[collapsible=icon]:px-2">
-      <a href="/" className="flex h-10 items-center gap-2 px-2 font-semibold tracking-tight group-data-[collapsible=icon]:px-0.5" aria-label="paratrack">
+      <a href="/" className="flex h-10 items-center gap-2 px-2 type-wordmark group-data-[collapsible=icon]:px-0.5" aria-label="paratrack">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand text-brand-foreground"><Activity className="size-4" aria-hidden="true" /></span>
-        <span className="text-base group-data-[collapsible=icon]:hidden">paratrack</span>
+        <span className="group-data-[collapsible=icon]:hidden">paratrack</span>
       </a>
       {shell.team && (shell.userTeams.length < 2
         ? shell.canManage
@@ -280,7 +280,7 @@ export function AppSidebar({ shell, themeControl }: { shell: AppSidebarShell; th
     <SidebarFooter className="gap-0.5 px-3 py-2">
       {shell.user && (
         <div className="mb-1 flex min-w-0 items-center gap-2 rounded-md px-2 py-1 group-data-[collapsible=icon]:hidden" title={shell.user.email}>
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-[.7rem] font-semibold text-sidebar-accent-foreground" aria-hidden="true">{initials(shell.user.name)}</span>
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground" aria-hidden="true">{initials(shell.user.name)}</span>
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium leading-tight">{shell.user.name}</span>
             <span className="truncate text-xs leading-tight text-sidebar-foreground/60">{shell.user.email}</span>

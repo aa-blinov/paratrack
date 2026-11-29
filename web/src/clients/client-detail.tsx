@@ -73,7 +73,7 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
           ещё ссылаются на него, и спрятать карточку — значит потерять историю. */}
       <div className={client.Archived ? "opacity-60" : undefined}>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="min-w-0 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{client.Name}</h1>
+          <h1 className="min-w-0 type-page [overflow-wrap:anywhere]">{client.Name}</h1>
           {client.Archived && <Badge variant="secondary">{t(lang, "projects.archivedBadge")}</Badge>}
         </div>
         {client.Email && <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{client.Email}</p>}
@@ -100,19 +100,19 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
 
     {/* Пустое поле не рисуем: заголовок без текста обесценивает сам факт его отсутствия. */}
     {(client.Details || client.Notes) && <Card><CardContent className="grid gap-4 p-5">
-      {client.Details && <div><h2 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(lang, "clients.details")}</h2><p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{client.Details}</p></div>}
-      {client.Notes && <div><h2 className="text-xs font-semibold tracking-wide text-muted-foreground">{t(lang, "clients.notes")}</h2><p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{client.Notes}</p></div>}
+      {client.Details && <div><p className="type-label text-muted-foreground">{t(lang, "clients.details")}</p><p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{client.Details}</p></div>}
+      {client.Notes && <div><p className="type-label text-muted-foreground">{t(lang, "clients.notes")}</p><p className="mt-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{client.Notes}</p></div>}
     </CardContent></Card>}
 
     <section className="space-y-3">
-      <h2 className="text-sm font-medium">{t(lang, "nav.projects")}</h2>
+      <h2 className="type-section">{t(lang, "nav.projects")}</h2>
       {projects.length ? <Card><CardContent className="grid gap-3 p-5">
         {projects.map(project => <ProjectRow key={project.Slug} lang={lang} project={project} />)}
       </CardContent></Card> : <EmptyBlock icon={<FolderKanban aria-hidden="true" className="size-5 text-muted-foreground" />} text={t(lang, "projects.empty")} />}
     </section>
 
     {data.CanManage && data.InvoicesOn && <section className="space-y-3">
-      <h2 className="text-sm font-medium">{t(lang, "inv.title")}</h2>
+      <h2 className="type-section">{t(lang, "inv.title")}</h2>
       {invoices.length ? <Card><CardContent className="grid gap-3 p-5">
         {invoices.map(invoice => <InvoiceRow key={invoice.ID} lang={lang} invoice={invoice} />)}
       </CardContent></Card> : <EmptyBlock icon={<Receipt aria-hidden="true" className="size-5 text-muted-foreground" />} text={t(lang, "inv.empty")} hint={t(lang, "clients.noInvoicesHint")} />}

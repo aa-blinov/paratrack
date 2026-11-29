@@ -91,7 +91,7 @@ export function HelpPage({ data }: { data: HelpData }) {
 
   return <main className="mx-auto grid w-full max-w-6xl gap-6">
     <header className="grid gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">{t(lang, "help.title")}</h1>
+      <h1 className="type-page">{t(lang, "help.title")}</h1>
       <p className="text-sm text-muted-foreground">{t(lang, "help.subtitle")}</p>
     </header>
 
@@ -106,16 +106,16 @@ export function HelpPage({ data }: { data: HelpData }) {
     </div>
 
     {guideEntries.length > 0 && <section aria-labelledby="help-guides" className="grid gap-3">
-      <h2 id="help-guides" className="text-lg font-semibold">{t(lang, "help.guidesTitle")}</h2>
+      <h2 id="help-guides" className="type-section">{t(lang, "help.guidesTitle")}</h2>
       <div className="grid gap-3 sm:grid-cols-2">{guideEntries.map(({ guide, name, what, steps }) => <Card key={guide.id}><CardContent className="grid gap-3 p-4">
-        <div className="flex items-start justify-between gap-3"><h3 className="font-medium">{name}</h3><Button asChild variant="outline" size="sm"><a href={guide.href}>{t(lang, "help.open")}</a></Button></div>
+        <div className="flex items-start justify-between gap-3"><h3 className="type-subsection">{name}</h3><Button asChild variant="outline" size="sm"><a href={guide.href}>{t(lang, "help.open")}</a></Button></div>
         <p className="text-sm text-muted-foreground">{what}</p>
         {steps.length > 0 && <ol className="grid list-decimal gap-1 ps-5 text-sm">{steps.map(step => <li key={step}>{step}</li>)}</ol>}
       </CardContent></Card>)}</div>
     </section>}
 
     {faqEntries.length > 0 && <section aria-labelledby="help-faq" className="grid gap-3">
-      <h2 id="help-faq" className="text-lg font-semibold">{t(lang, "help.faqTitle")}</h2>
+      <h2 id="help-faq" className="type-section">{t(lang, "help.faqTitle")}</h2>
       <div className="grid gap-2">{faqEntries.map(({ n, q, a }) => <details key={n} className="group rounded-xl border bg-card p-4">
         <summary className="cursor-pointer list-none font-medium marker:hidden">{q}</summary>
         <p className="mt-2 text-sm text-muted-foreground">{a}</p>

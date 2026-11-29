@@ -36,7 +36,7 @@ export function DealDetail({ deal, stages, lang, csrf, viewerID, canManage, clie
     {deal.lost_reason && <p className="text-sm"><span className="text-muted-foreground">{t(lang, "crm.lostReason")}: </span>{deal.lost_reason}</p>}
     {(deal.project_id !== 0 || (won && canChange)) && <DealProject deal={deal} lang={lang} csrf={csrf} onChanged={onChanged} />}
     {canChange && <section className="grid gap-3" aria-labelledby={`deal-${deal.id}-edit`}>
-      <h3 id={`deal-${deal.id}-edit`} className="text-sm font-semibold">{t(lang, "crm.details")}</h3>
+      <h3 id={`deal-${deal.id}-edit`} className="type-subsection">{t(lang, "crm.details")}</h3>
       <DealForm key={deal.id} lang={lang} csrf={csrf} viewerID={viewerID} canManage={canManage} clients={clients} members={members} deal={deal} onSaved={onChanged} />
     </section>}
     {canChange && <StageMove key={`${deal.id}-${deal.stage}`} deal={deal} stages={stages} lang={lang} csrf={csrf} onMoved={onChanged} />}
@@ -89,7 +89,7 @@ function DealProject({ deal, lang, csrf, onChanged }: { deal: Deal; lang: string
   }
 
   return <section className="grid gap-3" aria-labelledby={`deal-${deal.id}-project`}>
-    <h3 id={`deal-${deal.id}-project`} className="text-sm font-semibold">{t(lang, "crm.project")}</h3>
+    <h3 id={`deal-${deal.id}-project`} className="type-subsection">{t(lang, "crm.project")}</h3>
     {deal.project_id !== 0
       ? <div><Button asChild variant="outline" size="sm"><a href={slug ? `/projects/${slug}` : "/projects"}>{t(lang, "crm.projectOpen")}</a></Button></div>
       : <div className="grid gap-3 sm:max-w-md">
@@ -125,7 +125,7 @@ function StageMove({ deal, stages, lang, csrf, onMoved }: { deal: Deal; stages: 
   }
 
   return <section className="grid gap-3" aria-labelledby={`deal-${deal.id}-stage`}>
-    <h3 id={`deal-${deal.id}-stage`} className="text-sm font-semibold">{t(lang, "crm.moveStage")}</h3>
+    <h3 id={`deal-${deal.id}-stage`} className="type-subsection">{t(lang, "crm.moveStage")}</h3>
     <form onSubmit={move} className="grid gap-3 sm:max-w-md">
       <FormIssue issue={issue} />
       <div className="grid gap-2">
@@ -180,7 +180,7 @@ function Timeline({ deal, lang, csrf }: { deal: Deal; lang: string; csrf: string
   }
 
   return <section className="grid gap-3" aria-labelledby={`deal-${deal.id}-timeline`}>
-    <h3 id={`deal-${deal.id}-timeline`} className="text-sm font-semibold">{t(lang, "crm.timeline")}</h3>
+    <h3 id={`deal-${deal.id}-timeline`} className="type-subsection">{t(lang, "crm.timeline")}</h3>
     <form onSubmit={log} className="grid gap-3 sm:max-w-md">
       <FormIssue issue={issue} />
       <div className="grid gap-2">
