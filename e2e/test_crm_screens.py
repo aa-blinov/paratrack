@@ -266,6 +266,10 @@ def main() -> int:
         check("the picked day lists the all-day event below the grid", picked.count() == 1)
 
         page.locator('div[aria-label="Вид календаря"] button', has_text="Неделя").click()
+        # The week follows the day picked in the month, so on the last day of a
+        # week the agenda opens on the next one and today is not in it. «Эта
+        # неделя» is the way back, and it is the button a person would press.
+        page.get_by_role("button", name="Эта неделя").click()
         today_section = page.locator(f'section[aria-labelledby="day-{today}"]')
         expect(today_section.locator("li", has_text="Созвон с Ромашкой")).to_be_visible(timeout=5000)
         shot(page, "calendar-02-week")
