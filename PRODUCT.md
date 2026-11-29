@@ -43,8 +43,11 @@ time, the one who plans the load, the client who receives the invoice, and the
 studio that already gave up on a similar tool. A third run,
 [docs/research/interviews-2026-11-agent-run/](docs/research/interviews-2026-11-agent-run/README.md),
 has child agents answer in the interviewee's role and keeps the transcripts, so
-the questions that only draw a polite answer show themselves. The live second
-series, sharpened by all three runs, is
+the questions that only draw a polite answer show themselves. A fourth,
+[docs/research/interviews-2026-11-audiences-run/](docs/research/interviews-2026-11-audiences-run/README.md),
+repeats eight of those roles on the corrected guide: it asks for the last closed
+month rather than for a discrepancy, and adds the retainer, the client and the
+tool the person left. The live second series, sharpened by all four runs, is
 [docs/research/studio-interviews-2.md](docs/research/studio-interviews-2.md).
 
 ## Product Purpose
