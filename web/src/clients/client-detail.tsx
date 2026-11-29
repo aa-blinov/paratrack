@@ -106,7 +106,7 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
         комплект реквизитов и свой номерной ряд. Секция видна и участнику —
         по ней понятно, от чьего имени приходит счёт. */}
     {(data.CanManage || client.Entities.length > 0) && <Card><CardContent className="p-5">
-      <ClientEntities lang={lang} csrf={data.CSRFToken} clientID={client.ID} entities={client.Entities} canManage={data.CanManage} />
+      <ClientEntities lang={lang} csrf={data.CSRFToken} clientID={client.ID} entities={client.Entities ?? []} canManage={data.CanManage} />
     </CardContent></Card>}
 
     {/* Пустое поле не рисуем: заголовок без текста обесценивает сам факт его отсутствия. */}

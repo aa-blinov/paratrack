@@ -747,6 +747,10 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 		data.Client.UnbilledLabel = moneyByCurrencyOrDash(lang, unbilledByCurrency)
 		data.Client.BilledTotal = moneyByCurrencyOrDash(lang, invoicedByCurrency)
 	}
+	// An empty list is still a list: a card with no companies sends [], so the
+	// page reads it without a guard and a workspace without them sees the same
+	// shape as one with a single company.
+	data.Client.Entities = []clientEntityRow{}
 	if entities, err := s.services.Clients.Entities(r.Context(), appmodel.ClientEntityListQuery{
 		TeamID: teamID(r), ClientID: card.ID, IncludeArchived: true,
 	}); err == nil {

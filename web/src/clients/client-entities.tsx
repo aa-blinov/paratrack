@@ -39,17 +39,18 @@ export function ClientEntities({ lang, csrf, clientID, entities, canManage }: {
   lang: string
   csrf: string
   clientID: number
-  entities: ClientEntityRow[]
+  entities?: ClientEntityRow[]
   canManage: boolean
 }) {
   const [editing, setEditing] = React.useState<number | null>(null)
+  const rows = entities ?? []
   return <div className="grid gap-4">
     <div>
       <h2 className="type-section">{t(lang, "clients.entities")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t(lang, "clients.entitiesHint")}</p>
     </div>
-    {entities.length > 0 && <ul className="grid gap-3 divide-y divide-border">
-      {entities.map(entity => <li key={entity.ID} className="grid gap-2 pt-3 first:pt-0">
+    {rows.length > 0 && <ul className="grid gap-3 divide-y divide-border">
+      {rows.map(entity => <li key={entity.ID} className="grid gap-2 pt-3 first:pt-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`font-medium [overflow-wrap:anywhere] ${entity.Archived ? "opacity-60" : ""}`}>{entity.Name}</span>
           {entity.NumberPrefix && <Badge variant="secondary">{t(lang, "clients.entitySeries", entity.NumberPrefix)}</Badge>}
