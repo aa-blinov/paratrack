@@ -19,6 +19,12 @@ func (s *Server) handleAPIMemberRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.services.TeamOps.SetRole(operationContext(r), appmodel.TeamMemberRoleRequest{TeamID: team.ID, TargetUserID: target, CallerID: user.ID, Role: model.TeamRole(r.FormValue("role"))}); err != nil {
+		// A viewer cannot stop a timer, so the change waits until the person's
+		// own timer is stopped: the reason is named instead of a bare refusal.
+		if errors.Is(err, model.ErrRunningTimerForViewer) {
+			http.Redirect(w, r, "/settings/members?flash="+encodeFlash(false, i18n.T(resolveLang(r), "team.viewerNeedsStoppedTimer")), http.StatusSeeOther)
+			return
+		}
 		http.Redirect(w, r, "/settings/members?flash=forbidden", http.StatusSeeOther)
 		return
 	}

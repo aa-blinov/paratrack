@@ -22,6 +22,9 @@ type settingsPageData struct {
 	User              userView
 	// Members + invites populated by their respective handlers.
 	Members []memberView
+	// Seats splits the members into the ones with hours and the viewers
+	// (ADM-18): a hosted plan prices those two apart.
+	Seats seatsView
 	// Former are the people who left the workspace and can be brought back (ADM-04).
 	Former  []formerMemberView
 	Invites []inviteView
@@ -84,6 +87,15 @@ type memberView struct {
 	Role   string
 }
 
+// seatsView counts the people a hosted plan bills for, split by whether they
+// put hours into the workspace (ADM-18). A viewer's seat is the cheaper kind,
+// and the page says the two numbers instead of leaving them to be counted by
+// eye.
+type seatsView struct {
+	WithHours    int
+	WithoutHours int
+}
+
 func memberViews(members []model.TeamMember) []memberView {
 	views := make([]memberView, 0, len(members))
 	for _, member := range members {
@@ -93,6 +105,20 @@ func memberViews(members []model.TeamMember) []memberView {
 		})
 	}
 	return views
+}
+
+// seatsOf splits the members the way a hosted plan prices them: a viewer puts
+// no hours in, so its seat is not a seat with hours.
+func seatsOf(members []model.TeamMember) seatsView {
+	var seats seatsView
+	for _, member := range members {
+		if member.Role.TracksTime() {
+			seats.WithHours++
+			continue
+		}
+		seats.WithoutHours++
+	}
+	return seats
 }
 
 // formerMemberView is someone who left the workspace, as the members page lists them.
@@ -211,6 +237,7 @@ func (s *Server) handleTeamMembers(w http.ResponseWriter, r *http.Request) {
 		Team:         teamView{ID: team.ID, Name: team.Name, CreatedAt: team.CreatedAt},
 		User:         userViewOf(user),
 		Members:      memberViews(snapshot.Members),
+		Seats:        seatsOf(snapshot.Members),
 		Former:       formerViews(r, snapshot.Former),
 		IsOwner:      RoleFrom(r.Context()) == model.TeamRoleOwner,
 		Pay:          map[int64]memberPayView{},

@@ -17,9 +17,23 @@ const (
 	// the payments that came in and closes a month. They never edit time,
 	// rates, documents or settings.
 	TeamRoleAccountant TeamRole = "accountant"
+	// TeamRoleViewer reads the workspace and never writes to it: a client who
+	// is shown the time on their own work, an observer, a contractor who
+	// appears once a month. It does not track time, so a hosted plan counts it
+	// as a seat of its own rather than as a person with hours.
+	TeamRoleViewer TeamRole = "viewer"
 )
 
 func (r TeamRole) CanManage() bool { return r == TeamRoleOwner || r == TeamRoleAdmin }
+
+// ReadOnly reports a role that may not write to the workspace at all: every
+// request of its own that changes something is refused, and only the person's
+// own profile stays open.
+func (r TeamRole) ReadOnly() bool { return r == TeamRoleViewer }
+
+// TracksTime reports whether the role runs timers and fills a timesheet. A
+// viewer does not, which is what makes its seat cheaper than a working one.
+func (r TeamRole) TracksTime() bool { return r != TeamRoleViewer }
 
 // CanReadFinance reports whether the role sees the invoices, the payouts and
 // the reports, and may record a payment and close a month.

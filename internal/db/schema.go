@@ -43,17 +43,31 @@ func (d *DB) applySchemaContext(ctx context.Context) error {
 		     ALTER TABLE teams ALTER COLUMN slug TYPE CITEXT;
 		   END IF;
 		 END $$`,
-		// Roles grew an admin, then an accountant. Replace an older CHECK once,
-		// then leave the current constraint alone on later process starts.
+		// Roles grew an admin, then an accountant, then a viewer. Replace an
+		// older CHECK once, then leave the current constraint alone on later
+		// process starts: the newest role in it is the marker.
 		`DO $$ BEGIN
 		   IF NOT EXISTS (
 		     SELECT 1 FROM pg_constraint
 		     WHERE conrelid = 'memberships'::regclass
 		       AND conname = 'memberships_role_check'
-		       AND position('accountant' in pg_get_constraintdef(oid)) > 0
+		       AND position('viewer' in pg_get_constraintdef(oid)) > 0
 		   ) THEN
 		     ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
-		     ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('owner', 'admin', 'member', 'accountant'));
+		     ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('owner', 'admin', 'member', 'accountant', 'viewer'));
+		   END IF;
+		 END $$`,
+		// An invitation hands out a seat of its own, so the same list arrives
+		// here: a viewer link is how a client gets in without hours.
+		`DO $$ BEGIN
+		   IF NOT EXISTS (
+		     SELECT 1 FROM pg_constraint
+		     WHERE conrelid = 'invites'::regclass
+		       AND conname = 'invites_role_check'
+		       AND position('viewer' in pg_get_constraintdef(oid)) > 0
+		   ) THEN
+		     ALTER TABLE invites DROP CONSTRAINT IF EXISTS invites_role_check;
+		     ALTER TABLE invites ADD CONSTRAINT invites_role_check CHECK (role IN ('owner', 'member', 'accountant', 'viewer'));
 		   END IF;
 		 END $$`,
 	}

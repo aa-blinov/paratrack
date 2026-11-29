@@ -22,6 +22,10 @@ const (
 	RoleMember = model.TeamRoleMember
 
 	RoleAccountant = model.TeamRoleAccountant
+
+	// RoleViewer reads the workspace and never writes to it, and does not
+	// track time (ADM-18).
+	RoleViewer = model.TeamRoleViewer
 )
 
 type Team = model.Team

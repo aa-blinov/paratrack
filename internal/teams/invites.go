@@ -49,7 +49,14 @@ func (s *Service) NewInvite(ctx context.Context, request appmodel.TeamInviteCrea
 	}
 	token := base64.RawURLEncoding.EncodeToString(b[:])
 	expires := now.Add(7 * 24 * time.Hour)
-	invite := Invite{Token: token, TeamID: request.TeamID, Role: RoleMember, CreatedAt: now, ExpiresAt: expires}
+	seat := Role(strings.TrimSpace(request.Role))
+	if seat == "" {
+		seat = RoleMember
+	}
+	if seat != RoleMember && seat != RoleAccountant && seat != RoleViewer {
+		return Invite{}, fmt.Errorf("%w: an invitation hands out a member, an accountant or a viewer seat", ErrValidation)
+	}
+	invite := Invite{Token: token, TeamID: request.TeamID, Role: seat, CreatedAt: now, ExpiresAt: expires}
 	if err := s.invites.CreateTeamInvite(ctx, appmodel.TeamInvitePersistenceRequest{
 		Token: invite.Token, TeamID: invite.TeamID, Role: invite.Role,
 		CallerID: request.CallerID, CreatedAt: invite.CreatedAt, ExpiresAt: invite.ExpiresAt,

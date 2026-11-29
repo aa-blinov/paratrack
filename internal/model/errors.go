@@ -52,6 +52,9 @@ var (
 	ErrSessionEndInFuture     = errors.New("session end is later than now")
 	ErrSessionLengthInvalid   = errors.New("session duration cannot be negative")
 	ErrProjectRebindForbidden = errors.New("members may assign only unassigned activities to projects")
+	// ErrRunningTimerForViewer refuses to make someone a viewer while their timer
+	// is open: a read-only seat could never stop it.
+	ErrRunningTimerForViewer = errors.New("the person has a running timer")
 )
 
 // AlreadyBilledInPeriodError says the period was billed already and names the

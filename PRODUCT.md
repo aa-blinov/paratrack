@@ -167,6 +167,14 @@ Confirmed by the code:
   two separate registers; a company without a series bills from the
   workspace's own numbering. A company of another workspace or of another
   card is refused, and an archived one cannot be billed.
+- A viewer seat reads the workspace and never writes to it (ADM-18): a client
+  shown the time on their own work, an observer, a contractor who appears once
+  a month. Every request of its own that changes something is refused with the
+  reason named, including a timer; only its own session and profile stay open,
+  or it could not sign out or change a password. It tracks no time, so the
+  hosted plan prices it apart from a working seat, and the members screen
+  counts the two kinds. A person with a running timer cannot be made a viewer:
+  a read-only seat could never stop it, and the refusal says so.
 - An accountant role reads the money without managing: invoices, payouts and
   reports with their exports, recording payments and closing a month, never
   editing a document, a rate or the time. A month an accountant closed is

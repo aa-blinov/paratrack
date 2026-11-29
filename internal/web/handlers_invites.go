@@ -25,7 +25,7 @@ func (s *Server) handleAPIInviteCreate(w http.ResponseWriter, r *http.Request) {
 	if addr, err := netmail.ParseAddress(r.FormValue("email")); err == nil {
 		to = addr.Address
 	}
-	inv, err := s.services.Teams.Invitations.NewInvite(r.Context(), appmodel.TeamInviteCreateRequest{TeamID: team.ID, CallerID: user.ID, Email: to})
+	inv, err := s.services.Teams.Invitations.NewInvite(r.Context(), appmodel.TeamInviteCreateRequest{TeamID: team.ID, CallerID: user.ID, Email: to, Role: r.FormValue("role")})
 	if errors.Is(err, appmodel.ErrInviteAddressLive) {
 		// The address already has a link that still works: show it again
 		// instead of issuing a second one.

@@ -1045,6 +1045,8 @@ export interface TeamMembersData {
   MembersReact: boolean
   User: { ID: number; Email: string; Name: string }
   Members: Array<{ UserID: number; Email: string; Name: string; Role: string }>
+  /** Seats as a hosted plan bills them: with hours, and viewers without (ADM-18). */
+  Seats: { WithHours: number; WithoutHours: number }
   Former: Array<{ UserID: number; Email: string; Name: string; LeftAt: string }>
   Pay: Record<string, { Rate: string; Capacity: number; Kind?: "hourly" | "monthly"; Monthly?: string; WorkDays?: string; BillRate?: string; EmployedFrom?: string }>
   IsOwner: boolean

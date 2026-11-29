@@ -218,6 +218,19 @@ func (s *Server) requireAuth(onFailure func(w http.ResponseWriter, r *http.Reque
 			if !role.CanManage() {
 				ctx = requestctx.WithScope(ctx, user.ID)
 			}
+			// A viewer's seat is read-only (ADM-18): the whole workspace is
+			// open to read, and nothing in it answers a write. Its own
+			// session and profile stay, or the person could not sign out.
+			if role.ReadOnly() && !readOnlySeatKeeps(r) {
+				msg := i18n.T(resolveLang(r), "err.viewerReadOnly")
+				if strings.HasPrefix(r.URL.Path, "/api/") {
+					s.writeJSONStatus(w, http.StatusForbidden, apiErrorResponse{Error: msg})
+					return
+				}
+				s.toast(w, msg, "error")
+				http.Error(w, msg, http.StatusForbidden)
+				return
+			}
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -345,6 +358,22 @@ func canManage(r *http.Request) bool { return RoleFrom(r.Context()).CanManage() 
 
 // canReadFinance is canManage widened to the accountant, who reads the money.
 func canReadFinance(r *http.Request) bool { return RoleFrom(r.Context()).CanReadFinance() }
+
+// readOnlySeatKeeps lists what a viewer may still send even though it changes
+// something: reads, and the requests that belong to the person rather than to
+// the workspace. Without them a viewer could not sign out, change a password
+// or turn on a second factor.
+func readOnlySeatKeeps(r *http.Request) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	switch r.URL.Path {
+	case "/api/logout", "/api/profile", "/api/profile/email", "/api/profile/password":
+		return true
+	}
+	return strings.HasPrefix(r.URL.Path, "/api/profile/2fa/")
+}
 
 // financeSections are the sections an accountant opens without managing.
 var financeSections = map[string]bool{"invoices": true, "payroll": true, "reports": true}

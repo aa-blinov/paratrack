@@ -27,6 +27,20 @@ func (d *DB) SetTeamMemberRole(ctx context.Context, request appmodel.TeamMemberR
 	if ownerID != callerID {
 		return false, model.ErrForbidden
 	}
+	// A viewer never writes, so a timer it could not stop would run until
+	// somebody else interrupted it. The rule lives in this transaction: the
+	// read above and the write below see the same membership.
+	if model.TeamRole(role).ReadOnly() {
+		var running int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM sessions WHERE team_id = ? AND user_id = ? AND end_at IS NULL`,
+			teamID, userID).Scan(&running); err != nil {
+			return false, err
+		}
+		if running > 0 {
+			return false, model.ErrRunningTimerForViewer
+		}
+	}
 	res, err := tx.ExecContext(ctx,
 		`UPDATE memberships SET role = ? WHERE team_id = ? AND user_id = ? AND role <> 'owner'`, role, teamID, userID)
 	if err != nil {

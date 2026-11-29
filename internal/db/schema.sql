@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS idx_memberships_user ON memberships(user_id);
 CREATE TABLE IF NOT EXISTS invites (
     token TEXT PRIMARY KEY,
     team_id BIGINT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner', 'member')),
+    role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner', 'member', 'accountant', 'viewer')),
     created_by BIGINT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') || '000Z'),
     expires_at TEXT NOT NULL,

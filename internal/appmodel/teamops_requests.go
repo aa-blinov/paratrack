@@ -101,6 +101,9 @@ type TeamInviteCreateRequest struct {
 	// Email is optional. A live invitation already held for it is returned
 	// instead of a second one.
 	Email string
+	// Role is the seat the invitation hands out: an empty value means a
+	// member, and a viewer is the cheaper seat that never tracks time.
+	Role string
 }
 
 // TeamInvitePersistenceRequest contains the generated invitation persisted by
