@@ -111,6 +111,34 @@ def client_id(page: Page) -> str:
     return field.input_value() if field.count() else ""
 
 
+def pick_day(page: Page, form, suffix: str, option_text: str, want: str) -> bool:
+    """Choose one day of a client's billing period, and prove the form will send it.
+
+    Two Radix selects sit in one row and the second is opened while the first is
+    still settling, so a click can land on a listbox that is already closing and
+    leave the stored value untouched. The hidden field is what the POST carries,
+    so it is what the check reads, and one more attempt is made before giving up.
+    """
+    name = "billing_day" if suffix == "-billing-day" else "billing_end_day"
+    for _ in range(2):
+        trigger = form.locator(f"[id$='{suffix}']").first
+        expect(trigger).to_be_visible(timeout=5000)
+        if trigger.get_attribute("aria-expanded") != "true":
+            trigger.click()
+            page.wait_for_timeout(200)
+        listbox = page.locator('[role="listbox"]').last
+        expect(listbox).to_be_visible(timeout=5000)
+        option = listbox.locator('[role="option"]').filter(has_text=option_text).first
+        expect(option).to_be_visible(timeout=5000)
+        option.click()
+        page.wait_for_timeout(300)
+        if form.locator(f'input[name="{name}"]').input_value() == want:
+            return True
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+    return False
+
+
 def pick_option(page: Page, trigger, client_name: str) -> bool:
     """Choose one item of an open Radix listbox, and say whether it took.
 
@@ -303,31 +331,19 @@ def main() -> int:
         check("the edit form belongs to this client", row_form.locator('input[name="name"]').input_value() == client_name)
         check("the edit form carries the agreement", row_form.locator('input[name="contract"]').input_value() == contract,
               row_form.locator('input[name="contract"]').input_value())
-        trigger = row_form.locator("[id$='-billing-day']").first
-        expect(trigger).to_be_visible(timeout=5000)
-        trigger.click()
-        listbox = page.locator('[role="listbox"]').last
-        expect(listbox).to_be_visible(timeout=5000)
-        option = listbox.locator('[role="option"]').filter(has_text="25-го числа").first
-        expect(option).to_be_visible(timeout=5000)
-        option.click()
-        page.wait_for_timeout(200)
         # The two days travel in the form's own fields, so read them before
         # saving: a select that only repaints its label would otherwise pass the
         # check below with the old rule still stored.
         check("the picker wrote the day into the form",
-              row_form.locator('input[name="billing_day"]').input_value() == "25")
+              pick_day(page, row_form, "-billing-day", "25-го числа", "25"),
+              row_form.locator('input[name="billing_day"]').input_value())
         check("the end of the period is a day of its own",
               row_form.locator('input[name="billing_end_day"]').input_value() == "31")
         # The 25th to the 24th is the rule the studios asked for: choose the end
-        # the way the start was chosen.
-        row_form.locator("[id$='-billing-end-day']").first.click()
-        ends = page.locator('[role="listbox"]').last
-        expect(ends).to_be_visible(timeout=5000)
-        end_option = ends.locator('[role="option"]').filter(has_text="24-е число").first
-        expect(end_option).to_be_visible(timeout=5000)
-        end_option.click()
-        page.wait_for_timeout(200)
+        # the way the start was chosen, and read it back the same way.
+        check("the end of the period takes its own day",
+              pick_day(page, row_form, "-billing-end-day", "24-е число", "24"),
+              row_form.locator('input[name="billing_end_day"]').input_value())
         row_form.locator('button[type="submit"]').first.click()
         page.wait_for_load_state("networkidle")
         check("the card saved", "Клиент сохранён" in page.content(), page.url)
@@ -335,7 +351,12 @@ def main() -> int:
         page.locator('a[href^="/clients/"]').filter(has_text=client_name).first.click()
         page.wait_for_url(lambda url: "/clients/" in url, timeout=10000)
         page.wait_for_load_state("networkidle")
-        check("the client page names the rule", "с 25-го числа по 24-е" in page.content(), page.url)
+        # Wait for the rendered label rather than for the page's own payload: a
+        # read that only found the rule in the bootstrap data would pass on a
+        # page that never drew it, and would fail here for a reason nobody sees.
+        rule = page.get_by_text("с 25-го числа по 24-е").first
+        expect(rule).to_be_visible(timeout=10000)
+        check("the client page names the rule", rule.is_visible(), page.url)
 
         check("no page errors", not errors, "; ".join(errors[:3]))
         context.close()
