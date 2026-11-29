@@ -175,6 +175,13 @@ Confirmed by the code:
   `ReopenMonth`), and the hint above the list names the accountant's exception:
   a screen that offers more than the transaction allows is a defect, and a test
   holds the two together.
+- A client card carries the day of the month its billing period starts
+  (`clients.billing_day`, 1 = the calendar month, 1 to 28 because every month
+  has a 28th). It is the customer's books, not the workspace's: a company whose
+  month closes on the 25th is billed from the 25th to the 24th, and the invoice
+  form offers the window that period closed on while the recurring schedule
+  drafts the same one. The calendar month keeps the form's own default, so a
+  workspace that never sets the rule sees no change.
 - Every CSV has an Excel dialect for a person: headers in the reader's
   language, ';', a decimal comma, ДД.ММ.ГГГГ and an ИНН kept as text. The
   session breakdown that goes to the client is always in it. Reports also

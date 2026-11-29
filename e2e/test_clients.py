@@ -6,6 +6,7 @@ duplicate name is the exact failure this suite guards. It also walks the
 budget round trip, because a cleared field must remove the ceiling rather
 than store a zero that reads as "nothing may be billed".
 """
+import datetime
 import re
 import sys
 import time
@@ -246,6 +247,44 @@ def main() -> int:
         check("the client's own details are on the page",
               "buh@romashka.ru" in page.content(), page.url)
         page.screenshot(path=str(SHOTS / "client-detail.png"), full_page=True)
+
+        # ---------------------------------------------------------------- 7
+        print("\n== 7. The client's own billing period is saved on the card")
+        # A customer whose books close on the 25th is billed from the 25th to
+        # the 24th. The card keeps that day; the new invoice takes the window
+        # from it (test_client_billing_period.py walks that half).
+        page.goto(f"{BASE}/clients", wait_until="networkidle")
+        customer = page.locator("tr").filter(has_text=client_name).first
+        # The edit form opens in a row of its own under the client, so it is
+        # not inside the client's row. The archive form beside it posts to
+        # /clients/{id}/archive, and the edit form is the one carrying the
+        # fields, which is what tells them apart.
+        customer.get_by_role("button", name="Изменить").first.click()
+        page.wait_for_timeout(300)
+        row_form = page.locator('form[action^="/clients/"]').filter(has=page.locator('input[name="name"]')).first
+        check("the edit form belongs to this client", row_form.locator('input[name="name"]').input_value() == client_name)
+        trigger = row_form.locator("[id$='-billing-day']").first
+        expect(trigger).to_be_visible(timeout=5000)
+        trigger.click()
+        listbox = page.locator('[role="listbox"]').last
+        expect(listbox).to_be_visible(timeout=5000)
+        option = listbox.locator('[role="option"]').filter(has_text="с 25-го числа").first
+        expect(option).to_be_visible(timeout=5000)
+        option.click()
+        page.wait_for_timeout(200)
+        # The day travels in the form's own field, so read it before saving: a
+        # select that only repaints its label would otherwise pass the check
+        # below with the old rule still stored.
+        check("the picker wrote the day into the form",
+              row_form.locator('input[name="billing_day"]').input_value() == "25")
+        row_form.locator('button[type="submit"]').first.click()
+        page.wait_for_load_state("networkidle")
+        check("the card saved", "Клиент сохранён" in page.content(), page.url)
+
+        page.locator('a[href^="/clients/"]').filter(has_text=client_name).first.click()
+        page.wait_for_url(lambda url: "/clients/" in url, timeout=10000)
+        page.wait_for_load_state("networkidle")
+        check("the client page names the rule", "с 25-го числа по 24-е" in page.content(), page.url)
 
         check("no page errors", not errors, "; ".join(errors[:3]))
         context.close()

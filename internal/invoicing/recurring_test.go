@@ -178,3 +178,53 @@ type unapprovedReaderStub struct {
 func (s *unapprovedReaderStub) ListUnapprovedTimeWeeks(_ context.Context, _, projectID int64, _, _ time.Time) ([]string, error) {
 	return s.weeks[projectID], nil
 }
+
+// A client's period is theirs: the draft for a card that closes on the 25th
+// covers 25 October to 25 November, not the calendar month, because that is the
+// window the customer's books closed on.
+func TestRecurringPassBillsTheClientsOwnPeriod(t *testing.T) {
+	rate := 5000
+	store := &recurringStoreStub{
+		team: RecurringWorkspace{
+			TeamID: 1, OwnerID: 9, Zone: time.UTC,
+			ClientBillingDays: map[int64]int{5: 25},
+		},
+		claims: map[string]bool{},
+	}
+	projects := projectBillingStub{projects: []model.Project{
+		{ID: 7, Name: "Сайт с периодом по 24-е", Billable: true, BillableRateCents: &rate, ClientID: 5},
+		{ID: 11, Name: "Обычный проект", Billable: true, BillableRateCents: &rate},
+	}}
+	writer := &draftWriterStub{
+		invoice: model.Invoice{Number: "INV-2026-020", Currency: "RUB"},
+		lines:   []model.InvoiceLine{{AmountCents: 100_000, Currency: "RUB"}},
+	}
+	service, err := NewService(Dependencies{
+		Reader: &draftReaderStub{}, Projects: projects, Writer: writer,
+		Audit: noopAuditRecorder{}, Logger: noopLogger{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 3 December: the 25 November window has closed, the 25 December one has not.
+	now := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	if err := service.startRecurring(store, &recurringNotifierStub{}, func() time.Time { return now }); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.RecurringPass(context.Background()); err != nil {
+		t.Fatalf("pass: %v", err)
+	}
+	windows := map[int64][2]string{}
+	for _, draft := range writer.drafted {
+		windows[draft.Options.ProjectID] = [2]string{
+			draft.Start.Format("2006-01-02"), draft.End.Format("2006-01-02"),
+		}
+	}
+	if got := windows[7]; got != [2]string{"2026-10-25", "2026-11-25"} {
+		t.Fatalf("the client's period is %v, want 25 October to 25 November", got)
+	}
+	// The project without a card keeps the calendar month.
+	if got := windows[11]; got != [2]string{"2026-11-01", "2026-12-01"} {
+		t.Fatalf("the calendar-month project is %v, want November", got)
+	}
+}

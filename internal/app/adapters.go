@@ -281,8 +281,12 @@ func recurringLetterText(lang i18n.Lang, month string, drafts []invoicing.DraftS
 	subject := fmt.Sprintf(i18n.T(lang, "mail.recurring.subject"), month)
 	var lines []string
 	for _, draft := range drafts {
+		// Each draft names the window it bills: a client's period is not
+		// necessarily the calendar month the letter is filed under.
 		lines = append(lines, fmt.Sprintf(i18n.T(lang, "mail.recurring.line"),
-			draft.Number, draft.Project, money.FormatCents(draft.AmountCents)+" "+draft.Currency))
+			draft.Number, draft.Project,
+			draft.PeriodStart.Format("02.01"), draft.PeriodEnd.AddDate(0, 0, -1).Format("02.01"),
+			money.FormatCents(draft.AmountCents)+" "+draft.Currency))
 	}
 	for _, skip := range skipped {
 		if len(skip.UnapprovedWeeks) == 0 {

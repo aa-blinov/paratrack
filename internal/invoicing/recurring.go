@@ -29,6 +29,10 @@ type RecurringStore interface {
 type DraftSummary struct {
 	Number  string
 	Project string
+	// PeriodStart and PeriodEnd are the window the draft bills, in the
+	// workspace's zone. A client's period need not be the calendar month, so
+	// the letter names the window rather than assuming it.
+	PeriodStart, PeriodEnd time.Time
 	// AmountCents and Currency say what the draft asks for; money keeps its
 	// integer-cents rule.
 	AmountCents int
@@ -121,18 +125,12 @@ func (s *Service) RecurringPass(ctx context.Context) error {
 
 func (s *Service) recurringOne(ctx context.Context, workspace RecurringWorkspace) error {
 	local := s.recurring.now().In(workspace.Zone)
-	// The month the schedule bills: the one that ended before the current
+	// The month the letter speaks for: the one that ended before the current
 	// calendar month, computed in the workspace's own zone, so a month is the
-	// month the workspace's people lived.
+	// month the workspace's people lived. Each draft names its own window in
+	// the letter, because a client's period need not be the calendar month.
 	thisMonth := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, workspace.Zone)
-	monthStart := thisMonth.AddDate(0, -1, 0)
-	month := monthStart.Format("2006-01")
-	// The invoice convention: the period end is exclusive, the same midnight
-	// the manual form sends, so the draft covers the whole month in one
-	// window and matches the draft a manager made by hand for the same
-	// month. Stepping back a second here left the month's last second
-	// unbilled and printed the period a day short.
-	start, end := monthStart, thisMonth
+	month := thisMonth.AddDate(0, -1, 0).Format("2006-01")
 
 	projects, err := s.projects.ListProjects(ctx, appmodel.ProjectCatalogQuery{TeamID: workspace.TeamID})
 	if err != nil {
@@ -144,6 +142,13 @@ func (s *Service) recurringOne(ctx context.Context, workspace RecurringWorkspace
 		if project.Archived || !project.Billable {
 			continue // a project that is not billable has nothing to bill
 		}
+		// The client's own period, not the workspace's: a customer whose books
+		// close on the 25th is billed from the 25th to the 24th, so the window
+		// is read off the card the project points at. The end stays exclusive,
+		// the same midnight the manual form sends, so the draft matches one a
+		// manager made by hand for the same window.
+		start, end := model.LastCompletedBillingPeriod(
+			workspace.ClientBillingDays[project.ClientID], local, workspace.Zone)
 		// A project without a rate of its own is billed at its people's rates,
 		// as the invoice lines already price it. A period with no price at all
 		// comes back as "nothing to bill" below, so a zero draft never exists.
@@ -186,6 +191,7 @@ func (s *Service) recurringOne(ctx context.Context, workspace RecurringWorkspace
 		}
 		drafts = append(drafts, DraftSummary{
 			Number: invoice.Number, Project: project.Name,
+			PeriodStart: start, PeriodEnd: end,
 			AmountCents: amount, Currency: invoice.Currency,
 			// The draft rode no unapproved week here: the pass held those back.
 		})

@@ -456,3 +456,77 @@ func TestListProjectClients_FallsBackToClientCard(t *testing.T) {
 		t.Fatalf("invoice recipient from an empty snapshot: %+v", got)
 	}
 }
+
+// The billing period is a saved rule: a client whose books close on the 25th
+// keeps that day, and a card nobody set bills the calendar month.
+func TestClientBillingDayIsSavedAndDefaultsToTheMonth(t *testing.T) {
+	d := openTestDB(t)
+	ctx := t.Context()
+	teamID := seedTeam(t, d, "T", "t")
+	owner := teamOwner(t, d, teamID)
+
+	monthly, err := d.CreateClient(ctx, appmodel.ClientCreateRequest{TeamID: teamID, CallerID: owner, Name: "Месячный"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if monthly.BillingDay != model.DefaultBillingDay {
+		t.Fatalf("new card bills day %d, want the calendar month", monthly.BillingDay)
+	}
+	custom, err := d.CreateClient(ctx, appmodel.ClientCreateRequest{TeamID: teamID, CallerID: owner, Name: "Двадцать пятое", BillingDay: 25})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if custom.BillingDay != 25 {
+		t.Fatalf("created card bills day %d, want 25", custom.BillingDay)
+	}
+	day := 15
+	updated, err := d.UpdateClient(ctx, appmodel.ClientUpdateRequest{
+		TeamID: teamID, ClientID: custom.ID, CallerID: owner,
+		Update: appmodel.ClientUpdate{Name: custom.Name, BillingDay: &day},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.BillingDay != 15 {
+		t.Fatalf("updated card bills day %d, want 15", updated.BillingDay)
+	}
+	// A day no month is guaranteed to have is refused rather than stored and
+	// clamped on every read.
+	for _, bad := range []int{0 - 1, 29, 31} {
+		refused := bad
+		if _, err := d.UpdateClient(ctx, appmodel.ClientUpdateRequest{
+			TeamID: teamID, ClientID: custom.ID, CallerID: owner,
+			Update: appmodel.ClientUpdate{Name: custom.Name, BillingDay: &refused},
+		}); err == nil {
+			t.Fatalf("day %d was accepted", bad)
+		}
+	}
+}
+
+// Archiving a card must not reset a rule nobody edited: the schedule reads it
+// for every project of that client.
+func TestClientArchiveKeepsTheBillingDay(t *testing.T) {
+	d := openTestDB(t)
+	ctx := t.Context()
+	teamID := seedTeam(t, d, "T", "t")
+	owner := teamOwner(t, d, teamID)
+
+	card, err := d.CreateClient(ctx, appmodel.ClientCreateRequest{TeamID: teamID, CallerID: owner, Name: "Двадцать пятое", BillingDay: 25})
+	if err != nil {
+		t.Fatal(err)
+	}
+	archived := true
+	if _, err := d.UpdateClient(ctx, appmodel.ClientUpdateRequest{
+		TeamID: teamID, ClientID: card.ID, CallerID: owner,
+		Update: appmodel.ClientUpdate{Name: card.Name, Archived: &archived},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := d.GetClientInTeam(ctx, appmodel.ClientScopeQuery{TeamID: teamID, ClientID: card.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restored.BillingDay != 25 {
+		t.Fatalf("archiving changed the rule to day %d, want 25", restored.BillingDay)
+	}
+}

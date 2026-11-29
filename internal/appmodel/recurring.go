@@ -11,6 +11,12 @@ type RecurringWorkspace struct {
 	// Zone is the workspace's own choice; a blank or broken zone answers UTC,
 	// the fallback every workspace read keeps.
 	Zone *time.Location
+	// ClientBillingDays is the period start day of every client card in the
+	// workspace, by client id: each customer's books close on their own day, so
+	// the schedule reads the rule with the workspace rather than per project.
+	// A project without a card (or with a day nobody set) bills the calendar
+	// month.
+	ClientBillingDays map[int64]int
 }
 
 // RecurringLetterClaimRequest is the one "ready to issue" letter a workspace

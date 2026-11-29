@@ -9,7 +9,8 @@ import (
 )
 
 // RecurringWorkspaces lists the workspaces with the schedule on (UX-20) — the
-// owner acts on the schedule's behalf, the zone keeps the months' bounds.
+// owner acts on the schedule's behalf, the zone keeps the months' bounds, and
+// the clients' billing days keep each customer's own period.
 func (d *DB) RecurringWorkspaces(ctx context.Context) ([]appmodel.RecurringWorkspace, error) {
 	rows, err := d.sql.QueryContext(ctx,
 		`SELECT id, owner_id, timezone FROM teams WHERE recurring_invoices = '1st'`)
@@ -32,7 +33,39 @@ func (d *DB) RecurringWorkspaces(ctx context.Context) ([]appmodel.RecurringWorks
 		}
 		out = append(out, w)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range out {
+		days, err := d.clientBillingDays(ctx, out[i].TeamID)
+		if err != nil {
+			return nil, err
+		}
+		out[i].ClientBillingDays = days
+	}
+	return out, nil
+}
+
+// clientBillingDays reads the period rule of every client card in a workspace.
+// One query per workspace rather than per project: the schedule looks the day
+// up by the project's client id.
+func (d *DB) clientBillingDays(ctx context.Context, teamID int64) (map[int64]int, error) {
+	rows, err := d.sql.QueryContext(ctx,
+		`SELECT id, billing_day FROM clients WHERE team_id = ?`, teamID)
+	if err != nil {
+		return nil, fmt.Errorf("list client billing days of team %d: %w", teamID, err)
+	}
+	defer rows.Close()
+	days := map[int64]int{}
+	for rows.Next() {
+		var clientID int64
+		var day int
+		if err := rows.Scan(&clientID, &day); err != nil {
+			return nil, err
+		}
+		days[clientID] = day
+	}
+	return days, rows.Err()
 }
 
 // ClaimRecurringInvoiceLetter marks the ready-to-issue letter for this month as

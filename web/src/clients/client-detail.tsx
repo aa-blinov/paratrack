@@ -77,6 +77,9 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
           {client.Archived && <Badge variant="secondary">{t(lang, "projects.archivedBadge")}</Badge>}
         </div>
         {client.Email && <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{client.Email}</p>}
+        {/* Период, по которому клиент сводит свои книги: он объясняет даты,
+            которые счёт предложит сам. */}
+        <p className="mt-1 text-sm text-muted-foreground">{t(lang, "clients.billingDay")}: {client.BillingPeriod}</p>
       </div>
     </header>
 

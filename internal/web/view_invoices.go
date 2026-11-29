@@ -9,6 +9,7 @@ import (
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/i18n"
+	"github.com/aa-blinov/paratrack/internal/model"
 )
 
 func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
@@ -72,19 +73,37 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 	data.DefStart = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).Format("2006-01-02")
 	data.DefEnd = now.Format("2006-01-02")
 	want, _ := strconv.ParseInt(r.URL.Query().Get("project"), 10, 64)
-	if from := r.URL.Query().Get("from"); from != "" {
+	// A link that names the day it wants keeps it; everything else is the
+	// form's own default, and a preselected project replaces that below.
+	from := r.URL.Query().Get("from")
+	if from != "" {
 		if _, err := time.Parse("2006-01-02", from); err == nil {
 			data.DefStart = from
 		}
 	}
 	options := snapshot.DraftOptions
 	data.Billable = options.HasBillable
+	// Each client's billing period start day, by client id: the form offers the
+	// window that client's books closed on instead of the calendar month, so a
+	// customer billed from the 25th does not need the dates typed in again.
+	billingDays := map[int64]int{}
+	if catalog, err := s.services.Clients.List(r.Context(), appmodel.ClientCatalogQuery{TeamID: teamID(r), IncludeArchived: true}); err == nil {
+		for _, client := range catalog {
+			billingDays[client.ID] = client.BillingDay
+		}
+	}
+	unbilledSince := map[int64]time.Time{}
+	for _, item := range snapshot.Unbilled {
+		unbilledSince[item.ProjectID] = item.Since
+	}
 	for _, projectOption := range options.Projects {
 		project := projectOption.Project
 		option := invoiceProjectOpt{
 			ID: project.ID, Name: project.Name, Selected: project.ID == want,
 			Eligible: projectOption.Eligible, HasClientCard: projectOption.Client.Card,
 		}
+		option.BillingDay = billingDays[project.ClientID]
+		option.PeriodStart, option.PeriodEnd = clientPeriodDates(option.BillingDay, unbilledSince[project.ID], now)
 		// The rate prices every line of a draft, yet nothing on the page said
 		// what it was: a person had to open the project to learn the number
 		// the form was about to multiply by. The workspace currency is the
@@ -100,6 +119,11 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 		}
 		if option.Selected {
 			data.Prefill = option
+			// Arriving with ?project= is the same act as picking it in the
+			// list, so the client's closed period is what the form opens on.
+			if from == "" && option.PeriodStart != "" {
+				data.DefStart, data.DefEnd = option.PeriodStart, option.PeriodEnd
+			}
 		}
 		data.Projects = append(data.Projects, option)
 	}
@@ -119,6 +143,29 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 	}
 	data.Reconcile = reconcile
 	return data, nil
+}
+
+// clientPeriodDates is the window the invoice form offers for a client whose
+// books close on their own day, as the two dates the form takes: the start and
+// the last day included.
+//
+// The calendar month keeps the form's own default (the running month up to
+// today), which is what every workspace is used to: a rule nobody set must not
+// change what the button does. For any other day the window is the one that
+// closed, and it starts no earlier than the unbilled time it is meant to bill:
+// 20 October to 24 November covers a client's period on the 25th while two
+// weeks of it are already invoiced.
+func clientPeriodDates(day int, unbilledSince time.Time, now time.Time) (string, string) {
+	if day == model.DefaultBillingDay || day < 1 || day > model.MaxBillingDay {
+		return "", ""
+	}
+	start, end := model.LastCompletedBillingPeriod(day, now, now.Location())
+	if !unbilledSince.IsZero() && unbilledSince.After(start) && unbilledSince.Before(end) {
+		start = time.Date(unbilledSince.Year(), unbilledSince.Month(), unbilledSince.Day(), 0, 0, 0, 0, now.Location())
+	}
+	// The form's end is the last day included, the same convention the manual
+	// form sends; the stored end stays the exclusive midnight.
+	return start.Format("2006-01-02"), end.AddDate(0, 0, -1).Format("2006-01-02")
 }
 
 // partialLabel says how far a partly paid invoice got, or nothing otherwise.

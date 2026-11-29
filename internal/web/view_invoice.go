@@ -86,6 +86,12 @@ type invoiceProjectOpt struct {
 	Selected, Eligible                     bool
 	// HasClientCard offers "update the client card too" on the new invoice.
 	HasClientCard bool
+	// BillingDay is the client's period start day (1 = the calendar month) and
+	// PeriodStart/PeriodEnd are the window that period closed on, as dates the
+	// form can fill in. Empty when the client bills the calendar month: the
+	// form keeps its own default then, which is the running month.
+	BillingDay             int
+	PeriodStart, PeriodEnd string
 }
 
 type unassignedActivityView struct {

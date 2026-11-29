@@ -157,6 +157,8 @@ export interface ClientRow {
   Currency: string
   Archived: boolean
   Projects: number
+  /** The day of the month this client's period starts, 1 being the calendar month. */
+  BillingDay: number
   TrackedLabel: string
   BilledLabel: string
   UnbilledLabel: string
@@ -184,6 +186,10 @@ export interface ClientDetailClient {
   Notes: string
   Currency: string
   Archived: boolean
+  /** The day of the month this client's period starts, 1 being the calendar month. */
+  BillingDay: number
+  /** The same rule written out, already localised. */
+  BillingPeriod: string
   /** Every money label here is already formatted, or "—" when there is nothing to show. */
   TrackedLabel: string
   BilledLabel: string
@@ -699,6 +705,11 @@ export interface InvoiceProjectOption {
   Selected: boolean
   Eligible: boolean
   HasClientCard?: boolean
+  /** The client's period start day, 1 being the calendar month. */
+  BillingDay?: number
+  /** The window that period closed on, as dates the form fills in; empty for the calendar month. */
+  PeriodStart?: string
+  PeriodEnd?: string
 }
 
 export interface InvoicesData {

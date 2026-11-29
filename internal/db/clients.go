@@ -12,7 +12,7 @@ import (
 	"github.com/aa-blinov/paratrack/internal/money"
 )
 
-const clientColumns = `id, team_id, name, email, details, currency, notes, archived, created_at, updated_at`
+const clientColumns = `id, team_id, name, email, details, currency, notes, billing_day, archived, created_at, updated_at`
 
 func scanClient(r row) (model.Client, error) {
 	var (
@@ -21,7 +21,7 @@ func scanClient(r row) (model.Client, error) {
 		created  string
 		updated  string
 	)
-	if err := r.Scan(&c.ID, &c.TeamID, &c.Name, &c.Email, &c.Details, &c.Currency, &c.Notes, &archived, &created, &updated); err != nil {
+	if err := r.Scan(&c.ID, &c.TeamID, &c.Name, &c.Email, &c.Details, &c.Currency, &c.Notes, &c.BillingDay, &archived, &created, &updated); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return model.Client{}, ErrNotFound
 		}
@@ -119,6 +119,10 @@ func (d *DB) CreateClient(ctx context.Context, request appmodel.ClientCreateRequ
 	if err := validClientCurrency(request.Currency); err != nil {
 		return model.Client{}, err
 	}
+	billingDay, err := validBillingDay(request.BillingDay)
+	if err != nil {
+		return model.Client{}, err
+	}
 	tx, err := d.sql.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Client{}, err
@@ -130,10 +134,10 @@ func (d *DB) CreateClient(ctx context.Context, request appmodel.ClientCreateRequ
 	now := FormatTime(d.currentTime().UTC())
 	var id int64
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO clients (team_id, name, email, details, currency, notes, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		`INSERT INTO clients (team_id, name, email, details, currency, notes, billing_day, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 		request.TeamID, name, strings.TrimSpace(request.Email), strings.TrimSpace(request.Details),
-		request.Currency, strings.TrimSpace(request.Notes), now, now).Scan(&id)
+		request.Currency, strings.TrimSpace(request.Notes), billingDay, now, now).Scan(&id)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return model.Client{}, ErrDuplicate
@@ -166,6 +170,16 @@ func (d *DB) UpdateClient(ctx context.Context, request appmodel.ClientUpdateRequ
 			return model.Client{}, err
 		}
 	}
+	// A rule arriving from a form is untrusted: a day the schema cannot hold is
+	// refused here rather than stored and normalized on every read.
+	billingDay := 0
+	if request.Update.BillingDay != nil {
+		day, err := validBillingDay(*request.Update.BillingDay)
+		if err != nil {
+			return model.Client{}, err
+		}
+		billingDay = day
+	}
 	tx, err := d.sql.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Client{}, err
@@ -190,6 +204,10 @@ func (d *DB) UpdateClient(ctx context.Context, request appmodel.ClientUpdateRequ
 	if request.Update.Currency != nil {
 		query += `, currency = ?`
 		args = append(args, currency)
+	}
+	if request.Update.BillingDay != nil {
+		query += `, billing_day = ?`
+		args = append(args, billingDay)
 	}
 	if request.Update.Archived != nil {
 		query += `, archived = ?`
@@ -219,6 +237,19 @@ func validClientCurrency(currency string) error {
 		return fmt.Errorf("currency must be a 3-letter uppercase code")
 	}
 	return nil
+}
+
+// validBillingDay accepts the days a period may start on: 1 is the calendar
+// month and 28 is the last day every month has, so no rule needs clamping in
+// February.
+func validBillingDay(day int) (int, error) {
+	if day == 0 {
+		day = model.DefaultBillingDay
+	}
+	if day < model.DefaultBillingDay || day > model.MaxBillingDay {
+		return 0, appmodel.FieldError{Field: "billing_day"}
+	}
+	return day, nil
 }
 
 // ProjectBudgetSummaries prices what each project has consumed so far.

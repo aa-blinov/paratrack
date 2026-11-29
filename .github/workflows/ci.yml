@@ -221,6 +221,9 @@ jobs:
           set -o pipefail
           python e2e/test_dashboard.py 2>&1 | tee /tmp/e2e.log
           python e2e/test_clients.py 2>&1 | tee /tmp/e2e-clients.log
+          # A client's own billing period (FIN-33): the card keeps the day its
+          # books close on, and a new invoice opens on the window it closed.
+          python e2e/test_client_billing_period.py 2>&1 | tee /tmp/e2e-client-period.log
           python e2e/test_tasks.py 2>&1 | tee /tmp/e2e-tasks.log
           python e2e/test_revoke.py 2>&1 | tee /tmp/e2e-revoke.log
           python e2e/test_invite_link_actions.py 2>&1 | tee /tmp/e2e-invites.log

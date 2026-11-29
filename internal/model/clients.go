@@ -31,10 +31,16 @@ type Client struct {
 	Currency string
 	// Notes is internal: pricing history, how they prefer to pay, who
 	// signs off. Never printed on an invoice.
-	Notes     string
-	Archived  bool
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Notes string
+	// BillingDay is the day of the month this client's billing period starts
+	// (1 = the calendar month). It is the client's own accounting window, not
+	// the workspace's: a customer whose books close on the 25th is billed from
+	// the 25th to the 24th, and the schedule must know it before anyone types
+	// the period in by hand.
+	BillingDay int
+	Archived   bool
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 // ClientContact is one person at a client company. Kept as its own thin type

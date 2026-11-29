@@ -93,6 +93,9 @@ type ClientCreateRequest struct {
 	Details  string
 	Currency string
 	Notes    string
+	// BillingDay is the day of the month the client's billing period starts
+	// (1 = the calendar month), the workspace's default when a caller omits it.
+	BillingDay int
 }
 
 // ClientUpdate is the editable set of client fields. Currency is a pointer so
@@ -104,6 +107,9 @@ type ClientUpdate struct {
 	Currency *string
 	Notes    string
 	Archived *bool
+	// BillingDay is a pointer for the same reason Currency is: a caller that
+	// only archives or restores a card must not reset a rule it never read.
+	BillingDay *int
 }
 
 type ClientUpdateRequest struct {

@@ -64,6 +64,11 @@ var columnMigrations = []struct {
 	// recalculating a draft takes it of the new earnings instead of leaving
 	// the amount worked out from hours that have since changed.
 	{"payroll_lines", "percent_bps", "BIGINT NOT NULL DEFAULT 0"},
+	// The day of the month this client's billing period starts, 1 being the
+	// calendar month. Their books close when their contract says, not when the
+	// workspace's month ends, and the invoice form and the schedule both need
+	// that rule before anyone types the period in. Older cards bill the month.
+	{"clients", "billing_day", "BIGINT NOT NULL DEFAULT 1"},
 	{"sessions", "paused_at", "TEXT"},
 	{"sessions", "accumulated_seconds", "BIGINT NOT NULL DEFAULT 0"},
 	{"sessions", "last_resume_at", "TEXT"},

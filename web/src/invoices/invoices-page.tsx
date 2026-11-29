@@ -59,7 +59,17 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
     if (value === "__all__" && !periodTouched.current.start) setPeriod(previous => ({ ...previous, start: data.DefStart }))
     const since = data.Unbilled.find(item => String(item.ProjectID) === value)?.SinceISO
     if (since && !periodTouched.current.start) setPeriod(previous => ({ ...previous, start: since }))
-    if (!periodTouched.current.start && (value === "__all__" || data.Unbilled.some(item => String(item.ProjectID) === value && item.SinceISO))) setPrefillNo(no => no + 1)
+    // Клиент считает период по своим книгам: с 25-го по 24-е, а не по календарю.
+    // Тогда форма предлагает тот период, который у него закрылся, — обе даты,
+    // потому что конец периода клиента не «сегодня».
+    if (selected.BillingDay && selected.BillingDay > 1 && selected.PeriodStart && selected.PeriodEnd) {
+      setPeriod(previous => ({
+        start: periodTouched.current.start ? previous.start : selected.PeriodStart!,
+        end: periodTouched.current.end ? previous.end : selected.PeriodEnd!,
+      }))
+    }
+    const periodPrefilled = Boolean(selected.BillingDay && selected.BillingDay > 1 && selected.PeriodStart)
+    if ((!periodTouched.current.start && (value === "__all__" || since)) || periodPrefilled) setPrefillNo(no => no + 1)
     setClient(previous => {
       const next = { ...previous }
       const values: ClientFields = { name: selected.ClientName, email: selected.ClientEmail, details: selected.ClientDetails }
@@ -224,6 +234,13 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
 
         <div className="space-y-2"><Label htmlFor="inv-start">{t(lang, "inv.from")}</Label><DateField id="inv-start" name="start" required defaultValue={period.start} key={`period-start-${prefillNo}`} onValueChange={iso => { periodTouched.current.start = true; setPeriod(previous => ({ ...previous, start: iso })) }} /></div>
         <div className="space-y-2"><Label htmlFor="inv-end">{t(lang, "inv.to")}</Label><DateField id="inv-end" name="end" required defaultValue={period.end} key={`period-end-${prefillNo}`} onValueChange={iso => { periodTouched.current.end = true; setPeriod(previous => ({ ...previous, end: iso })) }} /></div>
+        {/* Даты у клиента не «с начала месяца по сегодня»: говорим, чьё это
+            правило, иначе подставленный конец периода выглядит случайным. */}
+        {(() => {
+          const day = data.Projects.find(item => String(item.ID) === project)?.BillingDay ?? 0
+          if (day < 2) return null
+          return <p className="text-xs text-muted-foreground sm:col-span-2">{t(lang, "inv.clientPeriod", day, day - 1)}</p>
+        })()}
         <Disclosure open={Boolean(client.email || client.details)} className="sm:col-span-2">
           <DisclosureTrigger className="inline-flex cursor-pointer items-center gap-1 text-sm text-muted-foreground">{t(lang, "inv.optionalFields")}<ChevronDown aria-hidden="true" className="size-4" /></DisclosureTrigger>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
