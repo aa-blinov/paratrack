@@ -47,7 +47,12 @@ the questions that only draw a polite answer show themselves. A fourth,
 [docs/research/interviews-2026-11-audiences-run/](docs/research/interviews-2026-11-audiences-run/README.md),
 repeats eight of those roles on the corrected guide: it asks for the last closed
 month rather than for a discrepancy, and adds the retainer, the client and the
-tool the person left. The live second series, sharpened by all four runs, is
+tool the person left. A fifth,
+[docs/research/interviews-2026-11-audiences-run2/](docs/research/interviews-2026-11-audiences-run2/README.md),
+takes the same eight roles in different studios after the client's billing period
+shipped: it asks each one what the period stopped hurting, what is left of the
+month's closing, and what the money conversation is really about. The live second
+series, sharpened by all five runs, is
 [docs/research/studio-interviews-2.md](docs/research/studio-interviews-2.md).
 
 ## Product Purpose
