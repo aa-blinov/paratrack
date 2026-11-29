@@ -89,7 +89,7 @@ const financeKeys = new Set(["invoices", "payroll", "reports"])
 export function available(item: ShellNavItem, shell: AppSidebarShell) {
   const open = !item.manage || shell.canManage || (shell.canReadFinance === true && financeKeys.has(item.key))
   // A desk of several workspaces is shown to whoever keeps books somewhere.
-  if (item.accountant && !shell.userTeams.some(team => team.role === "accountant")) return false
+  if (item.accountant && !(shell.userTeams ?? []).some(team => team.role === "accountant")) return false
   // Clients matter to a space that bills or sells; a personal one without
   // invoices or CRM has nobody to call a client.
   if (item.key === "clients" && shell.mods !== null && !shell.mods.invoices && !shell.mods.crm) return false

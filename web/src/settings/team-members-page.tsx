@@ -74,11 +74,15 @@ export function TeamMembersPage({ data }: { data: TeamMembersData }) {
     {/* What a hosted plan bills for: a seat with hours and a seat without are
         two different prices, so the page counts them instead of leaving the
         arithmetic to whoever invoices the workspace (ADM-18). */}
-    <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-      <span>{t(lang, "team.seatsWithHours")}: <span className="font-mono tabular-nums">{data.Seats.WithHours}</span></span>
-      <span>{t(lang, "team.seatsWithoutHours")}: <span className="font-mono tabular-nums">{data.Seats.WithoutHours}</span></span>
-    </p>
-    <p className="text-xs text-muted-foreground">{t(lang, "team.seatsHint")}</p>
+    {/* A page served by an older build has no Seats in it: the count is worth a
+        line, not worth crashing the card for. */}
+    {data.Seats && <>
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+        <span>{t(lang, "team.seatsWithHours")}: <span className="font-mono tabular-nums">{data.Seats.WithHours}</span></span>
+        <span>{t(lang, "team.seatsWithoutHours")}: <span className="font-mono tabular-nums">{data.Seats.WithoutHours}</span></span>
+      </p>
+      <p className="text-xs text-muted-foreground">{t(lang, "team.seatsHint")}</p>
+    </>}
     <Card><CardHeader><CardTitle>{t(lang, "team.members")} ({data.Members.length})</CardTitle></CardHeader><CardContent className="grid divide-y">
       {data.Members.length ? data.Members.map(member => {
         const pay = data.Pay[String(member.UserID)] || { Rate: "", Capacity: 0, Kind: "hourly", Monthly: "", WorkDays: "12345" }
