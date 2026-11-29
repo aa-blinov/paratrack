@@ -10,7 +10,7 @@ GitHub Actions is the source of truth for pushes and pull requests targeting
 | UI build | `npm ci`, `npm run build`, `npm run typecheck`, `npm run test:unit` |
 | Architecture | `make verify` (tidy -diff, vet, govulncheck, build, architecture rules) |
 | Go tests | `go test -race -count=1 -timeout 30m -p 8 ./...` plus coverage for `internal/db`, `internal/web` and `internal/timeparse` |
-| Browser E2E | `test_dashboard`, `test_clients`, `test_tasks`, `test_revoke`, `test_invite_link_actions`, `test_workspace_move`, `qa_full`, `test_invoice_form_submits`, `test_invoice_unapproved_weeks`, `test_mobile_navigation`, `test_screen_regressions`, `test_react_navigation`, `test_click_budget`, `a11y_check` — the same list `make e2e` runs locally |
+| Browser E2E | `test_dashboard`, `test_clients`, `test_tasks`, `test_revoke`, `test_invite_link_actions`, `test_workspace_move`, `qa_full`, `test_invoice_form_submits`, `test_invoice_unapproved_weeks`, `test_mobile_navigation`, `test_screen_regressions`, `test_react_navigation`, `test_click_budget`, `a11y_check`, `test_reflow`, `test_keyboard_focus`, `test_a11y_tree` — the same list `make e2e` runs locally |
 
 The expanded QA suites below are manual acceptance runs. Their counts are the
 last recorded snapshot and do not prove the current working tree or a specific
@@ -27,6 +27,9 @@ commit; use the CI run for commit-specific status.
 | React navigation | `python e2e/test_react_navigation.py` | **pass at 1440/820/390 px + member roles** |
 | Screen regressions | `python e2e/test_screen_regressions.py` | **pass (late reply, search focus, graph error, goals zone, payroll exports)** |
 | Accessibility | `python e2e/a11y_check.py` | **0 below AA, 0 control edges under 3:1, 0 label-in-name misses** |
+| Reflow and text spacing | `python e2e/test_reflow.py` | **45/45** — 320px (400% zoom), 640px (200% zoom) and WCAG 1.4.12 spacing, 15 routes |
+| Keyboard | `python e2e/test_keyboard_focus.py` | **13/13** — every Tab stop changes the control's look, first stop is the skip link, forty Tabs stay in the page |
+| Accessibility tree | `python e2e/test_a11y_tree.py` | **96/96** — a name for every control (Chrome's own tree), one `h1` first, no skipped level, every aria reference resolves, `alt` and `lang` |
 
 Recorded 2026-11-19 against a throwaway Postgres. The business-logic and
 offline suites compute their dates from the run day (they used to pin absolute

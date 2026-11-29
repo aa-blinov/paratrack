@@ -115,6 +115,14 @@ need `web/node_modules`, which `make ui` installs.
   smaller size from its container says so through the `style` prop. The type
   scale is in `DESIGN.md` and in the `type-*` classes of `ui.css`: a heading
   names its role, never its size.
+- **A focus ring lives behind `:focus-visible`, and a click never triggers it.**
+  A programmatic `focus()` therefore measures as having no ring whether or not
+  one exists. `e2e/test_keyboard_focus.py` asks the browser to treat every
+  focused element as keyboard-focused (`Emulation.setFocusEmulationEnabled`)
+  before it compares the control with and without focus. Two containers hold
+  content the browser refuses to focus, so they are not stops and must be
+  skipped: a folded sidebar group (`[inert]`) and a closed disclosure
+  (`details:not([open])`).
 - **Measure colour with the transitions off.** The app animates colours, so
   anything that reads computed styles has to switch the transitions off first.
   `e2e/a11y_check.py` measured 200 ms after flipping `data-theme` and caught

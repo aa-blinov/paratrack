@@ -103,6 +103,9 @@ e2e:
 	. .venv/bin/activate && python e2e/test_screen_regressions.py
 	. .venv/bin/activate && python e2e/test_react_navigation.py
 	. .venv/bin/activate && python e2e/test_click_budget.py
+	. .venv/bin/activate && python e2e/test_reflow.py
+	. .venv/bin/activate && python e2e/test_keyboard_focus.py
+	. .venv/bin/activate && python e2e/test_a11y_tree.py
 	. .venv/bin/activate && python e2e/a11y_check.py
 
 e2e-up: build

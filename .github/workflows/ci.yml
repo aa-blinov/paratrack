@@ -248,6 +248,20 @@ jobs:
           # The click budgets from docs/screens as a gate (UX-42): a golden
           # path that grew a click stops the build instead of going quietly.
           python e2e/test_click_budget.py 2>&1 | tee /tmp/e2e-click-budget.log
+          # Reflow at 320px (400% zoom), the same at 200%, and the WCAG text
+          # spacing: a layout that needs a sideways scroll on a phone fails
+          # here. `/tasks` did — its fourth tab hung 32px past the edge.
+          python e2e/test_reflow.py 2>&1 | tee /tmp/e2e-reflow.log
+          # Every Tab stop draws where it is. The rings live behind
+          # :focus-visible, so the browser is asked to treat every focused
+          # element as keyboard-focused; a stop that measures the same with
+          # and without focus fails the build.
+          python e2e/test_keyboard_focus.py 2>&1 | tee /tmp/e2e-keyboard.log
+          # The tree a screen reader reads: a name for every control, one h1
+          # first, no skipped level, and every aria reference pointing at an
+          # id that exists. VoiceOver still needs a hand pass; this is what
+          # one would find first.
+          python e2e/test_a11y_tree.py 2>&1 | tee /tmp/e2e-a11y-tree.log
 
       - name: Upload e2e artefacts
         if: always()
