@@ -20,7 +20,7 @@ function MemberPayForm({ data, member }: { data: TeamMembersData; member: { User
   const initial = data.Pay[String(member.UserID)] || { Rate: "", Capacity: 0, Kind: "hourly", Monthly: "" }
   const [kind, setKind] = useState<"hourly" | "monthly">(initial.Kind === "monthly" ? "monthly" : "hourly")
   const salary = kind === "monthly"
-  return <form method="post" action="/api/member/pay" className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(7.5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,0.8fr)_auto]">
+  return <form method="post" action="/api/member/pay" className="grid min-w-0 grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(7.5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,0.8fr)_auto]">
     <input type="hidden" name="csrf_token" value={data.CSRFToken} />
     <input type="hidden" name="user_id" value={member.UserID} />
     <div className="grid gap-1"><Label htmlFor={`kind-${member.UserID}`} className="text-xs">{t(lang, "pay.kindCol")}</Label>
@@ -51,10 +51,10 @@ function MemberPayForm({ data, member }: { data: TeamMembersData; member: { User
     </div>
     {/* Joining the workspace is not hiring: a salary of the month someone
         starts in is the share from this day. */}
-    <div className="col-span-2 grid gap-1 sm:col-span-1"><Label htmlFor={`employed-${member.UserID}`} className="text-xs">{t(lang, "pay.employedFrom")}</Label>
+    <div className="col-span-2 grid min-w-0 gap-1 sm:col-span-2"><Label htmlFor={`employed-${member.UserID}`} className="text-xs">{t(lang, "pay.employedFrom")}</Label>
       <DateField id={`employed-${member.UserID}`} name="employed_from" defaultValue={initial.EmployedFrom || ""} />
     </div>
-    <fieldset className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-2">
+    <fieldset className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-full">
       <legend className="sr-only">{t(lang, "pay.workDays")}</legend>
       <span className="text-xs text-muted-foreground">{t(lang, "pay.workDays")}</span>
       <input type="hidden" name="work_days_sent" value="1" />
@@ -75,11 +75,16 @@ export function TeamMembersPage({ data }: { data: TeamMembersData }) {
       {data.Members.length ? data.Members.map(member => {
         const pay = data.Pay[String(member.UserID)] || { Rate: "", Capacity: 0, Kind: "hourly", Monthly: "", WorkDays: "12345" }
         const ownerLocked = member.Role === "owner" && !data.IsOwner
-        return <article key={member.UserID} className="grid min-w-0 gap-3 py-3 xl:grid-cols-[minmax(12rem,1.2fr)_minmax(10rem,1fr)_minmax(18rem,1.5fr)_auto] xl:items-center">
-          <div className="min-w-0"><p className="flex items-center gap-1.5 font-medium"><UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{member.Name}</span>{member.UserID === data.User.ID && <span className="shrink-0 text-xs font-normal text-muted-foreground">{t(lang, "team.you")}</span>}</p><p className="truncate text-sm text-muted-foreground" title={member.Email}>{member.Email}</p></div>
+        return <article key={member.UserID} className="grid min-w-0 gap-3 py-3">
+          {/* The pay form has five controls of its own; sharing one row with the name,
+              the role and the remove button squeezed it past the card and clipped the
+              save button. Identity stays on top, the money gets the whole width. */}
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1"><p className="flex items-center gap-1.5 font-medium"><UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{member.Name}</span>{member.UserID === data.User.ID && <span className="shrink-0 text-xs font-normal text-muted-foreground">{t(lang, "team.you")}</span>}</p><p className="truncate text-sm text-muted-foreground" title={member.Email}>{member.Email}</p></div>
           <div>{member.Role === "owner" ? <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"><Crown className="size-3" aria-hidden="true" />{t(lang, "team.roleOwner")}</span> : data.IsOwner ? <form method="post" action={`/api/team/members/${member.UserID}/role`} className="flex items-center gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Select name="role" defaultValue={member.Role}><SelectTrigger aria-label={t(lang, "team.roleCol")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="member">{t(lang, "team.roleMember")}</SelectItem><SelectItem value="accountant">{t(lang, "team.roleAccountant")}</SelectItem><SelectItem value="admin">{t(lang, "team.roleAdmin")}</SelectItem></SelectContent></Select><Button type="submit" size="sm" variant="outline">{t(lang, "projects.save")}</Button></form> : <span className="text-sm text-muted-foreground">{member.Role === "admin" ? t(lang, "team.roleAdmin") : member.Role === "accountant" ? t(lang, "team.roleAccountant") : t(lang, "team.roleMember")}</span>}</div>
-          {ownerLocked ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm"><span>{(pay.Kind || "hourly") === "monthly" ? `${t(lang, "pay.monthlyCol")}: ${pay.Monthly || "0"}` : `${t(lang, "pay.payCol")}: ${pay.Rate || "–"}`}</span><span>{t(lang, "pay.capCol")}: {pay.Capacity || "–"}</span></div> : <MemberPayForm data={data} member={member} />}
           <div className="flex justify-end">{canRemoveMember(member, data.User, data.IsOwner) && <form method="post" action={`/api/team/members/${member.UserID}/remove`} data-confirm={t(lang, "team.confirmRemove")}><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Button type="submit" size="sm" variant="ghost"><Trash2 aria-hidden="true" />{t(lang, "team.remove")}</Button></form>}</div>
+          </div>
+          {ownerLocked ? <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm"><span>{(pay.Kind || "hourly") === "monthly" ? `${t(lang, "pay.monthlyCol")}: ${pay.Monthly || "0"}` : `${t(lang, "pay.payCol")}: ${pay.Rate || "–"}`}</span><span>{t(lang, "pay.capCol")}: {pay.Capacity || "–"}</span></div> : <MemberPayForm data={data} member={member} />}
         </article>
       }) : <p className="text-sm text-muted-foreground">{t(lang, "team.noMembers")}</p>}
     </CardContent></Card>
