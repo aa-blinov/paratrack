@@ -472,7 +472,9 @@ function PageScreen({ bootstrap, restoreFocus, routeKey, onReady }: { bootstrap:
   const data = bootstrap.data
   return (
     <Suspense fallback={<PageSkeleton lang={bootstrap.shell.lang} />}>
-      <div key={`${routeKey}:${bootstrap.shell.lang}`}>
+      {/* A public door centres its one card on the page, so its column reaches the
+          bottom of the shell; a signed-in page scrolls inside its own sheet. */}
+      <div key={`${routeKey}:${bootstrap.shell.lang}`} className={bootstrap.shell.user ? undefined : "flex flex-1 flex-col"}>
           {"NewProject" in data && data.NewProject
             ? <ProjectCreate data={data as ProjectCreateData} />
             // Карточка клиента и список клиентов делят с проектами ветку

@@ -1,4 +1,5 @@
 import { Activity, Mail, Plus } from "lucide-react"
+import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -11,41 +12,43 @@ function nextHref(path: string, next: string) {
   return next ? `${path}?next=${encodeURIComponent(next)}` : path
 }
 
+/**
+ * Every entry door: the brand, then the card, in the middle of the screen.
+ *
+ * The main box is a viewport tall and centres on both axes, so a short form
+ * lands on the eye line instead of at the top edge; a tall one (the register
+ * form on a phone) still grows past it and scrolls.
+ */
+function AuthShell({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
+  return <main className="flex w-full flex-1 items-center justify-center px-1 sm:px-2">
+    <div className={`flex w-full ${wide ? "max-w-md" : "max-w-sm"} flex-col gap-6`}>
+      <a href="/" className="flex items-center justify-center gap-2 self-center font-medium" aria-label="paratrack">
+        <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Activity className="size-4" aria-hidden="true" /></span>
+        <span className="type-wordmark">paratrack</span>
+      </a>
+      {children}
+    </div>
+  </main>
+}
+
 export function AuthPage({ data }: { data: AuthPageData }) {
   const lang = data.Lang || "en"
   // The code step after a correct password: the one-time code, or a recovery code (SEC-02).
-  if (data.AuthReact === "two-factor") return <main className="flex w-full items-center justify-center px-4 py-6 sm:px-6">
-    <div className="flex w-full max-w-sm flex-col gap-6">
-      <a href="/" className="flex items-center justify-center gap-2 self-center font-medium" aria-label="paratrack">
-        <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Activity className="size-4" aria-hidden="true" /></span>
-        <span className="type-wordmark">paratrack</span>
-      </a>
-      <Card><CardContent className="grid gap-3 p-6">
-        <h1 className="type-page">{t(lang, "auth.twoFactor.title")}</h1>
-        <p className="mb-1 text-sm text-muted-foreground">{t(lang, "auth.twoFactor.blurb")}</p>
-        {data.ErrorMsg && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{data.ErrorMsg}</p>}
-        <form method="post" action="/api/login/2fa" className="grid gap-3"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><input type="hidden" name="next" value={data.Next} /><div className="grid gap-1.5"><Label htmlFor="code">{t(lang, "auth.twoFactor.code")}</Label><Input id="code" type="text" name="code" required autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder={t(lang, "auth.twoFactor.recoveryHint")} autoFocus style={{ fontSize: 16 }} /></div><Button type="submit" className="mt-1 w-full">{t(lang, "auth.twoFactor.submit")}</Button></form>
-        <p className="mt-2 text-center text-sm"><a href="/login" className="underline underline-offset-4">{t(lang, "auth.backToSignIn")}</a></p>
-      </CardContent></Card>
-    </div>
-  </main>
-  if (data.AuthReact === "login") return <main className="flex w-full items-center justify-center px-4 py-6 sm:px-6">
-    <div className="flex w-full max-w-sm flex-col gap-6">
-      <a href="/" className="flex items-center justify-center gap-2 self-center font-medium" aria-label="paratrack">
-        <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Activity className="size-4" aria-hidden="true" /></span>
-        <span className="type-wordmark">paratrack</span>
-      </a>
-      {data.InviteTeam && <p role="status" className="rounded-xl border bg-card p-3 text-sm">{t(lang, "auth.invitedTo", data.InviteTeam)}</p>}
-      <LoginForm data={data} />
-    </div>
-  </main>
+  if (data.AuthReact === "two-factor") return <AuthShell>
+    <Card><CardContent className="grid gap-3 p-6">
+      <h1 className="type-page">{t(lang, "auth.twoFactor.title")}</h1>
+      <p className="mb-1 text-sm text-muted-foreground">{t(lang, "auth.twoFactor.blurb")}</p>
+      {data.ErrorMsg && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{data.ErrorMsg}</p>}
+      <form method="post" action="/api/login/2fa" className="grid gap-3"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><input type="hidden" name="next" value={data.Next} /><div className="grid gap-1.5"><Label htmlFor="code">{t(lang, "auth.twoFactor.code")}</Label><Input id="code" type="text" name="code" required autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder={t(lang, "auth.twoFactor.recoveryHint")} autoFocus style={{ fontSize: 16 }} /></div><Button type="submit" className="mt-1 w-full">{t(lang, "auth.twoFactor.submit")}</Button></form>
+      <p className="mt-2 text-center text-sm"><a href="/login" className="underline underline-offset-4">{t(lang, "auth.backToSignIn")}</a></p>
+    </CardContent></Card>
+  </AuthShell>
+  if (data.AuthReact === "login") return <AuthShell>
+    {data.InviteTeam && <p role="status" className="rounded-xl border bg-card p-3 text-sm">{t(lang, "auth.invitedTo", data.InviteTeam)}</p>}
+    <LoginForm data={data} />
+  </AuthShell>
   // The same brand column as the sign-in screen, so every entry door looks like one app.
-  return <main className="flex w-full items-center justify-center px-4 py-6 sm:px-6">
-    <div className="flex w-full max-w-md flex-col gap-6">
-      <a href="/" className="flex items-center justify-center gap-2 self-center font-medium" aria-label="paratrack">
-        <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Activity className="size-4" aria-hidden="true" /></span>
-        <span className="type-wordmark">paratrack</span>
-      </a>
+  return <AuthShell wide>
     <Card><CardContent className="grid gap-3 p-6">
       {data.AuthReact === "register" && <>
         <h1 className="type-page">{t(lang, "auth.createAccount")}</h1><p className="mb-1 text-sm text-muted-foreground">{t(lang, "auth.registerBlurb")}</p>
@@ -65,6 +68,5 @@ export function AuthPage({ data }: { data: AuthPageData }) {
         <form method="post" action="/api/password/reset" className="grid gap-3"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><input type="hidden" name="token" value={data.Token} /><div className="grid gap-1.5"><Label htmlFor="new_password">{t(lang, "auth.newPassword")}</Label><Input id="new_password" type="password" name="new_password" required minLength={8} maxLength={72} autoComplete="new-password" autoFocus /><p className="text-xs text-muted-foreground">{t(lang, "auth.passwordHint")}</p></div><Button type="submit" className="mt-1 w-full">{t(lang, "profile.updatePassword")}</Button></form>
       </>}
     </CardContent></Card>
-    </div>
-  </main>
+  </AuthShell>
 }

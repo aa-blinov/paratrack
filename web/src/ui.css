@@ -326,7 +326,11 @@
 #paratrack-react-root .app-shell-inset:has(#main h1) .app-shell-breadcrumb { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 #paratrack-react-root .app-shell-sidebar-trigger { flex: 0 0 auto; }
 #paratrack-react-root .app-shell-main { flex: 1 0 auto; width: min(100%, 72rem); min-width: 0; margin-inline: auto; padding: 1.5rem 1rem 2rem; }
-#paratrack-react-root .app-shell-public { width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: 0; }
+/* A public door (sign in, invite, denied) is one card in the middle of the
+   screen, so its column has to be the viewport and its gutters have to be
+   even: the signed-in page keeps a wider bottom padding for the footer and
+   the phone bar, which would lift the card off the eye line. */
+#paratrack-react-root .app-shell-main.app-shell-public { display: flex; flex-direction: column; width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: 1.5rem 1rem; }
 #paratrack-react-root .ledger-activity { min-width: 4rem; }
 /* «Идут сейчас»: the project named beside a running activity is read, not
    decoded. Measured on a phone, two things broke it. The chip inherited

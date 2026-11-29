@@ -269,6 +269,11 @@ JetBrains Mono with `tabular-nums`.
   controls are 48dp.
 - Scrollable strips (settings tabs) fade at their right edge on a phone to show
   there is more to scroll.
+- **The public doors** (sign in, register, password reset, the one-time code)
+  put one card in the middle of the screen on both axes. Their column is the
+  viewport and its gutters are even, which is the exception: a page inside a
+  session keeps a deeper bottom padding for the footer and the phone bar, and
+  that allowance would push a short form off the eye line.
 - Body keeps clear of the notch and the home indicator in an installed app.
 
 ## The kit and its named exceptions
