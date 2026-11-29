@@ -81,19 +81,31 @@ func isStringKey(expr ast.Expr, value string) bool {
 // The package's own sources must never escape a flash twice. The check names the file
 // and the line of each place.
 func TestNoFlashIsEscapedTwice(t *testing.T) {
-	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, ".", func(info os.FileInfo) bool {
-		return !strings.HasSuffix(info.Name(), "_test.go")
-	}, 0)
+	entries, err := os.ReadDir(".")
 	if err != nil {
-		t.Fatalf("parse package sources: %v", err)
+		t.Fatalf("read package sources: %v", err)
 	}
-	for _, pkg := range pkgs {
-		for _, file := range pkg.Files {
-			for _, pos := range flashEscapeSlips(fset, file) {
-				t.Errorf("%s: flash escaped twice; the flash arrives escaped, route it through the redirect as it is", fset.Position(pos))
-			}
+	fset := token.NewFileSet()
+	parsed := 0
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
 		}
+		// One file at a time: parser.ParseDir is deprecated, and it never looked
+		// at the build tags that decide which files this package even has.
+		file, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", name, err)
+		}
+		parsed++
+		for _, pos := range flashEscapeSlips(fset, file) {
+			t.Errorf("%s: flash escaped twice; the flash arrives escaped, route it through the redirect as it is", fset.Position(pos))
+		}
+	}
+	// A run that reads no file is green for the wrong reason.
+	if parsed == 0 {
+		t.Fatal("no package source was read, so nothing was checked")
 	}
 }
 

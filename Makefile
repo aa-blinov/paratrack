@@ -22,7 +22,7 @@ NPM         ?= npm
 BIN         ?= ./paratrack
 ADDR        ?= 127.0.0.1:8888
 SERVER_LOG  ?= /tmp/paratrack.log
-STATICCHECK ?= honnef.co/go/tools/cmd/staticcheck@v0.8.1
+STATICCHECK ?= honnef.co/go/tools/cmd/staticcheck@v0.8.2
 GOVULNCHECK ?= golang.org/x/vuln/cmd/govulncheck@v1.8.0
 GO_PACKAGES = $(shell GO="$(GO)" scripts/go-packages.sh)
 
@@ -73,6 +73,7 @@ verify:
 	@[ -s internal/web/static/ui/app.js ] || $(MAKE) ui
 	$(GO) mod tidy -diff
 	$(GO) vet $(GO_PACKAGES)
+	$(GO) run $(STATICCHECK) $(GO_PACKAGES)
 	$(GO) run $(GOVULNCHECK) $(GO_PACKAGES)
 	$(GO) build $(GO_PACKAGES)
 	scripts/check-architecture.sh

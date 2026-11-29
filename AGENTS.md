@@ -27,8 +27,10 @@ virtualenv, which `bash scripts/setup_e2e.sh` creates. `scripts/test.sh` takes
 the arguments `go test` takes, so `scripts/test.sh -run TestName ./internal/web`
 runs one test.
 
-`make lint` runs staticcheck. It is not part of `make verify`, and the reason
-is in the Makefile.
+`make lint` runs staticcheck, and `make verify` runs it too: v0.8.2 reads the
+export data of Go 1.27.4, which v0.8.1 could not. `scripts/test.sh` passes
+`-race`, the flag CI uses, so a data race cannot pass here and fail there;
+`RACE=0 scripts/test.sh` skips it for the faster loop.
 
 ## Where things live
 
@@ -91,11 +93,13 @@ is in the Makefile.
 - **The CLI resolves the workspace with the lowest id.** `FirstTeamID` runs
   `SELECT id FROM teams ORDER BY id LIMIT 1` and the CLI then acts as that
   workspace's owner. It is a single-user default, not a selection mechanism.
-- **`staticcheck` waits for a release that reads Go 1.27.4.** v0.8.1 cannot read the export data
-  that version writes ("export data version 5 is greater than maximum supported
-  version 4"), and staying on Go 1.27.1 would trade that for GO-2026-6617, a
-  remotely reachable HTTP/2 crash. Run it by hand with `make lint` and put the
-  step back into `verify` as soon as a staticcheck release handles 1.27.4.
+- **The local run must use the flag CI uses.** CI runs `go test -race`; before
+  `scripts/test.sh` passed `-race` too, a data race in the cli status test
+  passed locally and failed on every push. Keep the two in step, and keep
+  `STATICCHECK` at v0.8.2 or newer: v0.8.1 cannot read the export data that Go
+  1.27.4 writes ("export data version 5 is greater than maximum supported
+  version 4"), and pinning Go 1.27.1 instead would trade that for GO-2026-6617,
+  a remotely reachable HTTP/2 crash.
 - **Never use `<input type="date">` or `datetime-local`.** The browser draws
   them in its own locale and no attribute moves it, which is how a Russian
   screen ended up offering «10/13/2026». Use `DateField` and `DateTimeField`
@@ -145,8 +149,9 @@ is in the Makefile.
   (`CREATE DATABASE ... TEMPLATE`, opened with `SchemaCurrent` so the DDL
   pass is skipped: ~0.15 s against ~1.8 s for a fresh migration), so the
   tests do not collide: `OpenTest` calls `t.Parallel` itself, and the
-  packages run at `go test`'s default `-p`. The whole tree takes ~80 s; a
-  forced `-p 1` once cost the Docker build ~17 minutes. A test that calls
+  packages run at `go test`'s default `-p`. The whole tree takes about two and
+  a half minutes under `-race`, the flag `scripts/test.sh` passes; a forced
+  `-p 1` once cost the Docker build ~17 minutes. A test that calls
   `t.Setenv` stays serial, and must call it before `OpenTest`, since
   `t.Setenv` panics in a parallel test.
   Test constructors pass `PasswordCost: bcrypt.MinCost`: at the production

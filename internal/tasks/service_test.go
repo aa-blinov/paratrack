@@ -47,14 +47,13 @@ func (f *fakeSource) FetchGitHubProject(context.Context, string, string) ([]appm
 // the board is read, so a bad form never reaches GitHub.
 func TestImportRefusesBadInputBeforeReadingTheBoard(t *testing.T) {
 	source := &fakeSource{}
-	service, err := New(nil, source, nil)
-	if err == nil {
+	if _, err := New(nil, source, nil); err == nil {
 		t.Fatal("a service without a store must not be built")
 	}
 	// The clock is supplied here as everywhere: a nil clock is a build error,
 	// and the test's own fixture time is as good as any.
 	stubClock := func() time.Time { return time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC) }
-	service, err = New(&stubStore{}, source, stubClock)
+	service, err := New(&stubStore{}, source, stubClock)
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}

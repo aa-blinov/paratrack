@@ -344,10 +344,6 @@ func (s *Service) overloads(ctx context.Context, now time.Time) error {
 				if row.Total <= 0 || row.Total <= row.AvailableMinutes {
 					continue
 				}
-				night, err := s.teamNightOnes(ctx, teamID, managers, now)
-				if err != nil {
-					return err
-				}
 				// The leads of the projects the person is planned on hear of
 				// it too: they are the ones who move the plan.
 				recipients := append([]int64(nil), managers...)
@@ -360,7 +356,7 @@ func (s *Service) overloads(ctx context.Context, now time.Time) error {
 						recipients = append(recipients, lead)
 					}
 				}
-				night, err = s.teamNightOnes(ctx, teamID, recipients, now)
+				night, err := s.teamNightOnes(ctx, teamID, recipients, now)
 				if err != nil {
 					return err
 				}

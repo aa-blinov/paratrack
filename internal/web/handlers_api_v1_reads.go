@@ -125,7 +125,9 @@ func (s *Server) handleAPIv1Tasks(w http.ResponseWriter, r *http.Request) {
 			ExternalURL: item.ExternalURL, Activities: []apiV1Activity{},
 		}
 		for _, a := range item.Activities {
-			task.Activities = append(task.Activities, apiV1Activity{ID: a.ID, Name: a.Name, Color: a.Color})
+			// The API type is the task activity field for field, so a conversion keeps
+			// them in step: a field added on one side stops this from compiling.
+			task.Activities = append(task.Activities, apiV1Activity(a))
 		}
 		out = append(out, task)
 	}
