@@ -1,4 +1,4 @@
 {
-  "prompt": "Origin: screenshot of the paratrack app (this repo, commit before site launch), captured with Playwright/Chromium at 2x from a local instance seeded with synthetic demo data (workspace «Студия «Кедр»», demo user Анна Смирнова); converted to WebP with ffmpeg. Not generated.",
-  "createdAt": "2026-09-28T05:12:33.857Z"
+  "prompt": "Screenshot of the choice of workspace sections with the four ready sets in the paratrack application from this repository, captured with Playwright/Chromium at device_scale_factor=2 from a local instance of the app seeded with synthetic demo data (workspace «Студия «Кедр»», demo user Анна Смирнова); the PNG was converted to WebP with cwebp. Not generated: it is a photograph of the running app.",
+  "createdAt": "2026-11-29T00:12:01.847Z"
 }

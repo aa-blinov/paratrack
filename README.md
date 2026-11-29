@@ -47,10 +47,12 @@ paratrack help              # every command
 
 - **Several timers at once.** Pause one, pause all, or stop all with a confirmation. Backdated entries take free text: "yesterday 14:00", "2 hours ago". A running timer is visible on every page and on the phone.
 - **Time broken down.** Statistics by project, activity, person and tag, with a session editable in the table itself. The weekly timesheet, minutes by hour of the day, goals for the day, the week and the month, saved reports.
-- **Money from the tracked minutes.** A client invoice built from tracked time: PDF, a completion act, an email with the file attached, online payment through Stripe, and a "My tax" receipt. Each line's time is rounded to 0.01 h (36 s) and priced from the rounded hours, so hours × rate = amount holds to the cent. Workspace rules cover rounding to 6, 15, 30 or 60 minutes, the invoice number prefix and the logo. Payouts to members at their own rates, a weekly load plan for the team, five ready reports in HTML and CSV.
-- **A team, when there is one.** Workspaces, the roles owner, admin and member, invitations by link, transfer of ownership. A member sees only their own time, and client rates stay with the managers. A manager approves a timesheet week, and a payout counts approved time only.
-- **Set up your way.** At registration you pick a set of sections: "For myself", "Freelancer", "Studio". The duration format, the first day of the week, the time zone, the dashboard blocks, the menu sections and the bottom bar on the phone are yours to change.
-- **The rest of the tools.** Tasks from GitHub, GitLab, Jira, Trello, Asana, ClickUp, Todoist and Notion, each with a one-click timer start. History imported from Toggl, Harvest and Clockify. A REST API with tokens and pagination, signed webhooks, an audit log, OIDC single sign-on, a Chrome extension and a CLI.
+- **Money from the tracked minutes.** A client invoice built from tracked time: PDF, a completion act, an email with the files attached, online payment through Stripe, and a "My tax" receipt. Each line's time is rounded to 0.01 h (36 s) and priced from the rounded hours, so hours × rate = amount holds to the cent. Workspace rules cover rounding to 6, 15, 30 or 60 minutes, the invoice number prefix, the logo and VAT. Payments are separate entries, a mistake is reversed by a storno, and a sent invoice with nothing paid is voided with a reason instead of deleted: the number stays used and the hours can be billed again.
+- **Budgets that speak up.** A ceiling in money per project, counted from what was tracked, with a forecast that adds the plan from tomorrow. At 80% and at the crossing the people timing that project hear about it, by push and by mail. Payouts to members at their own rates or as a monthly salary counted by the month's working days, with bonuses and deductions, six ready reports in HTML, Excel and CSV, and a schedule with the load of the next four weeks.
+- **Clients, deals and tasks.** A client card holds the requisites, the billing email, the currency and the rates a sent invoice keeps as it went out. A CRM funnel of deals and leads with a next step, contacts, the history of calls and meetings, and leads taken from a site. A task board and table whose activities collect the time, with dependencies, files and a GitHub Projects import. A team calendar with Google and Outlook sync.
+- **A team, when there is one.** Workspaces, the roles owner, admin, accountant and member, invitations by link, transfer of ownership. A member sees only their own time, and client rates stay with the managers. A manager approves a timesheet week and a payout refuses time from an unapproved one. A closed month locks its time, invoices and pay runs, and remembers who closed it.
+- **Set up your way.** At registration you pick a set of sections: "For myself", "Freelancer", "Studio: start", "Studio or team". The duration format, the first day of the week, the time zone, the dashboard blocks, the menu sections and the bottom bar on the phone are yours to change.
+- **The rest of the tools.** Tasks from GitHub, GitLab, Jira, Trello, Asana, ClickUp, Todoist and Notion, each with a one-click timer start. History imported from Toggl, Harvest and Clockify. A REST API with tokens and pagination, an MCP endpoint an agent can drive, signed webhooks, an audit log, OIDC single sign-on, a Chrome extension and a CLI.
 - **Phone and offline.** It installs on the home screen as an app. Without a network the actions queue up and go out later, stamped with the moment you pressed the button. Push notifications about your own events.
 
 The interface is Russian, and English is there too. Light and dark themes.
@@ -75,12 +77,12 @@ browser -> internal/web --+
 CLI ----> internal/cli ---+
 ```
 
-One Go binary, no CGO. The full-page screens and the shared navigation shell are React 19 on shadcn/ui. Go templates remain for utility pages and HTML fragments, and HTMX with Alpine.js handle individual actions and fragment refreshes. The React bundle and the stylesheets are embedded in the binary with `go:embed`, and no asset is fetched from a CDN.
+One Go binary, no CGO. The screens and the shared navigation shell are React 19 on shadcn/ui and Tailwind v4, and both transports talk to the same workflows: the pages load their data as typed JSON from the Go shell, and the actions under `/api` answer JSON. The React bundle and the stylesheets are embedded in the binary with `go:embed`, and no asset is fetched from a CDN.
 
 | Path | What it holds |
 | --- | --- |
 | `cmd/paratrack/` | The process root: configuration, the service graph, the lifecycle. |
-| `internal/web/` | The HTTP adapter: routes, view models, templates, the JSON API. |
+| `internal/web/` | The HTTP adapter: routes, view models, the JSON API and the MCP endpoint. |
 | `internal/cli/` | The CLI adapter: command parsing and terminal output. |
 | `internal/appmodel/` | Application commands and results that both transports share. |
 | `internal/<feature>/` | The feature workflows: auth, teams, tracking, invoicing, payroll, scheduling, reporting, webhooks, push. |
@@ -100,7 +102,7 @@ The dependency map, the resource ownership and the rules between the layers are 
 
 ## Configuration
 
-The compose app reads a `.env` file. [.env.example](.env.example) holds the whole list with the values filled in.
+The compose app reads a `.env` file. [.env.example](.env.example) holds what the compose file needs, and [Your own server](https://aa-blinov.github.io/paratrack/docs/self-host/) lists every variable with its default.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -143,7 +145,7 @@ make e2e-up        # start that server in the background
 make qa            # throwaway database, server, suite and teardown, one command
 ```
 
-Go 1.27.2, Node 22 and Postgres 17. The browser suite needs a Python virtualenv:
+Go 1.27.4, Node 22 and Postgres 17. The browser suite needs a Python virtualenv:
 
 ```bash
 bash scripts/setup_e2e.sh      # .venv, Playwright and chromium

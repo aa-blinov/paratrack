@@ -1,7 +1,7 @@
 ---
-title: "API, токены и вебхуки"
+title: "API, MCP и вебхуки"
 nav_order: 18
-description: "API-токены, REST API v1 с пагинацией, вебхуки с подписью, журнал действий."
+description: "API-токены, REST API v1 с пагинацией, MCP для агентов, вебхуки с подписью, журнал действий."
 ---
 
 ## API-токены
@@ -51,6 +51,18 @@ curl -H "Authorization: Bearer $TOKEN" \
 ```
 
 Курсор непрозрачный: не собирайте его сами, просто передавайте обратно.
+
+## MCP: приложение как инструмент агента
+
+paratrack говорит на Model Context Protocol, поэтому Claude, Cursor или свой агент работают с учётом напрямую, без обёрток вокруг REST.
+
+- **Адрес:** `POST /api/mcp`, JSON-RPC 2.0. Авторизация только токеном: `Authorization: Bearer pt_…` (кука не принимается).
+- **Ход разговора:** `initialize`, затем `tools/list` и `tools/call`. Ошибки приходят как JSON-RPC-ошибки, а не как падение страницы.
+- **Что можно:** 54 инструмента. Время (`time_session_add`, `time_session_update`, `time_session_delete`, `time_edit_request_create`, `time_edit_request_decide`), проекты и задачи (`project_create`, `project_update`, `task_get`, `task_update`, `task_dependency_add`, `task_archive`), деньги (`invoice_draft_create`, `invoice_mark_sent`, `invoice_send`, `invoice_record_payment`), клиенты (`clients_search`, `client_update`, `client_tags_set`), CRM (`deal_create`, `deals_list`, `lead_create`, `lead_convert`, `funnel_report`), расписание и цели (`schedule_entries_list`, `schedule_cell_set`, `goal_set`, `goals_list`, `timesheet_approvals_list`) и чтение настроек (`workspace_settings_get`, `api_tokens_list`, `webhooks_list`, `invitations_list`).
+- **Права те же, что у токена:** своё пространство и своя роль. Токен участника видит и меняет только его сессии, ставки ему не показываются.
+- **Опасное не выполняется молча.** Удаление черновика счёта или ведомости, снятие утверждения недели и удаление пространства становятся заявкой: «Настройки» → «Подтверждения» показывает, что агент просит, кто и когда попросил, и ждёт вашего «Подтвердить». Пространство удаляет только владелец, решение попадает в журнал решений.
+
+Счёт, отправленный инструментом `invoice_send`, уходит клиенту так же, как из интерфейса: с актом и расшифровкой по сессиям, а день выставления фиксируется в документе.
 
 ## Вебхуки
 
