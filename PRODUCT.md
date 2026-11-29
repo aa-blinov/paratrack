@@ -51,8 +51,13 @@ tool the person left. A fifth,
 [docs/research/interviews-2026-11-audiences-run2/](docs/research/interviews-2026-11-audiences-run2/README.md),
 takes the same eight roles in different studios after the client's billing period
 shipped: it asks each one what the period stopped hurting, what is left of the
-month's closing, and what the money conversation is really about. The live second
-series, sharpened by all five runs, is
+month's closing, and what the money conversation is really about. A sixth,
+[docs/research/interviews-2026-11-audiences-run3/](docs/research/interviews-2026-11-audiences-run3/README.md),
+moves to the other side of the document: those who receive it, post it and check
+it, plus two studios that do not sell hours at all. It asks what makes a document
+pass without a phone call, and it caught three things the product said about
+itself and did not do. The live second
+series, sharpened by all six runs, is
 [docs/research/studio-interviews-2.md](docs/research/studio-interviews-2.md).
 
 ## Product Purpose
@@ -189,6 +194,28 @@ Confirmed by the code:
   the invoice form offers the window that period closed on while the recurring
   schedule drafts the same one. The calendar month keeps the form's own
   default, so a workspace that never sets the rule sees no change.
+- A client card carries the agreement it is billed under (`clients.contract`,
+  a number and a date as free text). The invoice prints it as «Договор: …»
+  and the act as «Основание: …», because the customer's lawyer and their
+  procurement both look for it and return a document without it. A draft
+  copies it from the card and later edits leave it alone, so an issued
+  document keeps the agreement it was issued under.
+- The card's currency decides the document's, before the project's and the
+  workspace's: a line takes the client's currency first, then the project's,
+  then the workspace's, so a dollar customer is not billed in roubles because
+  nobody set a currency on the project. The amounts on the client list are
+  summed per invoice currency and never converted. The hint under the field
+  names that order, because "как у команды" leaves the choice to the project
+  and the workspace.
+- A session edit is written to the audit log field by field (start, end,
+  duration, project, note) with what it was and what it became, and the log
+  is open to managers; the hint above the editor says the edit is visible
+  there, so nobody learns it later. A timesheet cell write is not an edit of
+  a session and leaves the log alone.
+- An overload reaches the managers and the project leads by mail, once per
+  person per team, for this week and the next: the week being lived and the
+  week that can still be planned away. The schedule says so under its hint,
+  where the plan is read.
 - Every CSV has an Excel dialect for a person: headers in the reader's
   language, ';', a decimal comma, ДД.ММ.ГГГГ and an ИНН kept as text. The
   session breakdown that goes to the client is always in it. Reports also

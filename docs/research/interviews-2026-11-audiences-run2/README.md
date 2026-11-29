@@ -30,6 +30,7 @@
 ## Что читать дальше
 
 [summary.md](summary.md) — гипотезы, повторяющиеся потребности и что из этого проверять в продукте.
+Пятая серия, разговоры 35–42, в [пятой части](../interviews-2026-11-audiences-run3/README.md).
 Разговоры 19–26 в [третьей серии](../interviews-2026-11-audiences-run/README.md), 09–18 во
 [второй](../interviews-2026-11-audiences/README.md).
 
