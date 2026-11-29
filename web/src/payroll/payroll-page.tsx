@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Flash } from "@/components/flash"
-import { openDisclosure } from "@/components/ui/collapsible"
+import { openDisclosure } from "@/components/ui/disclosure"
 import { ArrowLeft, Download, Plus, Printer, Trash2 } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"
@@ -146,7 +146,7 @@ export function PayrollDetail({ data }: { data: PayrollDetailData }) {
         {data.Run.Status === "paid" && data.Run.PaidOn && <span className="text-sm text-muted-foreground">{t(lang, "pay.paidOnLabel")}: {data.Run.PaidOn}</span>}
         {/* A payout marked by mistake, or on the wrong day, goes back to a
             draft with a reason; a payout in a closed month stays. */}
-        {data.Run.Status === "paid" && <details className="text-sm"><summary className="cursor-pointer text-muted-foreground">{t(lang, "pay.unpaid")}</summary><form method="POST" action={`/payroll/${data.Run.ID}/unpaid`} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="reason" required maxLength={200} placeholder={t(lang, "inv.reverseReasonPh")} aria-label={t(lang, "inv.reverseReasonPh")} className="h-8 min-w-48" /><Button type="submit" size="sm" variant="outline">{t(lang, "pay.unpaid")}</Button></form></details>}
+        {data.Run.Status === "paid" && <Disclosure className="text-sm"><DisclosureTrigger className="cursor-pointer text-muted-foreground">{t(lang, "pay.unpaid")}</DisclosureTrigger><form method="POST" action={`/payroll/${data.Run.ID}/unpaid`} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="reason" required maxLength={200} placeholder={t(lang, "inv.reverseReasonPh")} aria-label={t(lang, "inv.reverseReasonPh")} className="h-8 min-w-48" /><Button type="submit" size="sm" variant="outline">{t(lang, "pay.unpaid")}</Button></form></Disclosure>}
         {/* After a timesheet edit the draft would otherwise pay the old
             hours, and a percent bonus would stay worked out from them. */}
         {data.CanManage && data.Run.Status === "draft" && !data.RecalcPreview && <Button asChild size="sm" variant="outline" title={t(lang, "pay.recalculateHint")}><a href={`/payroll/${data.Run.ID}?preview=recalculate#recalc-preview`}>{t(lang, "pay.recalculate")}</a></Button>}
@@ -202,11 +202,11 @@ export function PayrollDetail({ data }: { data: PayrollDetailData }) {
 
 // PayrollDays is the day-by-day hours behind one line, closed until someone asks for them (FIN-18).
 function PayrollDays({ lang, days }: { lang: string; days: Array<{ Day: string; Hours: string }> }) {
-  return <details className="mt-1 text-xs font-normal text-muted-foreground"><summary className="cursor-pointer">{t(lang, "pay.byDay")}</summary><ul className="mt-1 grid gap-0.5">{days.map(day => <li key={day.Day} className="flex justify-between gap-3"><span>{day.Day}</span><span className="font-mono tabular-nums">{day.Hours}</span></li>)}</ul></details>
+  return <Disclosure className="mt-1 text-xs font-normal text-muted-foreground"><DisclosureTrigger className="cursor-pointer">{t(lang, "pay.byDay")}</DisclosureTrigger><ul className="mt-1 grid gap-0.5">{days.map(day => <li key={day.Day} className="flex justify-between gap-3"><span>{day.Day}</span><span className="font-mono tabular-nums">{day.Hours}</span></li>)}</ul></Disclosure>
 }
 
 function PayrollProjects({ lang, projects }: { lang: string; projects: Array<{ Project: string; Hours: string }> }) {
-  return <details className="mt-1 text-xs font-normal text-muted-foreground"><summary className="cursor-pointer">{t(lang, "pay.byProject")}</summary><ul className="mt-1 grid gap-0.5">{projects.map(p => <li key={p.Project} className="flex justify-between gap-3"><span>{p.Project}</span><span className="font-mono tabular-nums">{p.Hours}</span></li>)}</ul></details>
+  return <Disclosure className="mt-1 text-xs font-normal text-muted-foreground"><DisclosureTrigger className="cursor-pointer">{t(lang, "pay.byProject")}</DisclosureTrigger><ul className="mt-1 grid gap-0.5">{projects.map(p => <li key={p.Project} className="flex justify-between gap-3"><span>{p.Project}</span><span className="font-mono tabular-nums">{p.Hours}</span></li>)}</ul></Disclosure>
 }
 
 // RecalcPreview is what "Recalculate" would change, per person, before any of

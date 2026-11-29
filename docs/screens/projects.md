@@ -137,7 +137,7 @@
   (строки 101-110), «Учесть время по проекту» (строка 96), блок «Изменить» с
   архивом, планом, ставкой, валютой и «Оплачиваемым» (строки 25-72),
   отдельная форма удаления (строки 74-77).
-- `web/src/components/disclosure-section.tsx`, `web/src/components/ui/collapsible.tsx` — свёрнутые блоки.
+- `web/src/components/disclosure-section.tsx`, `web/src/components/ui/disclosure.tsx` — свёрнутые блоки.
 - `web/src/components/confirmation-dialog.tsx` — подтверждение удаления («Подтвердить действие» → «Подтвердить»).
 - `web/src/main.tsx:210` — полоса «Дальше» со ссылкой «Создать проект со ставкой».
 - Параллельная Go-разметка (в этой сборке не рендерится):

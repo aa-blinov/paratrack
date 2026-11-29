@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DateField } from "@/components/date-field"
 import { Label } from "@/components/ui/label"
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { translate as t } from "@/i18n"
 import { apiJSON, ApiError } from "@/lib/json-api"
 import { formatMoney } from "@/lib/money"
@@ -44,18 +45,18 @@ export function FunnelPanel({ lang }: { lang: string }) {
         <section aria-label={t(lang, "crm.funnel.pipeline")} className="grid gap-2">
           <h3 className="type-subsection">{t(lang, "crm.funnel.pipeline")}</h3>
           <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[16rem] border-collapse text-sm">
-              <thead><tr className="border-b text-left text-muted-foreground">
-                <th scope="col" className="px-3 py-2 font-medium">{t(lang, "crm.stageLabel")}</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "crm.funnel.deals")}</th>
-                {showAmounts && <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "crm.funnel.amount")}</th>}
-              </tr></thead>
-              <tbody>{report.pipeline.map(stage => <tr key={stage.stage} className="border-b last:border-0">
-                <th scope="row" className="px-3 py-2 text-left font-medium">{stage.name}</th>
-                <td className="px-3 py-2 text-right tabular-nums">{stage.count}</td>
-                {showAmounts && <td className="px-3 py-2 text-right"><AmountLines amounts={stage.amounts} lang={lang} /></td>}
-              </tr>)}</tbody>
-            </table>
+            <Table density="dense" className="min-w-[16rem]">
+              <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+                <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "crm.stageLabel")}</TableHead>
+                <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "crm.funnel.deals")}</TableHead>
+                {showAmounts && <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "crm.funnel.amount")}</TableHead>}
+              </TableRow></TableHeader>
+              <TableBody>{report.pipeline.map(stage => <TableRow key={stage.stage} className="border-b last:border-0">
+                <TableHead scope="row" className="px-3 py-2 text-left font-medium">{stage.name}</TableHead>
+                <TableCell className="px-3 py-2 text-right tabular-nums">{stage.count}</TableCell>
+                {showAmounts && <TableCell className="px-3 py-2 text-right"><AmountLines amounts={stage.amounts} lang={lang} /></TableCell>}
+              </TableRow>)}</TableBody>
+            </Table>
           </div>
         </section>
 

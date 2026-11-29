@@ -1,4 +1,4 @@
-import { Disclosure, DisclosureTrigger } from "@/components/ui/collapsible"
+import { Disclosure, DisclosureTrigger } from "@/components/ui/disclosure"
 import * as React from "react"
 import { ArrowLeft, ChevronDown, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"

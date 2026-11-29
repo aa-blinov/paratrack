@@ -25,8 +25,8 @@
 `#paratrack-react-root`). Параллельная Go-разметка
 `internal/web/templates/dashboard.html` в этом билде не используется: в DOM
 нет ни `#today-stats`, ни `.ledger-more`, ни `<details id="backfill">`, вместо
-них Radix-`Disclosure` (`web/src/components/disclosure-section.tsx`,
-`web/src/components/ui/collapsible.tsx`). Расхождения видны в пустом состоянии
+них — `Disclosure` (`web/src/components/disclosure-section.tsx`,
+`web/src/components/ui/disclosure.tsx`). Расхождения видны в пустом состоянии
 и в подписях полей backfill — см. «Слабые места».
 
 Всё, что ниже, измерено в браузере на `http://127.0.0.1:8899`, 1440×900,
@@ -93,7 +93,7 @@
 
 - `web/src/main.tsx` — живая разметка обзора: примеры первого запуска (`main.tsx:167`), форма старта и disclosure проекта (`main.tsx:170-192`), строки таймеров и массовые действия (`main.tsx:196`), пустое «Идут сейчас» (`main.tsx:199`), итоги дня (`main.tsx:202-207`), полоса «Дальше» (`main.tsx:210`), backfill (`main.tsx:239-248`).
 - `internal/web/templates/dashboard.html` — параллельная Go-разметка (примеры внутри «Идут сейчас», `dashboard.html:287-297`; подписи полей backfill, `dashboard.html:178-203`), в этой сборке не рендерится.
-- `web/src/components/disclosure-section.tsx`, `web/src/components/ui/collapsible.tsx` — раскрывающиеся блоки обзора.
+- `web/src/components/disclosure-section.tsx`, `web/src/components/ui/disclosure.tsx` — раскрывающиеся блоки обзора.
 - `web/src/components/confirmation-dialog.tsx` — диалог подтверждения «Стоп всем».
 - `web/src/components/app-sidebar.tsx`, `web/src/components/ui/sidebar.tsx:30` — состав меню и хоткей `Ctrl/Cmd`+`B`.
 - `internal/web/handlers_push.go:143` — PWA-ярлык «/?focus=activity».

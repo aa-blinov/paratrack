@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { Table, TableHeader, TableBody, TableRow, TableHead } from "@/components/ui/table"
+import { Disclosure, DisclosureTrigger } from "@/components/ui/disclosure"
 import { translate as t } from "@/i18n"
 import type { ClientRow, ClientsPageData, CurrencyOption } from "@/dashboard/types"
 
@@ -156,7 +158,7 @@ export function ClientsPage({ data }: { data: ClientsPageData }) {
 
     <Flash message={data.Flash} ok={data.FlashOK} />
 
-    {data.CanManage && <details id="client-new" open={!clients.length} className="group rounded-xl border bg-card text-card-foreground"><summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-medium marker:hidden"><Plus aria-hidden="true" className="size-4" />{t(lang, "clients.new")}</summary><div className="p-5 pt-0 sm:p-6 sm:pt-0">
+    {data.CanManage && <Disclosure id="client-new" open={!clients.length} className="group rounded-xl border bg-card text-card-foreground"><DisclosureTrigger className="flex cursor-pointer items-center gap-2 p-4 font-medium marker:hidden"><Plus aria-hidden="true" className="size-4" />{t(lang, "clients.new")}</DisclosureTrigger><div className="p-5 pt-0 sm:p-6 sm:pt-0">
       <form method="POST" action="/clients" className="grid gap-5 sm:grid-cols-2">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <ClientFields id="new-client" lang={lang} currencies={data.Currencies} values={blankClient} autoFocus={!clients.length} />
@@ -164,22 +166,22 @@ export function ClientsPage({ data }: { data: ClientsPageData }) {
           <Button type="submit"><Plus aria-hidden="true" />{t(lang, "clients.save")}</Button>
         </div>
       </form>
-    </div></details>}
+    </div></Disclosure>}
 
     {clients.length ? <Card><CardContent className="p-0">
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted-foreground">
-              <th scope="col" className="px-4 py-3 font-medium">{t(lang, "clients.name")}</th>
-              <th scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.projects")}</th>
-              <th scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.tracked")}</th>
-              {data.CanManage && <th scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.billed")}</th>}
-              {data.CanManage && <th scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.unbilled")}</th>}
-              <th scope="col" className="px-4 py-3"><span className="sr-only">{t(lang, "clients.actions")}</span></th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table density="dense">
+          <TableHeader>
+            <TableRow className="text-left text-xs text-muted-foreground">
+              <TableHead scope="col" className="px-4 py-3 font-medium">{t(lang, "clients.name")}</TableHead>
+              <TableHead scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.projects")}</TableHead>
+              <TableHead scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.tracked")}</TableHead>
+              {data.CanManage && <TableHead scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.billed")}</TableHead>}
+              {data.CanManage && <TableHead scope="col" className="hidden px-4 py-3 text-right font-medium xl:table-cell">{t(lang, "clients.unbilled")}</TableHead>}
+              <TableHead scope="col" className="px-4 py-3"><span className="sr-only">{t(lang, "clients.actions")}</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {clients.map(client => <ClientRows key={client.ID}
               client={client}
               lang={lang}
@@ -189,8 +191,8 @@ export function ClientsPage({ data }: { data: ClientsPageData }) {
               editing={editing === client.ID}
               onToggle={open => setEditing(open ? client.ID : null)}
             />)}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </CardContent></Card> : <Card>
       <CardContent className="p-5">

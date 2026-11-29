@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Disclosure, DisclosureTrigger } from "@/components/ui/disclosure"
 import { translate as t, translateOptional } from "@/i18n"
 import type { HelpData } from "@/dashboard/types"
 import { matchesHelpQuery } from "@/help/search"
@@ -116,17 +117,17 @@ export function HelpPage({ data }: { data: HelpData }) {
 
     {faqEntries.length > 0 && <section aria-labelledby="help-faq" className="grid gap-3">
       <h2 id="help-faq" className="type-section">{t(lang, "help.faqTitle")}</h2>
-      <div className="grid gap-2">{faqEntries.map(({ n, q, a }) => <details key={n} className="group rounded-xl border bg-card p-4">
-        <summary className="cursor-pointer list-none font-medium marker:hidden">{q}</summary>
+      <div className="grid gap-2">{faqEntries.map(({ n, q, a }) => <Disclosure key={n} className="group rounded-xl border bg-card p-4">
+        <DisclosureTrigger className="cursor-pointer font-medium marker:hidden">{q}</DisclosureTrigger>
         <p className="mt-2 text-sm text-muted-foreground">{a}</p>
-      </details>)}</div>
+      </Disclosure>)}</div>
     </section>}
 
     {/* The index repeats the screen cards, so it starts closed; a search opens it where the match is. */}
-    {whereEntries.length > 0 && <details open={searching} className="rounded-xl border bg-card p-4">
-      <summary className="flex cursor-pointer list-none items-center gap-2 font-medium marker:hidden"><Settings aria-hidden="true" className="size-5" />{t(lang, "help.whereTitle")}</summary>
+    {whereEntries.length > 0 && <Disclosure open={searching} className="rounded-xl border bg-card p-4">
+      <DisclosureTrigger className="flex cursor-pointer items-center gap-2 font-medium marker:hidden"><Settings aria-hidden="true" className="size-5" />{t(lang, "help.whereTitle")}</DisclosureTrigger>
       <dl className="mt-4 grid gap-2 text-sm">{whereEntries.map(([title, description, href]) => <div key={href}><dt><a href={href} className="inline-block py-1 font-medium underline underline-offset-4">{t(lang, title)}</a></dt><dd className="text-muted-foreground">{t(lang, description)}</dd></div>)}</dl>
-    </details>}
+    </Disclosure>}
 
     {keyEntries.length > 0 && <Card><CardHeader><CardTitle className="flex items-center gap-2"><Keyboard aria-hidden="true" className="size-5" />{t(lang, "help.keysTitle")}</CardTitle></CardHeader><CardContent><dl className="grid gap-2 text-sm sm:grid-cols-2">{keyEntries.map(([letter, key]) => <div key={letter} className="flex items-center gap-3"><dt><kbd className="rounded-md border bg-muted px-2 py-0.5 font-mono text-xs">{letter}</kbd></dt><dd className="text-muted-foreground">{t(lang, key)}</dd></div>)}</dl></CardContent></Card>}
   </main>

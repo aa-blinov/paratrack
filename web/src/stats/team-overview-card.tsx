@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import type { StatsData } from "@/dashboard/types"
 import { translate as t } from "@/i18n"
 
@@ -13,40 +14,40 @@ export function TeamOverviewCard({ overview, lang }: { overview: Overview; lang:
     <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <section aria-label={t(lang, "stats.overviewProjects")} className="grid gap-2 overflow-x-auto">
         <h2 className="type-subsection">{t(lang, "stats.overviewProjects")}</h2>
-        {overview.Projects.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "stats.overviewNoProjects")}</p> : <table className="w-full min-w-[20rem] border-collapse text-sm">
-          <thead><tr className="border-b text-left text-muted-foreground">
-            <th scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewProject")}</th>
-            <th scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlan")}</th>
-            <th scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewFact")}</th>
-          </tr></thead>
-          <tbody>{overview.Projects.map(row => <tr key={row.Name} className="border-b last:border-0">
-            <th scope="row" className="px-2 py-2 text-left font-medium [overflow-wrap:anywhere]">{row.Name}</th>
-            <td className="px-2 py-2 text-right tabular-nums">{row.Plan}</td>
-            <td className={`px-2 py-2 text-right tabular-nums ${row.Over ? "text-destructive" : ""}`}>
+        {overview.Projects.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "stats.overviewNoProjects")}</p> : <Table density="dense" className="min-w-[20rem]">
+          <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+            <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewProject")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlan")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewFact")}</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>{overview.Projects.map(row => <TableRow key={row.Name} className="border-b last:border-0">
+            <TableHead scope="row" className="px-2 py-2 text-left font-medium [overflow-wrap:anywhere]">{row.Name}</TableHead>
+            <TableCell className="px-2 py-2 text-right tabular-nums">{row.Plan}</TableCell>
+            <TableCell className={`px-2 py-2 text-right tabular-nums ${row.Over ? "text-destructive" : ""}`}>
               {row.Fact}
               {row.Over && <span className="block text-xs font-normal">{t(lang, "stats.overviewOver")}</span>}
-            </td>
-          </tr>)}</tbody>
-        </table>}
+            </TableCell>
+          </TableRow>)}</TableBody>
+        </Table>}
       </section>
       <section aria-label={t(lang, "stats.overviewPeople")} className="grid gap-2 overflow-x-auto">
         <h2 className="type-subsection">{t(lang, "stats.overviewPeople")}</h2>
-        <table className="w-full min-w-[26rem] border-collapse text-sm">
-          <thead><tr className="border-b text-left text-muted-foreground">
-            <th scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewName")}</th>
-            <th scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlanned")}</th>
-            <th scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewAvailable")}</th>
-            <th scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewTracked")}</th>
-            <th scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewLoad")}</th>
-          </tr></thead>
-          <tbody>{overview.People.map(row => <tr key={row.Name} className="border-b last:border-0">
-            <th scope="row" className="px-2 py-2 text-left font-medium [overflow-wrap:anywhere]">{row.Name}</th>
-            <td className="px-2 py-2 text-right tabular-nums">{row.Planned}</td>
-            <td className="px-2 py-2 text-right tabular-nums">{row.Available}</td>
-            <td className="px-2 py-2 text-right tabular-nums">{row.Tracked}</td>
-            <td className={`px-2 py-2 text-right ${row.Mark ? "text-destructive" : ""}`}>{row.Mark}</td>
-          </tr>)}</tbody>
-        </table>
+        <Table density="dense" className="min-w-[26rem]">
+          <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+            <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewName")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlanned")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewAvailable")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewTracked")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewLoad")}</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>{overview.People.map(row => <TableRow key={row.Name} className="border-b last:border-0">
+            <TableHead scope="row" className="px-2 py-2 text-left font-medium [overflow-wrap:anywhere]">{row.Name}</TableHead>
+            <TableCell className="px-2 py-2 text-right tabular-nums">{row.Planned}</TableCell>
+            <TableCell className="px-2 py-2 text-right tabular-nums">{row.Available}</TableCell>
+            <TableCell className="px-2 py-2 text-right tabular-nums">{row.Tracked}</TableCell>
+            <TableCell className={`px-2 py-2 text-right ${row.Mark ? "text-destructive" : ""}`}>{row.Mark}</TableCell>
+          </TableRow>)}</TableBody>
+        </Table>
       </section>
     </CardContent>
   </Card>

@@ -275,7 +275,7 @@ JetBrains Mono with `tabular-nums`.
 
 `web/src/components/ui/` is the kit: nineteen primitives (button, card, input,
 label, select, checkbox, textarea, table, badge, progress, separator, sheet,
-sidebar, dropdown menu, tooltip, breadcrumb, collapsible, skeleton, field). A
+sidebar, dropdown menu, tooltip, breadcrumb, disclosure, skeleton, field). A
 screen composes them; it does not redraw them.
 
 Measured, not asserted: `Button` appears in 66 of 82 page files, `Card` in 50,
@@ -297,9 +297,28 @@ rather than a slip:
   browser's own dropdown, styled in `ui.css` so its corner and height match the
   kit's field. A portalled listbox inside a table cell costs more than it gives.
 
-Two things are still split and are the next pass: **tables** (9 raw tables in 8
-screens against the `Table` primitive in 8) and **disclosures** (10 native
-`<details>` in 6 screens against the `collapsible` primitive in 5).
+Two families that used to be split are now one each, and both are closed to a
+single source:
+
+- **Tables.** Every table in the app is the `Table` primitive: 25 of them, in 16
+  screens. It carries two densities. `density="default"` is the ledger: a 48px
+  header, 14px cells, a hovered row. `density="dense"` is the record listing
+  inside a card: `border-collapse`, a 12px header in muted caps, `px-3 py-2`
+  cells and no row hover, because a row there is not a choice. A dense table is
+  the same object as a default one, drawn smaller; a screen that needs a table
+  passes `density`, it does not write `<table>`.
+- **Disclosures.** Every expanding block is `Disclosure`, built on the native
+  `<details>`/`<summary>`: a dated primitive is focusable, toggles from the
+  keyboard, finds itself with the browser's own search and prints open. The
+  component owns the 12px panel corner, the pointer cursor, the focus ring, the
+  hidden marker and the chevron a screen puts in the trigger, and it syncs the
+  `open` prop both ways, so a form error inside it can open it
+  (`disclosure:open`). It replaced both the radix `Collapsible` and the 10
+  hand-written `<details>` in 6 screens: 18 disclosures in 10 screens now. One
+  interaction it does not cover: a
+  record that expands in place (a deal, a task, a lead, a project, a calendar
+  event). That is still a row with a button and `aria-expanded`, and it is the
+  **Disclosure rows** exception above.
 
 ## Elevation & Depth
 
@@ -391,7 +410,7 @@ the graph legend chips are two-line (name and total) and M3 has no two-line
 chip, and choice cards on the sections page are cards, not buttons.
 
 **Outside Material 3 by decision.** Status badges (`Badge`: draft, sent, paid),
-collapsible blocks (`Collapsible`: the optional fields and saved snapshots) and
+disclosure blocks (`Disclosure`: the optional fields and saved snapshots) and
 skeletons (`Skeleton`: the loading placeholders) are paratrack's own components.
 Material 3 has no matching spec for a status label, a disclosure in this form,
 or a skeleton (M3 has a progress indicator for loading), so they follow this

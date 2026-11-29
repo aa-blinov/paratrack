@@ -1,18 +1,43 @@
 import * as React from "react"
 import { cn } from "cn"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * Two densities, one table. `default` is the comfortable one; `dense` is the
+ * ledger: the same 12px rows the app has always drawn by hand — collapsed
+ * borders, 12px cell padding, no hover. Nine screens wrote that markup out
+ * themselves before this prop existed, which is why the app had two tables.
+ */
+type TableDensity = "default" | "dense"
+
+const DensityContext = React.createContext<TableDensity>("default")
+
+function useDensity(): TableDensity {
+  return React.useContext(DensityContext)
+}
+
+function Table({
+  className,
+  density = "default",
+  ...props
+}: React.ComponentProps<"table"> & { density?: TableDensity }) {
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
+    <DensityContext.Provider value={density}>
+      <div
+        data-slot="table-container"
+        className="relative w-full overflow-x-auto"
+      >
+        <table
+          data-slot="table"
+          data-density={density}
+          className={cn(
+            "w-full caption-bottom text-sm",
+            density === "dense" && "border-collapse",
+            className
+          )}
+          {...props}
+        />
+      </div>
+    </DensityContext.Provider>
   )
 }
 
@@ -50,11 +75,15 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+  const density = useDensity()
   return (
     <tr
       data-slot="table-row"
       className={cn(
         "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        // A dense ledger row is read, not hovered: the row keeps its hairline
+        // and gives the page no extra state to follow.
+        density === "dense" && "hover:bg-transparent",
         className
       )}
       {...props}
@@ -63,11 +92,13 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+  const density = useDensity()
   return (
     <th
       data-slot="table-head"
       className={cn(
         "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        density === "dense" && "h-auto px-3 py-2 text-left font-medium text-muted-foreground",
         className
       )}
       {...props}
@@ -76,11 +107,13 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+  const density = useDensity()
   return (
     <td
       data-slot="table-cell"
       className={cn(
         "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        density === "dense" && "px-3 py-2",
         className
       )}
       {...props}

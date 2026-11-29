@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { translate as t } from "@/i18n"
 import { SettingsNav, settingsTitle } from "@/settings/settings-nav"
 import type { ProfileData } from "@/dashboard/types"
@@ -46,24 +47,24 @@ export function ProfilePage({ data }: { data: ProfileData }) {
           <p><span className="text-muted-foreground">{t(lang, "profile.payDone")}: </span><span className="font-medium tabular-nums">{data.PayPaid}</span></p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-sm">
-            <thead><tr className="border-b text-left text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "profile.payRun")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "profile.payPeriod")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "profile.payHours")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "profile.payRate")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "profile.paySum")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "profile.payStatus")}</th>
-            </tr></thead>
-            <tbody>{data.Pay.map((row, index) => <tr key={index} className="border-b last:border-0">
-              <td className="px-3 py-2 font-medium">{row.Run}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{row.Period}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{row.Hours}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{row.Rate}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{row.Amount}</td>
-              <td className="px-3 py-2">{row.Paid ? t(lang, "profile.payStatusPaid") : t(lang, "profile.payStatusOpen")}</td>
-            </tr>)}</tbody>
-          </table>
+          <Table density="dense" className="min-w-[36rem]">
+            <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "profile.payRun")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "profile.payPeriod")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "profile.payHours")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "profile.payRate")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "profile.paySum")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "profile.payStatus")}</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>{data.Pay.map((row, index) => <TableRow key={index} className="border-b last:border-0">
+              <TableCell className="px-3 py-2 font-medium">{row.Run}</TableCell>
+              <TableCell className="px-3 py-2 whitespace-nowrap">{row.Period}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Hours}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Rate}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Amount}</TableCell>
+              <TableCell className="px-3 py-2">{row.Paid ? t(lang, "profile.payStatusPaid") : t(lang, "profile.payStatusOpen")}</TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
         </div>
       </> : <p className="text-sm text-muted-foreground">{t(lang, "profile.payEmpty")}</p>}
     </CardContent></Card>}

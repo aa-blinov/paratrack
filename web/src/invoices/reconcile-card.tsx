@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { DateField } from "@/components/date-field"
 import { Label } from "@/components/ui/label"
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import type { InvoicesData } from "@/dashboard/types"
 import { translate as t } from "@/i18n"
 
@@ -23,25 +24,25 @@ export function ReconcileCard({ lang, reconcile }: { lang: string; reconcile?: R
       {reconcile && !reconcile.Note && (reconcile.Rows.length === 0
         ? <p className="text-sm text-muted-foreground">{t(lang, "fin.reconcileEmpty")}</p>
         : <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-sm">
-            <thead><tr className="border-b text-left text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "fin.reconcileClient")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileWorked")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileBilled")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileNotBilled")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileDiff")}</th>
-            </tr></thead>
-            <tbody>{reconcile.Rows.map(row => <tr key={row.Client} className="border-b last:border-0">
-              <th scope="row" className="px-3 py-2 text-left font-medium">{row.Client}</th>
-              <td className="px-3 py-2 text-right tabular-nums">{row.Worked}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{row.Billed}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{row.NotBilled}</td>
-              <td data-mismatch={row.Mismatched || undefined} className={`px-3 py-2 text-right tabular-nums ${row.Mismatched ? "text-destructive" : ""}`}>
+          <Table density="dense" className="min-w-[36rem]">
+            <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "fin.reconcileClient")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileWorked")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileBilled")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileNotBilled")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileDiff")}</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>{reconcile.Rows.map(row => <TableRow key={row.Client} className="border-b last:border-0">
+              <TableHead scope="row" className="px-3 py-2 text-left font-medium">{row.Client}</TableHead>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Worked}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Billed}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.NotBilled}</TableCell>
+              <TableCell data-mismatch={row.Mismatched || undefined} className={`px-3 py-2 text-right tabular-nums ${row.Mismatched ? "text-destructive" : ""}`}>
                 {row.Difference}
                 {row.Mismatched && <span className="block text-xs font-normal">{t(lang, "fin.reconcileMismatch")}</span>}
-              </td>
-            </tr>)}</tbody>
-          </table>
+              </TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
         </div>)}
     </CardContent>
   </Card>

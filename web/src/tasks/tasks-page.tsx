@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { DateField } from "@/components/date-field"
 import { requestConfirmation } from "@/components/confirmation-dialog"
 import { askPlanMove } from "./plan-move"
@@ -212,24 +213,24 @@ export function TasksPage({ data }: { data: TasksData }) {
       <>
         <Card className="hidden overflow-hidden md:block">
           <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[40rem] border-collapse text-sm">
-              <thead><tr className="border-b text-left text-muted-foreground">
-                <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.title")}</th>
-                <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.project")}</th>
-                <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.status")}</th>
-                <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.assignee")}</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.tracked")}</th>
-                <th scope="col" className="px-3 py-2"><span className="sr-only">{t(lang, "tasks.restore")}</span></th>
-              </tr></thead>
-              <tbody>{tasks.map(task => <tr key={task.ID} className="border-b last:border-0">
-                <td className="px-3 py-2"><a href={`/tasks/${task.ID}`} className="font-medium underline-offset-4 hover:underline">{task.Title}</a></td>
-                <td className="px-3 py-2">{task.ProjectName}</td>
-                <td className="px-3 py-2">{t(lang, `tasks.${task.Status}`)}</td>
-                <td className="px-3 py-2">{task.AssigneeGone ? <span className="text-destructive">{t(lang, "tasks.assigneeGone")}</span> : task.AssigneeName || t(lang, "tasks.nobody")}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{task.TrackedLabel}</td>
-                <td className="px-3 py-2 text-right">{task.CanArchive && <Button type="button" variant="outline" size="sm" onClick={() => restore(task)}><RotateCcw aria-hidden="true" />{t(lang, "tasks.restore")}</Button>}</td>
-              </tr>)}</tbody>
-            </table>
+            <Table density="dense" className="min-w-[40rem]">
+              <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+                <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.title")}</TableHead>
+                <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.project")}</TableHead>
+                <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.status")}</TableHead>
+                <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.assignee")}</TableHead>
+                <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.tracked")}</TableHead>
+                <TableHead scope="col" className="px-3 py-2"><span className="sr-only">{t(lang, "tasks.restore")}</span></TableHead>
+              </TableRow></TableHeader>
+              <TableBody>{tasks.map(task => <TableRow key={task.ID} className="border-b last:border-0">
+                <TableCell className="px-3 py-2"><a href={`/tasks/${task.ID}`} className="font-medium underline-offset-4 hover:underline">{task.Title}</a></TableCell>
+                <TableCell className="px-3 py-2">{task.ProjectName}</TableCell>
+                <TableCell className="px-3 py-2">{t(lang, `tasks.${task.Status}`)}</TableCell>
+                <TableCell className="px-3 py-2">{task.AssigneeGone ? <span className="text-destructive">{t(lang, "tasks.assigneeGone")}</span> : task.AssigneeName || t(lang, "tasks.nobody")}</TableCell>
+                <TableCell className="px-3 py-2 text-right font-mono tabular-nums">{task.TrackedLabel}</TableCell>
+                <TableCell className="px-3 py-2 text-right">{task.CanArchive && <Button type="button" variant="outline" size="sm" onClick={() => restore(task)}><RotateCcw aria-hidden="true" />{t(lang, "tasks.restore")}</Button>}</TableCell>
+              </TableRow>)}</TableBody>
+            </Table>
           </CardContent>
         </Card>
         <div className="grid gap-2 md:hidden">
@@ -247,27 +248,27 @@ export function TasksPage({ data }: { data: TasksData }) {
     ) : <>
       <Card className="hidden overflow-hidden md:block">
         <CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[48rem] border-collapse text-sm">
-            <thead><tr className="border-b text-left text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.title")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.project")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.status")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.assignee")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.due")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.estimate")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.tracked")}</th>
-              <th scope="col" className="px-3 py-2"><span className="sr-only">{t(lang, "tasks.archive")}</span></th>
-            </tr></thead>
-            <tbody>{tasks.map(task => <tr key={task.ID} className="border-b last:border-0">
-              <td className="px-3 py-2"><a href={`/tasks/${task.ID}`} className="font-medium underline-offset-4 hover:underline">{task.Title}</a></td>
-              <td className="max-w-[11rem] px-3 py-2"><span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: task.ProjectColor }} /><span className="truncate">{task.ProjectName}</span></span></td>
-              <td className="px-3 py-2">
+          <Table density="dense" className="min-w-[48rem]">
+            <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.title")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.project")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.status")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.assignee")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.due")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.estimate")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.tracked")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2"><span className="sr-only">{t(lang, "tasks.archive")}</span></TableHead>
+            </TableRow></TableHeader>
+            <TableBody>{tasks.map(task => <TableRow key={task.ID} className="border-b last:border-0">
+              <TableCell className="px-3 py-2"><a href={`/tasks/${task.ID}`} className="font-medium underline-offset-4 hover:underline">{task.Title}</a></TableCell>
+              <TableCell className="max-w-[11rem] px-3 py-2"><span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: task.ProjectColor }} /><span className="truncate">{task.ProjectName}</span></span></TableCell>
+              <TableCell className="px-3 py-2">
                 <Select value={task.Status} onValueChange={value => changeStatus(task, value)}>
                   <SelectTrigger aria-label={`${t(lang, "tasks.status")}: ${task.Title}`} className="h-8 w-32 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>{statuses.map(option => <SelectItem key={option} value={option}>{t(lang, `tasks.${option}`)}</SelectItem>)}</SelectContent>
                 </Select>
-              </td>
-              <td className="px-3 py-2">
+              </TableCell>
+              <TableCell className="px-3 py-2">
                 <Select value={task.AssigneeID ? String(task.AssigneeID) : noPerson} onValueChange={value => changeAssignee(task, value)}>
                   <SelectTrigger aria-label={`${t(lang, "tasks.assignee")}: ${task.Title}`} className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -275,13 +276,13 @@ export function TasksPage({ data }: { data: TasksData }) {
                     {data.People.map(person => <SelectItem key={person.ID} value={String(person.ID)}>{person.Name}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              </td>
-              <td className={`px-3 py-2 ${task.Overdue ? "text-destructive" : ""}`}>{task.DueLabel || "—"}{task.Overdue && <span className="ml-2 font-medium">{t(lang, "tasks.overdue")}</span>}</td>
-              <td className="px-3 py-2 text-right font-mono tabular-nums">{task.EstimateLabel || "—"}</td>
-              <td className="px-3 py-2 text-right font-mono tabular-nums">{task.TrackedLabel}</td>
-              <td className="px-3 py-2 text-right">{task.CanArchive && <Button type="button" variant="ghost" size="icon" aria-label={t(lang, "tasks.archive")} title={t(lang, "tasks.archive")} onClick={() => void archive(task)}><Archive aria-hidden="true" /></Button>}</td>
-            </tr>)}</tbody>
-          </table>
+              </TableCell>
+              <TableCell className={`px-3 py-2 ${task.Overdue ? "text-destructive" : ""}`}>{task.DueLabel || "—"}{task.Overdue && <span className="ml-2 font-medium">{t(lang, "tasks.overdue")}</span>}</TableCell>
+              <TableCell className="px-3 py-2 text-right font-mono tabular-nums">{task.EstimateLabel || "—"}</TableCell>
+              <TableCell className="px-3 py-2 text-right font-mono tabular-nums">{task.TrackedLabel}</TableCell>
+              <TableCell className="px-3 py-2 text-right">{task.CanArchive && <Button type="button" variant="ghost" size="icon" aria-label={t(lang, "tasks.archive")} title={t(lang, "tasks.archive")} onClick={() => void archive(task)}><Archive aria-hidden="true" /></Button>}</TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
         </CardContent>
       </Card>
       <div className="grid gap-2 md:hidden">

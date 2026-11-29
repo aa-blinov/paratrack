@@ -1,6 +1,6 @@
 import { Flash } from "@/components/flash"
-import { openDisclosure } from "@/components/ui/collapsible"
-import { Disclosure, DisclosureTrigger } from "@/components/ui/collapsible"
+import { openDisclosure } from "@/components/ui/disclosure"
+import { Disclosure, DisclosureTrigger } from "@/components/ui/disclosure"
 import * as React from "react"
 import { AlertTriangle, ChevronDown, Download, Link as LinkIcon, Mail, Plus, Printer, RefreshCw, Send, Trash2 } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -166,7 +166,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
     </Card>}
 
     {data.CanManage && !!data.Unassigned.length && <Disclosure className="group rounded-xl border bg-card">
-      <DisclosureTrigger className="flex cursor-pointer list-none items-start gap-3 p-4 text-sm marker:hidden">
+      <DisclosureTrigger className="flex cursor-pointer items-start gap-3 p-4 text-sm marker:hidden">
         <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1"><strong>{t(lang, "inv.unassignedTitle")}</strong><span className="mt-1 block text-muted-foreground">{t(lang, "inv.unassignedHint")}</span></span><ChevronDown aria-hidden="true" className="mt-0.5 size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
       </DisclosureTrigger>
@@ -259,7 +259,7 @@ function InvoiceActions({ data }: { data: InvoiceDetailData }) {
       {inv.Status !== "draft" && <p className="ml-auto max-w-sm text-xs text-muted-foreground">{t(lang, "inv.deleteLocked")}</p>}
       {/* A sent invoice is not deleted: it is voided with a reason, keeps its
           number, and gives its hours back. Payments are reversed first. */}
-      {data.CanManage && inv.Status === "sent" && !inv.PartialPaid && <details className="w-full sm:w-auto"><summary className="cursor-pointer text-sm text-muted-foreground">{t(lang, "inv.void")}</summary><form method="POST" action={`/invoices/${inv.ID}/void`} className="mt-2 flex flex-wrap items-center gap-2" data-confirm={t(lang, "inv.voidConfirm", inv.Number)}><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="reason" required maxLength={300} placeholder={t(lang, "inv.voidReasonPh")} aria-label={t(lang, "inv.voidReasonPh")} className="h-8 min-w-48" /><Button type="submit" size="sm" variant="outline" className="text-destructive">{t(lang, "inv.void")}</Button></form></details>}
+      {data.CanManage && inv.Status === "sent" && !inv.PartialPaid && <Disclosure className="w-full sm:w-auto"><DisclosureTrigger className="cursor-pointer text-sm text-muted-foreground">{t(lang, "inv.void")}</DisclosureTrigger><form method="POST" action={`/invoices/${inv.ID}/void`} className="mt-2 flex flex-wrap items-center gap-2" data-confirm={t(lang, "inv.voidConfirm", inv.Number)}><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="reason" required maxLength={300} placeholder={t(lang, "inv.voidReasonPh")} aria-label={t(lang, "inv.voidReasonPh")} className="h-8 min-w-48" /><Button type="submit" size="sm" variant="outline" className="text-destructive">{t(lang, "inv.void")}</Button></form></Disclosure>}
       {data.CanManage && inv.Status === "draft" && <form method="POST" action={`/invoices/${inv.ID}/delete`} className="ml-auto" data-confirm={t(lang, "inv.confirmDelete", inv.Number)}><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Button type="submit" size="icon" variant="ghost" className="text-destructive" aria-label={t(lang, "inv.delete")}><Trash2 aria-hidden="true" /></Button></form>}
     </div>
     {data.CanManage && (inv.Status === "sent" || inv.Status === "paid") && <ClientLink invoiceID={inv.ID} csrfToken={data.CSRFToken} lang={lang} />}
@@ -308,7 +308,7 @@ export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
         <span className="min-w-0 flex-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">{payment.Note || payment.Source}</span>
         <span className="font-mono tabular-nums">{payment.Amount}</span>
         {/* A storno is a new entry, not a deletion: the mistake stays in the journal. */}
-        {payment.CanReverse && <details className="w-full text-end"><summary className="cursor-pointer text-xs text-muted-foreground">{t(lang, "inv.reverse")}</summary><form method="POST" action={`/invoices/${inv.ID}/payments/${payment.ID}/reverse`} className="mt-2 flex items-center justify-end gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="note" required maxLength={200} placeholder={t(lang, "inv.reverseReasonPh")} aria-label={t(lang, "inv.reverseReasonPh")} className="h-8 max-w-56" /><Button type="submit" size="sm" variant="outline">{t(lang, "inv.reverse")}</Button></form></details>}
+        {payment.CanReverse && <Disclosure className="w-full text-end"><DisclosureTrigger className="cursor-pointer text-xs text-muted-foreground">{t(lang, "inv.reverse")}</DisclosureTrigger><form method="POST" action={`/invoices/${inv.ID}/payments/${payment.ID}/reverse`} className="mt-2 flex items-center justify-end gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="note" required maxLength={200} placeholder={t(lang, "inv.reverseReasonPh")} aria-label={t(lang, "inv.reverseReasonPh")} className="h-8 max-w-56" /><Button type="submit" size="sm" variant="outline">{t(lang, "inv.reverse")}</Button></form></Disclosure>}
       </li>)}</ul> : null}
       {inv.Remaining && <form method="POST" action={`/invoices/${inv.ID}/payments`} className="grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />

@@ -1,4 +1,4 @@
-import { Disclosure, DisclosureTrigger } from "@/components/ui/collapsible"
+import { Disclosure, DisclosureTrigger } from "@/components/ui/disclosure"
 import { useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 

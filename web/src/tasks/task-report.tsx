@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DateField } from "@/components/date-field"
 import { Label } from "@/components/ui/label"
+import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import type { TaskReportRow } from "@/dashboard/types"
 import { translate as t } from "@/i18n"
 
@@ -30,33 +31,33 @@ export function TaskReport({ lang, from, to, note, rows, total }: { lang: string
       : rows.length === 0 ? <Card><CardContent className="py-7 text-center"><p className="font-medium">{t(lang, "tasks.reportEmpty")}</p></CardContent></Card>
       : <Card className="overflow-hidden">
         <CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[44rem] border-collapse text-sm">
-            <thead><tr className="border-b text-left text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.reportTask")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.project")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.assignee")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.status")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.estimate")}</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.tracked")}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.due")}</th>
-            </tr></thead>
-            <tbody>
-              {rows.map((row, index) => <tr key={index} className="border-b last:border-0">
-                <td className="px-3 py-2 font-medium [overflow-wrap:anywhere]">{row.Title}{row.Archived && <span className="ms-2 text-xs font-normal text-muted-foreground">{t(lang, "tasks.reportArchived")}</span>}</td>
-                <td className="px-3 py-2">{row.ProjectName}</td>
-                <td className="px-3 py-2">{row.AssigneeGone ? <span className="text-destructive">{t(lang, "tasks.assigneeGone")}</span> : row.AssigneeName || t(lang, "tasks.nobody")}</td>
-                <td className="px-3 py-2">{t(lang, `tasks.${row.Status}`)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{row.EstimateLabel}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{row.TrackedLabel}</td>
-                <td className="px-3 py-2 whitespace-nowrap">{row.DueLabel}</td>
-              </tr>)}
-            </tbody>
-            <tfoot><tr className="font-medium">
-              <th scope="row" colSpan={5} className="px-3 py-2 text-left">{t(lang, "tasks.reportTotal")}</th>
-              <td className="px-3 py-2 text-right tabular-nums">{total}</td>
-              <td />
-            </tr></tfoot>
-          </table>
+          <Table density="dense" className="min-w-[44rem]">
+            <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.reportTask")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.project")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.assignee")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.status")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.estimate")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "tasks.tracked")}</TableHead>
+              <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "tasks.due")}</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>
+              {rows.map((row, index) => <TableRow key={index} className="border-b last:border-0">
+                <TableCell className="px-3 py-2 font-medium [overflow-wrap:anywhere]">{row.Title}{row.Archived && <span className="ms-2 text-xs font-normal text-muted-foreground">{t(lang, "tasks.reportArchived")}</span>}</TableCell>
+                <TableCell className="px-3 py-2">{row.ProjectName}</TableCell>
+                <TableCell className="px-3 py-2">{row.AssigneeGone ? <span className="text-destructive">{t(lang, "tasks.assigneeGone")}</span> : row.AssigneeName || t(lang, "tasks.nobody")}</TableCell>
+                <TableCell className="px-3 py-2">{t(lang, `tasks.${row.Status}`)}</TableCell>
+                <TableCell className="px-3 py-2 text-right tabular-nums">{row.EstimateLabel}</TableCell>
+                <TableCell className="px-3 py-2 text-right tabular-nums">{row.TrackedLabel}</TableCell>
+                <TableCell className="px-3 py-2 whitespace-nowrap">{row.DueLabel}</TableCell>
+              </TableRow>)}
+            </TableBody>
+            <TableFooter><TableRow className="font-medium">
+              <TableHead scope="row" colSpan={5} className="px-3 py-2 text-left">{t(lang, "tasks.reportTotal")}</TableHead>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{total}</TableCell>
+              <TableCell />
+            </TableRow></TableFooter>
+          </Table>
         </CardContent>
       </Card>}
 
