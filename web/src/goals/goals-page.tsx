@@ -13,6 +13,7 @@ import { durationLabel } from "@/dashboard/time"
 import type { GoalView, GoalsData } from "@/dashboard/types"
 import { responseMessage } from "@/lib/response-message"
 import { ColorMark } from "@/components/color-mark"
+import { DEFAULT_ACTIVITY_COLOR } from "@/lib/activity-color"
 
 type ProgressItem = { goal: { id: number; activity_id: number; period: string; target_minutes: number; kind?: string }; activity_name: string; achieved_minutes: number; percent_complete: number; period_start: string; period_end: string }
 
@@ -61,7 +62,7 @@ export function GoalsPage({ data }: { data: GoalsData }) {
     const payload = await response.json() as { progress: ProgressItem[] }
     const colors = new Map(data.Activities.map(activity => [activity.Name, activity.Color]))
     setGoals(payload.progress.map(item => ({
-      ID: item.goal.id, ActivityName: item.activity_name, Color: colors.get(item.activity_name) || "#6366f1", Period: item.goal.period,
+      ID: item.goal.id, ActivityName: item.activity_name, Color: colors.get(item.activity_name) || DEFAULT_ACTIVITY_COLOR, Period: item.goal.period,
       TargetMinutes: item.goal.target_minutes, TargetLabel: durationLabel(item.goal.target_minutes * 60, lang), Kind: item.goal.kind,
       AchievedMinutes: item.achieved_minutes, AchievedLabel: durationLabel(item.achieved_minutes * 60, lang), Percent: item.percent_complete,
       PeriodStartLabel: dateLabel(dayOf(item.period_start), lang), PeriodEndLabel: dateLabel(new Date(dayOf(item.period_end).getTime() - 864e5), lang), PeriodRangeLabel: t(lang, `goals.${item.goal.period}`),
@@ -118,7 +119,7 @@ export function GoalsPage({ data }: { data: GoalsData }) {
           <div className="flex min-w-0 flex-wrap items-center gap-x-2"><strong className="inline-flex items-start gap-2"><ColorMark color={goal.Color} />{goal.ActivityName}</strong><span className="text-muted-foreground">{goal.PeriodRangeLabel} ({goal.PeriodStartLabel} – {goal.PeriodEndLabel})</span></div>
           <div className="flex items-center gap-2"><span className={`whitespace-nowrap font-mono tabular-nums${goal.Kind === "max" && goal.Percent >= 100 ? " text-destructive" : ""}`}>{goal.AchievedLabel}<span className="text-muted-foreground"> / {goal.Kind === "max" ? t(lang, "goals.limitOf", goal.TargetLabel) : goal.TargetLabel}</span></span>{data.CanManage && <Button variant="ghost" size="icon" disabled={busy} title={t(lang, "goals.delete")} aria-label={t(lang, "goals.delete")} onClick={() => void remove(goal)}><Trash2 aria-hidden="true" /></Button>}</div>
         </div>
-        <Progress value={Math.min(goal.Percent, 100)} className={goal.Kind === "max" && goal.Percent >= 100 ? "[&>*]:bg-destructive" : goal.Kind === "max" && goal.Percent >= 80 ? "[&>*]:bg-amber-500" : undefined} aria-label={`${goal.ActivityName}: ${goal.AchievedLabel} / ${goal.TargetLabel}`} />
+        <Progress value={Math.min(goal.Percent, 100)} className={goal.Kind === "max" && goal.Percent >= 100 ? "[&>*]:bg-destructive" : goal.Kind === "max" && goal.Percent >= 80 ? "[&>*]:bg-pending" : undefined} aria-label={`${goal.ActivityName}: ${goal.AchievedLabel} / ${goal.TargetLabel}`} />
       </div>)}
     </CardContent></Card> : <div className="py-8 text-center text-sm text-muted-foreground"><p className="font-medium">{t(lang, "goals.noGoals")}</p><p>{data.CanManage ? t(lang, "goals.noGoalsHint") : t(lang, "goals.noGoalsMember")}</p></div>}
   </main>

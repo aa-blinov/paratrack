@@ -9,9 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { translate as t } from "@/i18n"
 import type { ProjectCreateData } from "@/dashboard/types"
 import { DateField } from "@/components/date-field"
+import { DEFAULT_ACTIVITY_COLOR } from "@/lib/activity-color"
 
 export function ProjectCreate({ data }: { data: ProjectCreateData }) {
-  const [color, setColor] = React.useState(data.SuggestedColor || "#6366f1")
+  const [color, setColor] = React.useState(data.SuggestedColor || DEFAULT_ACTIVITY_COLOR)
   const noLead = "__no_lead__"
   const [lead, setLead] = React.useState(noLead)
   const noClient = "__no_client__"

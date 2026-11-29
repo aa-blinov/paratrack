@@ -19,6 +19,9 @@ export const PALETTE_HEX = [
 ]
 
 /** The CSS custom property that paints this mark in the current theme. */
+/** The mark an activity wears before anyone picks one: the palette's first. */
+export const DEFAULT_ACTIVITY_COLOR = PALETTE_HEX[0]
+
 export function activityToken(hex: string | null | undefined): string | null {
   const wanted = String(hex ?? "").trim().toLowerCase()
   const index = PALETTE_HEX.indexOf(wanted)

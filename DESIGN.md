@@ -271,6 +271,36 @@ JetBrains Mono with `tabular-nums`.
   there is more to scroll.
 - Body keeps clear of the notch and the home indicator in an installed app.
 
+## The kit and its named exceptions
+
+`web/src/components/ui/` is the kit: nineteen primitives (button, card, input,
+label, select, checkbox, textarea, table, badge, progress, separator, sheet,
+sidebar, dropdown menu, tooltip, breadcrumb, collapsible, skeleton, field). A
+screen composes them; it does not redraw them.
+
+Measured, not asserted: `Button` appears in 66 of 82 page files, `Card` in 50,
+`Label` in 46, `Input` in 44, `Select` in 25.
+
+Five things are drawn outside the kit on purpose, and each one is a category
+rather than a slip:
+
+- **The phone shell** (`components/mobile-nav.tsx`, the top bar in
+  `shell/app-shell.tsx`): a bottom bar, its rows and the «Ещё» sheet are the
+  Material 3 navigation itself, sized in `ui.css`, not buttons in a page.
+- **Calendar day cells** (`components/date-field.tsx`, the month grid): a cell
+  is a number in a 7-column grid, and its hit area is the cell.
+- **Disclosure rows**: a full-width row that expands a record (a deal, a task, a
+  client) is drawn by the screen, because it is a row of a list.
+- **Inline text buttons**: an underlined «Добавить» inside a sentence is a link
+  with a button, and takes the link's 48px hit area on a phone.
+- **Native `<select>` in dense cells and filters** (11 uses, 6 files): the
+  browser's own dropdown, styled in `ui.css` so its corner and height match the
+  kit's field. A portalled listbox inside a table cell costs more than it gives.
+
+Two things are still split and are the next pass: **tables** (9 raw tables in 8
+screens against the `Table` primitive in 8) and **disclosures** (10 native
+`<details>` in 6 screens against the `collapsible` primitive in 5).
+
 ## Elevation & Depth
 
 Depth is flat at rest. A card is a sheet separated from the paper by a 1px ring,

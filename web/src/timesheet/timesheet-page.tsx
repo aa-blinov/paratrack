@@ -398,25 +398,25 @@ export function TimesheetPage({ initial }: { initial: TimesheetData }) {
           {data.TeamSummary.map(member => {
             // Approved and merely on track used to share one green dot.
             const dotClass = member.Status === "approved"
-              ? "bg-emerald-700 ring-2 ring-emerald-700/30"
+              ? "bg-positive ring-2 ring-positive/30"
               : member.Status === "ok"
-              ? "bg-emerald-400"
+              ? "bg-positive/55"
               : member.Status === "away"
-              ? "bg-sky-400"
+              ? "bg-info"
               : member.Status === "warn"
-              ? "bg-amber-500"
+              ? "bg-pending"
               : "bg-destructive"
             return <li key={member.UserID} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
               <div className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${dotClass}`} />
                 <a href={`/timesheet?date=${data.DateISO}&person=${member.UserID}`} className={`truncate underline-offset-4 hover:underline ${data.Person === member.UserID ? "font-semibold" : "font-medium"}`}>{member.Name}</a>
                 {member.MissingDays > 0 && <span className="text-xs text-muted-foreground">{t(lang, "ts.missingDays", member.MissingDays)}</span>}
-                {member.AwayLabel && <span className="text-xs text-sky-700 dark:text-sky-400">{member.AwayLabel}</span>}
+                {member.AwayLabel && <span className="text-xs text-info-ink">{member.AwayLabel}</span>}
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-mono text-xs text-muted-foreground tabular-nums">{member.TrackedLabel} / {member.NormLabel} ({member.Percent}%)</span>
                 {member.Approved
-                  ? <span className="text-xs text-emerald-700 dark:text-emerald-400">{t(lang, "ts.approvedBadge")}</span>
+                  ? <span className="text-xs text-positive-ink">{t(lang, "ts.approvedBadge")}</span>
                   : data.Approval.Finished && <form method="post" action="/api/timesheet/approve" className="inline">
                       <input type="hidden" name="csrf_token" value={data.CSRFToken} />
                       <input type="hidden" name="start" value={data.Approval.StartISO} />

@@ -48,6 +48,8 @@
   --color-warning-ink: var(--warning-ink);
   --color-positive: var(--positive);
   --color-positive-ink: var(--positive-ink);
+  --color-info: var(--info);
+  --color-info-ink: var(--info-ink);
   --color-sidebar-ring: var(--sidebar-ring);
   /* One corner scale, five steps, and every radius in the app comes from it.
      `xl` is the panel: a card, a section drawn with a border, a field, a menu,
@@ -193,6 +195,10 @@
   --pending: oklch(0.72 0.155 70);
   --pending-ink: oklch(0.44 0.108 58);
   --pending-wash: oklch(0.962 0.030 78);
+  /* Absence and vacation: information, not a warning. Sky was written out
+     longhand in two screens before this token existed. */
+  --info: oklch(0.62 0.13 240);
+  --info-ink: oklch(0.45 0.11 245);
   /* Draft documents have no money in them yet, so they stay neutral — but
      they need to read as a state rather than as missing text. */
   --draft-ink: oklch(0.47 0 0);

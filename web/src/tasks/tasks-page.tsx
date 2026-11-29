@@ -192,7 +192,7 @@ export function TasksPage({ data }: { data: TasksData }) {
       <div className="grid gap-4 md:grid-cols-3">
         {statuses.map(status => <section key={status} aria-label={t(lang, `tasks.${status}`)} className="grid content-start gap-2 rounded-xl bg-muted/40 p-3" onDragOver={event => event.preventDefault()} onDrop={() => { const task = tasks.find(item => item.ID === dragging); if (task) changeStatus(task, status); setDragging(null) }}>
           <p className="type-label text-muted-foreground">{t(lang, `tasks.${status}`)}<span className="tabular-nums">{byStatus(status).length}</span></p>
-          {byStatus(status).map(task => <article key={task.ID} draggable onDragStart={() => setDragging(task.ID)} onDragEnd={() => setDragging(null)} className="grid gap-2 rounded-xl border bg-card p-3 text-sm shadow-sm">
+          {byStatus(status).map(task => <article key={task.ID} draggable onDragStart={() => setDragging(task.ID)} onDragEnd={() => setDragging(null)} className="grid gap-2 rounded-xl border bg-card p-3 text-sm">
             <a href={`/tasks/${task.ID}`} className="font-medium underline-offset-4 hover:underline">{task.Title}</a>
             <span className="flex items-center gap-2 text-xs text-muted-foreground"><span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: task.ProjectColor }} />{task.ProjectName}</span>
             <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
