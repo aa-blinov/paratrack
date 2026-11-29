@@ -237,9 +237,9 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
         {/* Даты у клиента не «с начала месяца по сегодня»: говорим, чьё это
             правило, иначе подставленный конец периода выглядит случайным. */}
         {(() => {
-          const day = data.Projects.find(item => String(item.ID) === project)?.BillingDay ?? 0
-          if (day < 2) return null
-          return <p className="text-xs text-muted-foreground sm:col-span-2">{t(lang, "inv.clientPeriod", day, day - 1)}</p>
+          const selected = data.Projects.find(item => String(item.ID) === project)
+          if (!selected?.BillingLabel || (selected.BillingDay === 1 && (selected.BillingEndDay ?? 31) >= 31)) return null
+          return <p className="text-xs text-muted-foreground sm:col-span-2">{t(lang, "inv.clientPeriod", selected.BillingLabel)}</p>
         })()}
         <Disclosure open={Boolean(client.email || client.details)} className="sm:col-span-2">
           <DisclosureTrigger className="inline-flex cursor-pointer items-center gap-1 text-sm text-muted-foreground">{t(lang, "inv.optionalFields")}<ChevronDown aria-hidden="true" className="size-4" /></DisclosureTrigger>

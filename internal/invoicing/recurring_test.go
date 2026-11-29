@@ -187,7 +187,7 @@ func TestRecurringPassBillsTheClientsOwnPeriod(t *testing.T) {
 	store := &recurringStoreStub{
 		team: RecurringWorkspace{
 			TeamID: 1, OwnerID: 9, Zone: time.UTC,
-			ClientBillingDays: map[int64]int{5: 25},
+			ClientBillingDays: map[int64]appmodel.BillingWindow{5: {StartDay: 25, EndDay: 24}},
 		},
 		claims: map[string]bool{},
 	}

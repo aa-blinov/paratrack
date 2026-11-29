@@ -12,7 +12,7 @@ import (
 	"github.com/aa-blinov/paratrack/internal/money"
 )
 
-const clientColumns = `id, team_id, name, email, details, currency, notes, billing_day, archived, created_at, updated_at`
+const clientColumns = `id, team_id, name, email, details, currency, notes, billing_day, billing_end_day, archived, created_at, updated_at`
 
 func scanClient(r row) (model.Client, error) {
 	var (
@@ -21,7 +21,7 @@ func scanClient(r row) (model.Client, error) {
 		created  string
 		updated  string
 	)
-	if err := r.Scan(&c.ID, &c.TeamID, &c.Name, &c.Email, &c.Details, &c.Currency, &c.Notes, &c.BillingDay, &archived, &created, &updated); err != nil {
+	if err := r.Scan(&c.ID, &c.TeamID, &c.Name, &c.Email, &c.Details, &c.Currency, &c.Notes, &c.BillingDay, &c.BillingEndDay, &archived, &created, &updated); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return model.Client{}, ErrNotFound
 		}
@@ -119,7 +119,7 @@ func (d *DB) CreateClient(ctx context.Context, request appmodel.ClientCreateRequ
 	if err := validClientCurrency(request.Currency); err != nil {
 		return model.Client{}, err
 	}
-	billingDay, err := validBillingDay(request.BillingDay)
+	billingDay, billingEndDay, err := validBillingPeriod(request.BillingDay, request.BillingEndDay)
 	if err != nil {
 		return model.Client{}, err
 	}
@@ -134,10 +134,10 @@ func (d *DB) CreateClient(ctx context.Context, request appmodel.ClientCreateRequ
 	now := FormatTime(d.currentTime().UTC())
 	var id int64
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO clients (team_id, name, email, details, currency, notes, billing_day, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		`INSERT INTO clients (team_id, name, email, details, currency, notes, billing_day, billing_end_day, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 		request.TeamID, name, strings.TrimSpace(request.Email), strings.TrimSpace(request.Details),
-		request.Currency, strings.TrimSpace(request.Notes), billingDay, now, now).Scan(&id)
+		request.Currency, strings.TrimSpace(request.Notes), billingDay, billingEndDay, now, now).Scan(&id)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return model.Client{}, ErrDuplicate
@@ -172,13 +172,20 @@ func (d *DB) UpdateClient(ctx context.Context, request appmodel.ClientUpdateRequ
 	}
 	// A rule arriving from a form is untrusted: a day the schema cannot hold is
 	// refused here rather than stored and normalized on every read.
-	billingDay := 0
-	if request.Update.BillingDay != nil {
-		day, err := validBillingDay(*request.Update.BillingDay)
+	billingDay, billingEndDay := 0, 0
+	if request.Update.BillingDay != nil || request.Update.BillingEndDay != nil {
+		day, endDay := model.DefaultBillingDay, model.DefaultBillingEndDay
+		if request.Update.BillingDay != nil {
+			day = *request.Update.BillingDay
+		}
+		if request.Update.BillingEndDay != nil {
+			endDay = *request.Update.BillingEndDay
+		}
+		start, end, err := validBillingPeriod(day, endDay)
 		if err != nil {
 			return model.Client{}, err
 		}
-		billingDay = day
+		billingDay, billingEndDay = start, end
 	}
 	tx, err := d.sql.BeginTx(ctx, nil)
 	if err != nil {
@@ -205,9 +212,9 @@ func (d *DB) UpdateClient(ctx context.Context, request appmodel.ClientUpdateRequ
 		query += `, currency = ?`
 		args = append(args, currency)
 	}
-	if request.Update.BillingDay != nil {
-		query += `, billing_day = ?`
-		args = append(args, billingDay)
+	if billingDay > 0 {
+		query += `, billing_day = ?, billing_end_day = ?`
+		args = append(args, billingDay, billingEndDay)
 	}
 	if request.Update.Archived != nil {
 		query += `, archived = ?`
@@ -239,17 +246,21 @@ func validClientCurrency(currency string) error {
 	return nil
 }
 
-// validBillingDay accepts the days a period may start on: 1 is the calendar
-// month and 28 is the last day every month has, so no rule needs clamping in
-// February.
-func validBillingDay(day int) (int, error) {
+// validBillingPeriod accepts the window a card may carry: the start is a day
+// every month has (1 to 28), and the end is any day to 31, where 31 is the
+// month's last day and 0 means "the day before the start" for a row written
+// before the end existed.
+func validBillingPeriod(day, endDay int) (int, int, error) {
 	if day == 0 {
 		day = model.DefaultBillingDay
 	}
 	if day < model.DefaultBillingDay || day > model.MaxBillingDay {
-		return 0, appmodel.FieldError{Field: "billing_day"}
+		return 0, 0, appmodel.FieldError{Field: "billing_day"}
 	}
-	return day, nil
+	if endDay != 0 && (endDay < 1 || endDay > model.DefaultBillingEndDay) {
+		return 0, 0, appmodel.FieldError{Field: "billing_end_day"}
+	}
+	return day, model.NormalizeBillingEndDay(endDay, day), nil
 }
 
 // ProjectBudgetSummaries prices what each project has consumed so far.

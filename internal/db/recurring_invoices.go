@@ -47,25 +47,25 @@ func (d *DB) RecurringWorkspaces(ctx context.Context) ([]appmodel.RecurringWorks
 }
 
 // clientBillingDays reads the period rule of every client card in a workspace.
-// One query per workspace rather than per project: the schedule looks the day
+// One query per workspace rather than per project: the schedule looks the rule
 // up by the project's client id.
-func (d *DB) clientBillingDays(ctx context.Context, teamID int64) (map[int64]int, error) {
+func (d *DB) clientBillingDays(ctx context.Context, teamID int64) (map[int64]appmodel.BillingWindow, error) {
 	rows, err := d.sql.QueryContext(ctx,
-		`SELECT id, billing_day FROM clients WHERE team_id = ?`, teamID)
+		`SELECT id, billing_day, billing_end_day FROM clients WHERE team_id = ?`, teamID)
 	if err != nil {
-		return nil, fmt.Errorf("list client billing days of team %d: %w", teamID, err)
+		return nil, fmt.Errorf("list client billing periods of team %d: %w", teamID, err)
 	}
 	defer rows.Close()
-	days := map[int64]int{}
+	windows := map[int64]appmodel.BillingWindow{}
 	for rows.Next() {
 		var clientID int64
-		var day int
-		if err := rows.Scan(&clientID, &day); err != nil {
+		var window appmodel.BillingWindow
+		if err := rows.Scan(&clientID, &window.StartDay, &window.EndDay); err != nil {
 			return nil, err
 		}
-		days[clientID] = day
+		windows[clientID] = window
 	}
-	return days, rows.Err()
+	return windows, rows.Err()
 }
 
 // ClaimRecurringInvoiceLetter marks the ready-to-issue letter for this month as

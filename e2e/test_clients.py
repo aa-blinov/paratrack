@@ -268,15 +268,26 @@ def main() -> int:
         trigger.click()
         listbox = page.locator('[role="listbox"]').last
         expect(listbox).to_be_visible(timeout=5000)
-        option = listbox.locator('[role="option"]').filter(has_text="с 25-го числа").first
+        option = listbox.locator('[role="option"]').filter(has_text="25-го числа").first
         expect(option).to_be_visible(timeout=5000)
         option.click()
         page.wait_for_timeout(200)
-        # The day travels in the form's own field, so read it before saving: a
-        # select that only repaints its label would otherwise pass the check
-        # below with the old rule still stored.
+        # The two days travel in the form's own fields, so read them before
+        # saving: a select that only repaints its label would otherwise pass the
+        # check below with the old rule still stored.
         check("the picker wrote the day into the form",
               row_form.locator('input[name="billing_day"]').input_value() == "25")
+        check("the end of the period is a day of its own",
+              row_form.locator('input[name="billing_end_day"]').input_value() == "31")
+        # The 25th to the 24th is the rule the studios asked for: choose the end
+        # the way the start was chosen.
+        row_form.locator("[id$='-billing-end-day']").first.click()
+        ends = page.locator('[role="listbox"]').last
+        expect(ends).to_be_visible(timeout=5000)
+        end_option = ends.locator('[role="option"]').filter(has_text="24-е число").first
+        expect(end_option).to_be_visible(timeout=5000)
+        end_option.click()
+        page.wait_for_timeout(200)
         row_form.locator('button[type="submit"]').first.click()
         page.wait_for_load_state("networkidle")
         check("the card saved", "Клиент сохранён" in page.content(), page.url)

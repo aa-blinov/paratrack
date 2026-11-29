@@ -88,7 +88,7 @@ func TestClientBillingDayReachesTheInvoiceForm(t *testing.T) {
 	}
 
 	invoices := payloadOf(t, e, "/invoices")
-	start, end := model.LastCompletedBillingPeriod(25, time.Now(), time.Now().Location())
+	start, end := model.LastCompletedBillingPeriod(25, 24, time.Now(), time.Now().Location())
 	wantStart, wantEnd := start.Format("2006-01-02"), end.AddDate(0, 0, -1).Format("2006-01-02")
 	options, _ := invoices["Projects"].([]any)
 	if len(options) == 0 {
@@ -139,6 +139,54 @@ func TestClientBillingDayReachesTheInvoiceForm(t *testing.T) {
 	if day != model.DefaultBillingDay {
 		t.Fatalf("the form saved day %d, want the calendar month back", day)
 	}
+}
+
+// A client billed twice a month runs from the 1st to the 15th: the form offers
+// the first half that closed, and the card says so in words.
+func TestShortBillingPeriodReachesTheInvoiceForm(t *testing.T) {
+	e := newAPIEnv(t)
+	e.register("billing-short@x.test")
+	e.chooseSections("studio")
+
+	e.do("POST", "/clients", url.Values{
+		"name": {"Половина"}, "billing_day": {"1"}, "billing_end_day": {"15"},
+	}, nil).Body.Close()
+	var clientID int64
+	if err := e.db.TestSQL().QueryRowContext(t.Context(),
+		`SELECT id FROM clients WHERE name = 'Половина'`).Scan(&clientID); err != nil {
+		t.Fatalf("the card was not saved: %v", err)
+	}
+	created := readBody(t, e.do("POST", "/api/projects", url.Values{"name": {"Этап"}, "color": {"#2563eb"}}, map[string]string{"Accept": "application/json"}))
+	var project struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(created), &project); err != nil {
+		t.Fatalf("decode project: %v (%s)", err, created)
+	}
+	if _, err := e.db.TestSQL().ExecContext(t.Context(),
+		`UPDATE projects SET client_id = ? WHERE id = ?`, clientID, project.ID); err != nil {
+		t.Fatalf("link the project to the card: %v", err)
+	}
+
+	invoices := payloadOf(t, e, "/invoices")
+	start, end := model.LastCompletedBillingPeriod(1, 15, time.Now(), time.Now().Location())
+	wantStart, wantEnd := start.Format("2006-01-02"), end.AddDate(0, 0, -1).Format("2006-01-02")
+	options, _ := invoices["Projects"].([]any)
+	for _, raw := range options {
+		option, _ := raw.(map[string]any)
+		if option["ID"] != float64(project.ID) {
+			continue
+		}
+		if option["BillingEndDay"] != float64(15) {
+			t.Fatalf("the option ends on day %v, want 15", option["BillingEndDay"])
+		}
+		if option["PeriodStart"] != wantStart || option["PeriodEnd"] != wantEnd {
+			t.Fatalf("the form offers %v..%v, want %s..%s",
+				option["PeriodStart"], option["PeriodEnd"], wantStart, wantEnd)
+		}
+		return
+	}
+	t.Fatalf("the project is missing from the form: %s", mustJSON(t, invoices))
 }
 
 // A day no month is guaranteed to have is refused: the schedule would otherwise

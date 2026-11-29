@@ -73,9 +73,12 @@ CREATE TABLE IF NOT EXISTS clients (
     details TEXT NOT NULL DEFAULT '',
     currency TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
-    -- The day of the month this client's billing period starts (1 = the
-    -- calendar month). Their books, not the workspace's.
+    -- The window this client's books close on: the day the period starts (1 =
+    -- the calendar month) and the day it closes (31 = the month's last day, and
+    -- an end before the start closes in the next month). Their rule, not the
+    -- workspace's.
     billing_day BIGINT NOT NULL DEFAULT 1,
+    billing_end_day BIGINT NOT NULL DEFAULT 31,
     archived BIGINT NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') || '000Z'),
     updated_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') || '000Z'),

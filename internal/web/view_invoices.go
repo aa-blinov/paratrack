@@ -86,10 +86,10 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 	// Each client's billing period start day, by client id: the form offers the
 	// window that client's books closed on instead of the calendar month, so a
 	// customer billed from the 25th does not need the dates typed in again.
-	billingDays := map[int64]int{}
+	billingWindows := map[int64][2]int{}
 	if catalog, err := s.services.Clients.List(r.Context(), appmodel.ClientCatalogQuery{TeamID: teamID(r), IncludeArchived: true}); err == nil {
 		for _, client := range catalog {
-			billingDays[client.ID] = client.BillingDay
+			billingWindows[client.ID] = [2]int{client.BillingDay, client.BillingEndDay}
 		}
 	}
 	unbilledSince := map[int64]time.Time{}
@@ -102,8 +102,10 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 			ID: project.ID, Name: project.Name, Selected: project.ID == want,
 			Eligible: projectOption.Eligible, HasClientCard: projectOption.Client.Card,
 		}
-		option.BillingDay = billingDays[project.ClientID]
-		option.PeriodStart, option.PeriodEnd = clientPeriodDates(option.BillingDay, unbilledSince[project.ID], now)
+		window := billingWindows[project.ClientID]
+		option.BillingDay, option.BillingEndDay = window[0], window[1]
+		option.BillingLabel = billingPeriodLabel(resolveLang(r), option.BillingDay, option.BillingEndDay)
+		option.PeriodStart, option.PeriodEnd = clientPeriodDates(option.BillingDay, option.BillingEndDay, unbilledSince[project.ID], now)
 		// The rate prices every line of a draft, yet nothing on the page said
 		// what it was: a person had to open the project to learn the number
 		// the form was about to multiply by. The workspace currency is the
@@ -146,20 +148,23 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 }
 
 // clientPeriodDates is the window the invoice form offers for a client whose
-// books close on their own day, as the two dates the form takes: the start and
+// books close on their own days, as the two dates the form takes: the start and
 // the last day included.
 //
 // The calendar month keeps the form's own default (the running month up to
 // today), which is what every workspace is used to: a rule nobody set must not
-// change what the button does. For any other day the window is the one that
-// closed, and it starts no earlier than the unbilled time it is meant to bill:
-// 20 October to 24 November covers a client's period on the 25th while two
-// weeks of it are already invoiced.
-func clientPeriodDates(day int, unbilledSince time.Time, now time.Time) (string, string) {
-	if day == model.DefaultBillingDay || day < 1 || day > model.MaxBillingDay {
+// change what the button does. Any other rule gets the window that closed, and
+// it starts no earlier than the unbilled time it is meant to bill: 20 October
+// to 24 November covers a client's period on the 25th while two weeks of it are
+// already invoiced.
+func clientPeriodDates(day, endDay int, unbilledSince time.Time, now time.Time) (string, string) {
+	if day == model.DefaultBillingDay && endDay >= model.DefaultBillingEndDay {
 		return "", ""
 	}
-	start, end := model.LastCompletedBillingPeriod(day, now, now.Location())
+	if day < 1 || day > model.MaxBillingDay {
+		return "", ""
+	}
+	start, end := model.LastCompletedBillingPeriod(day, endDay, now, now.Location())
 	if !unbilledSince.IsZero() && unbilledSince.After(start) && unbilledSince.Before(end) {
 		start = time.Date(unbilledSince.Year(), unbilledSince.Month(), unbilledSince.Day(), 0, 0, 0, 0, now.Location())
 	}

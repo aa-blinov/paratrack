@@ -147,8 +147,8 @@ func (s *Service) recurringOne(ctx context.Context, workspace RecurringWorkspace
 		// is read off the card the project points at. The end stays exclusive,
 		// the same midnight the manual form sends, so the draft matches one a
 		// manager made by hand for the same window.
-		start, end := model.LastCompletedBillingPeriod(
-			workspace.ClientBillingDays[project.ClientID], local, workspace.Zone)
+		startDay, endDay := workspace.ClientBillingWindow(project.ClientID)
+		start, end := model.LastCompletedBillingPeriod(startDay, endDay, local, workspace.Zone)
 		// A project without a rate of its own is billed at its people's rates,
 		// as the invoice lines already price it. A period with no price at all
 		// comes back as "nothing to bill" below, so a zero draft never exists.

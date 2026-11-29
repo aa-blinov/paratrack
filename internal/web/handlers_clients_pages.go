@@ -48,9 +48,9 @@ type clientRow struct {
 	Currency string
 	Archived bool
 	Projects int
-	// BillingDay is the day of the month this client's period starts (1 = the
-	// calendar month); the edit form shows it as the saved rule.
-	BillingDay int
+	// BillingDay and BillingEndDay are the saved period; the edit form shows
+	// both as the rule it is.
+	BillingDay, BillingEndDay int
 	// Labels are pre-formatted server-side so the table cannot disagree with
 	// the duration and money formats the rest of the app uses.
 	TrackedLabel  string
@@ -118,7 +118,10 @@ func (s *Server) handleClientsList(w http.ResponseWriter, r *http.Request) {
 	manage := canManage(r)
 	rows := make([]clientRow, 0, len(cards))
 	for _, c := range cards {
-		row := clientRow{ID: c.ID, Name: c.Name, Currency: c.Currency, Archived: c.Archived, BillingDay: c.BillingDay}
+		row := clientRow{
+			ID: c.ID, Name: c.Name, Currency: c.Currency, Archived: c.Archived,
+			BillingDay: c.BillingDay, BillingEndDay: c.BillingEndDay,
+		}
 		if manage {
 			row.Email, row.Details, row.Notes = c.Email, c.Details, c.Notes
 		}
@@ -236,14 +239,14 @@ func (s *Server) handleClientCreate(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/clients?flash="+encodeFlash(false, "clients.saveFailed"), http.StatusSeeOther)
 		return
 	}
-	billingDay, ok := billingDayFromForm(w, r, "/clients")
+	billingDay, billingEndDay, ok := billingPeriodFromForm(w, r, "/clients")
 	if !ok {
 		return
 	}
 	_, err := s.services.Clients.Create(r.Context(), appmodel.ClientCreateRequest{
 		TeamID: teamID(r), CallerID: authenticatedUserID(r), Name: name, Email: email,
 		Details: r.FormValue("details"), Currency: currency, Notes: r.FormValue("notes"),
-		BillingDay: billingDay,
+		BillingDay: billingDay, BillingEndDay: billingEndDay,
 	})
 	if err != nil {
 		http.Redirect(w, r, "/clients?flash="+encodeFlash(false, s.clientFlashError(err, lang)), http.StatusSeeOther)
@@ -283,7 +286,7 @@ func (s *Server) handleClientUpdate(w http.ResponseWriter, r *http.Request) {
 		s.redirectClientFlash(w, r, id, encodeFlash(false, "clients.saveFailed"))
 		return
 	}
-	billingDay, ok := billingDayFromForm(w, r, "/clients")
+	billingDay, billingEndDay, ok := billingPeriodFromForm(w, r, "/clients")
 	if !ok {
 		return
 	}
@@ -291,7 +294,8 @@ func (s *Server) handleClientUpdate(w http.ResponseWriter, r *http.Request) {
 		TeamID: teamID(r), ClientID: id, CallerID: authenticatedUserID(r),
 		Update: appmodel.ClientUpdate{
 			Name: name, Email: email, Details: r.FormValue("details"),
-			Notes: r.FormValue("notes"), Currency: &currency, BillingDay: &billingDay,
+			Notes: r.FormValue("notes"), Currency: &currency,
+			BillingDay: &billingDay, BillingEndDay: &billingEndDay,
 		},
 	})
 	if err != nil {
@@ -349,24 +353,41 @@ func (s *Server) handleClientRestore(w http.ResponseWriter, r *http.Request) {
 
 func clientUpdatePreserving(c model.Client) appmodel.ClientUpdate {
 	currency := c.Currency
-	billingDay := c.BillingDay
+	billingDay, billingEndDay := c.BillingDay, c.BillingEndDay
 	return appmodel.ClientUpdate{
 		Name: c.Name, Email: c.Email, Details: c.Details, Notes: c.Notes, Currency: &currency,
-		BillingDay: &billingDay,
+		BillingDay: &billingDay, BillingEndDay: &billingEndDay,
 	}
 }
 
-// billingDayFromForm reads the period start day of a client card. The field is
-// a select of allowed days, so a value outside them is a broken request rather
-// than a rule worth storing; the message names the field.
-func billingDayFromForm(w http.ResponseWriter, r *http.Request, back string) (int, bool) {
-	raw := strings.TrimSpace(r.FormValue("billing_day"))
+// billingPeriodFromForm reads the two days a client card's period runs between.
+// Both fields are selects of allowed days, so a value outside them is a broken
+// request rather than a rule worth storing; the message names the field.
+func billingPeriodFromForm(w http.ResponseWriter, r *http.Request, back string) (int, int, bool) {
+	day, dayOK := billingDayValue(r.FormValue("billing_day"), model.DefaultBillingDay, model.MaxBillingDay)
+	if !dayOK {
+		http.Redirect(w, r, back+"?flash="+encodeFlash(false, "clients.billingDayInvalid"), http.StatusSeeOther)
+		return 0, 0, false
+	}
+	// A request that names only the start keeps the rule the start had on its
+	// own before the end existed: the day before it. The form always sends both.
+	endDay, endOK := billingDayValue(r.FormValue("billing_end_day"), 0, model.DefaultBillingEndDay)
+	if !endOK {
+		http.Redirect(w, r, back+"?flash="+encodeFlash(false, "clients.billingEndDayInvalid"), http.StatusSeeOther)
+		return 0, 0, false
+	}
+	return day, model.NormalizeBillingEndDay(endDay, day), true
+}
+
+// billingDayValue reads one day of a period: empty is the field's own default,
+// and anything outside the range the rule can hold is refused.
+func billingDayValue(raw string, fallback, max int) (int, bool) {
+	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return model.DefaultBillingDay, true
+		return fallback, true
 	}
 	day, err := strconv.Atoi(raw)
-	if err != nil || day < model.DefaultBillingDay || day > model.MaxBillingDay {
-		http.Redirect(w, r, back+"?flash="+encodeFlash(false, "clients.billingDayInvalid"), http.StatusSeeOther)
+	if err != nil || day < 1 || day > max {
 		return 0, false
 	}
 	return day, true
@@ -550,14 +571,15 @@ type clientDetailRow struct {
 	Notes    string
 	Currency string
 	Archived bool
-	// BillingDay and BillingPeriod say when this client's books close: the day
-	// of the month their period starts, and the same rule written out.
-	BillingDay    int
-	BillingPeriod string
-	TrackedLabel  string
-	BilledLabel   string
-	UnbilledLabel string
-	BilledTotal   string
+	// BillingDay, BillingEndDay and BillingPeriod say when this client's books
+	// close: the two days of the month their period runs between, and the same
+	// rule written out.
+	BillingDay, BillingEndDay int
+	BillingPeriod             string
+	TrackedLabel              string
+	BilledLabel               string
+	UnbilledLabel             string
+	BilledTotal               string
 	// Tags are shown to every member; only a manager changes them (CRM-18).
 	Tags []string
 }
@@ -696,7 +718,8 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 		Client: clientDetailRow{
 			ID: card.ID, Name: card.Name, Currency: card.Currency, Archived: card.Archived,
 			TrackedLabel: fmtDur(r, int(seconds)), Tags: tags,
-			BillingDay: card.BillingDay, BillingPeriod: billingPeriodLabel(lang, card.BillingDay),
+			BillingDay: card.BillingDay, BillingEndDay: card.BillingEndDay,
+			BillingPeriod: billingPeriodLabel(lang, card.BillingDay, card.BillingEndDay),
 		},
 	}
 	if manage {
@@ -713,11 +736,14 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 
 // billingPeriodLabel writes the period rule as a person reads it: the calendar
 // month when nobody chose a day, and otherwise the span it closes on.
-func billingPeriodLabel(lang i18n.Lang, day int) string {
-	if day <= model.DefaultBillingDay || day > model.MaxBillingDay {
+func billingPeriodLabel(lang i18n.Lang, day, endDay int) string {
+	if day <= model.DefaultBillingDay && endDay >= model.DefaultBillingEndDay {
 		return i18n.T(lang, "clients.billingCalendar")
 	}
-	return fmt.Sprintf(i18n.T(lang, "clients.billingSpan"), strconv.Itoa(day), strconv.Itoa(day-1))
+	if endDay >= model.DefaultBillingEndDay {
+		return fmt.Sprintf(i18n.T(lang, "clients.billingToMonthEnd"), strconv.Itoa(day))
+	}
+	return fmt.Sprintf(i18n.T(lang, "clients.billingSpan"), strconv.Itoa(day), strconv.Itoa(endDay))
 }
 
 // currencySourceLabel names the rule that produced a document's currency.

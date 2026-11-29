@@ -469,26 +469,36 @@ func TestClientBillingDayIsSavedAndDefaultsToTheMonth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if monthly.BillingDay != model.DefaultBillingDay {
-		t.Fatalf("new card bills day %d, want the calendar month", monthly.BillingDay)
+	if monthly.BillingDay != model.DefaultBillingDay || monthly.BillingEndDay != model.DefaultBillingEndDay {
+		t.Fatalf("new card bills %d..%d, want the calendar month", monthly.BillingDay, monthly.BillingEndDay)
 	}
-	custom, err := d.CreateClient(ctx, appmodel.ClientCreateRequest{TeamID: teamID, CallerID: owner, Name: "Двадцать пятое", BillingDay: 25})
+	custom, err := d.CreateClient(ctx, appmodel.ClientCreateRequest{TeamID: teamID, CallerID: owner, Name: "Двадцать пятое", BillingDay: 25, BillingEndDay: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if custom.BillingDay != 25 {
-		t.Fatalf("created card bills day %d, want 25", custom.BillingDay)
+	if custom.BillingDay != 25 || custom.BillingEndDay != 24 {
+		t.Fatalf("created card bills %d..%d, want 25..24", custom.BillingDay, custom.BillingEndDay)
 	}
-	day := 15
+	// A period that closes inside the month is the other half of the rule: a
+	// client billed twice a month runs from the 1st to the 15th.
+	day, endDay := 1, 15
 	updated, err := d.UpdateClient(ctx, appmodel.ClientUpdateRequest{
 		TeamID: teamID, ClientID: custom.ID, CallerID: owner,
-		Update: appmodel.ClientUpdate{Name: custom.Name, BillingDay: &day},
+		Update: appmodel.ClientUpdate{Name: custom.Name, BillingDay: &day, BillingEndDay: &endDay},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.BillingDay != 15 {
-		t.Fatalf("updated card bills day %d, want 15", updated.BillingDay)
+	if updated.BillingDay != 1 || updated.BillingEndDay != 15 {
+		t.Fatalf("updated card bills %d..%d, want 1..15", updated.BillingDay, updated.BillingEndDay)
+	}
+	// An end day a month may not have is refused, like the start.
+	bad := 32
+	if _, err := d.UpdateClient(ctx, appmodel.ClientUpdateRequest{
+		TeamID: teamID, ClientID: custom.ID, CallerID: owner,
+		Update: appmodel.ClientUpdate{Name: custom.Name, BillingDay: &day, BillingEndDay: &bad},
+	}); err == nil {
+		t.Fatal("an end day of 32 was accepted")
 	}
 	// A day no month is guaranteed to have is refused rather than stored and
 	// clamped on every read.

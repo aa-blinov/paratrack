@@ -69,6 +69,11 @@ var columnMigrations = []struct {
 	// workspace's month ends, and the invoice form and the schedule both need
 	// that rule before anyone types the period in. Older cards bill the month.
 	{"clients", "billing_day", "BIGINT NOT NULL DEFAULT 1"},
+	// The day that period closes on: 31 is the month's last day, and an end
+	// before the start closes in the next month, which is how "25 to 24" is
+	// written. migrateClientBillingEnd gives the cards written before this
+	// column the end they had implicitly, the day before their start.
+	{"clients", "billing_end_day", "BIGINT NOT NULL DEFAULT 31"},
 	{"sessions", "paused_at", "TEXT"},
 	{"sessions", "accumulated_seconds", "BIGINT NOT NULL DEFAULT 0"},
 	{"sessions", "last_resume_at", "TEXT"},

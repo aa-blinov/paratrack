@@ -369,6 +369,20 @@ func (d *DB) migrateTasksSection(ctx context.Context) error {
 	return err
 }
 
+// migrateClientBillingEnd gives the cards written before the end day existed
+// the end they had implicitly: a period that starts on the 25th closes on the
+// 24th. Without it every such card would read as "25 to the last day of the
+// month" and one client's invoices would cover a week more than the contract.
+func (d *DB) migrateClientBillingEnd(ctx context.Context) error {
+	_, err := d.runDataMigration(ctx, "client billing end day", func(tx *Tx) error {
+		_, err := tx.ExecContext(ctx,
+			`UPDATE clients SET billing_end_day = billing_day - 1 WHERE billing_day > 1 AND billing_end_day = ?`,
+			model.DefaultBillingEndDay)
+		return err
+	})
+	return err
+}
+
 // migratePayrollAdjustmentKind marks the bonuses and deductions added before
 // payroll lines carried a kind. They were told apart from a salary line only
 // by the " — " their label is built with, which is the one signal there is.

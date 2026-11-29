@@ -18,11 +18,12 @@ import type { ClientRow, ClientsPageData, CurrencyOption } from "@/dashboard/typ
 // пустое значение — поэтому служебный пункт, который в форму уходит как "".
 const inheritCurrency = "__workspace_currency__"
 
-const blankClient = { Name: "", Email: "", Details: "", Notes: "", Currency: "", BillingDay: 1 }
+const blankClient = { Name: "", Email: "", Details: "", Notes: "", Currency: "", BillingDay: 1, BillingEndDay: 31 }
 
-// Дни, с которых может начинаться период: 28-е есть в любом месяце, поэтому
-// правило не нужно подрезать в феврале. 1-е — календарный месяц.
-const billingDays = Array.from({ length: 28 }, (_, index) => index + 1)
+// Начало периода — день, который есть в любом месяце (1-е — календарный месяц),
+// конец — любой день до 31, где 31 значит «последний день месяца».
+const billingStartDays = Array.from({ length: 28 }, (_, index) => index + 1)
+const billingEndDays = Array.from({ length: 31 }, (_, index) => index + 1)
 
 // Поля формы создания и правки одни и те же: бэкенд ждёт одинаковый набор в
 // обоих POST, и держать две копии значит дать им разойтись.
@@ -30,17 +31,19 @@ function ClientFields({ id, lang, currencies, values, autoFocus = false }: {
   id: string
   lang: string
   currencies: CurrencyOption[]
-  values: { Name: string; Email: string; Details: string; Notes: string; Currency: string; BillingDay: number }
+  values: { Name: string; Email: string; Details: string; Notes: string; Currency: string; BillingDay: number; BillingEndDay: number }
   autoFocus?: boolean
 }) {
   const [currency, setCurrency] = React.useState(values.Currency || inheritCurrency)
   const [billingDay, setBillingDay] = React.useState(String(values.BillingDay || 1))
+  const [billingEndDay, setBillingEndDay] = React.useState(String(values.BillingEndDay || 31))
 
   return <>
     <input type="hidden" name="currency" value={currency === inheritCurrency ? "" : currency} />
     {/* Как и валюта: значение уходит скрытым полем, а не нативным селектом
         Radix, чтобы отправлялось ровно то, что видно на экране. */}
     <input type="hidden" name="billing_day" value={billingDay} />
+    <input type="hidden" name="billing_end_day" value={billingEndDay} />
     <div className="space-y-2 sm:col-span-2">
       <Label htmlFor={`${id}-name`}>{t(lang, "clients.name")}</Label>
       <Input id={`${id}-name`} name="name" required minLength={1} defaultValue={values.Name} placeholder={t(lang, "clients.namePlaceholder")} autoFocus={autoFocus} />
@@ -68,17 +71,28 @@ function ClientFields({ id, lang, currencies, values, autoFocus = false }: {
       </Select>
     </div>
     {/* Клиент считает период по своим книгам, а не по календарю студии: счёт
-        с 25-го по 24-е иначе каждый месяц собирают руками. */}
-    <div className="space-y-2">
+        с 25-го по 24-е иначе каждый месяц собирают руками, а кто платит дважды
+        в месяц — тем более. */}
+    <div className="space-y-2 sm:col-span-2">
       <Label htmlFor={`${id}-billing-day`}>{t(lang, "clients.billingDay")}</Label>
-      <Select value={billingDay} onValueChange={setBillingDay}>
-        <SelectTrigger id={`${id}-billing-day`} className="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {billingDays.map(day => <SelectItem key={day} value={String(day)}>
-            {day === 1 ? t(lang, "clients.billingCalendar") : t(lang, "clients.billingDayOption", day)}
-          </SelectItem>)}
-        </SelectContent>
-      </Select>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground">{t(lang, "clients.billingFrom")}</span>
+        <Select value={billingDay} onValueChange={setBillingDay}>
+          <SelectTrigger id={`${id}-billing-day`} className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {billingStartDays.map(day => <SelectItem key={day} value={String(day)}>{t(lang, "clients.billingDayOption", day)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <span className="text-xs text-muted-foreground">{t(lang, "clients.billingTo")}</span>
+        <Select value={billingEndDay} onValueChange={setBillingEndDay}>
+          <SelectTrigger id={`${id}-billing-end-day`} aria-label={t(lang, "clients.billingEndDay")} className="w-56"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {billingEndDays.map(day => <SelectItem key={day} value={String(day)}>
+              {day === 31 ? t(lang, "clients.billingToLastDay") : t(lang, "clients.billingEndDayOption", day)}
+            </SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
       <p className="text-xs text-muted-foreground">{t(lang, "clients.billingDayHint")}</p>
     </div>
   </>
