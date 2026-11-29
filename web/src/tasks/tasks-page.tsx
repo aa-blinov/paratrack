@@ -124,7 +124,8 @@ export function TasksPage({ data }: { data: TasksData }) {
       <div>
         <h1 className="type-page">{t(lang, "tasks.title")}</h1>
       </div>
-      <nav className="flex items-center gap-1" aria-label={t(lang, "tasks.title")}>
+      {/* Wraps: four tabs are 350px wide together, and a 320px phone cut «Отчёт». */}
+      <nav className="flex flex-wrap items-center gap-1" aria-label={t(lang, "tasks.title")}>
         <Button asChild variant={data.View === "table" ? "secondary" : "ghost"} size="sm"><a href={viewHref("table")} aria-current={data.View === "table" ? "page" : undefined}>{t(lang, "tasks.table")}</a></Button>
         <Button asChild variant={data.View === "board" ? "secondary" : "ghost"} size="sm"><a href={viewHref("board")} aria-current={data.View === "board" ? "page" : undefined}>{t(lang, "tasks.board")}</a></Button>
         <Button asChild variant={archivedView ? "secondary" : "ghost"} size="sm"><a href={viewHref("archive")} aria-current={archivedView ? "page" : undefined}>{t(lang, "tasks.archiveTab")}</a></Button>
