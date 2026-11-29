@@ -340,6 +340,9 @@ export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
         <TableFooter><TableRow className="border-t font-semibold"><TableCell className="p-2">{t(lang, "pdf.total")}</TableCell><TableCell className="whitespace-nowrap p-2 text-right font-mono">{inv.Hours}</TableCell><TableCell /><TableCell className="whitespace-nowrap p-2 text-right font-mono">{inv.Total}{inv.VATIncluded && <span className="block text-xs font-normal text-muted-foreground">{inv.VATIncluded}</span>}</TableCell></TableRow></TableFooter>
       </Table></div>
       {inv.VATNote && <p className="text-sm">{inv.VATNote}</p>}
+      {/* Пакет часов: сколько из него списал этот документ и что осталось.
+          Клиентский бухгалтер читает остаток здесь, а не в переписке (FIN-20). */}
+      {inv.PackageDrawnLabel && <p className="text-sm">{t(lang, "inv.packageDrawn", inv.PackageDrawnLabel, inv.PackageLeftLabel)}</p>}
       {inv.Receipt && <p className="text-sm"><span className="text-muted-foreground">{t(lang, "inv.receipt")}:</span> <span className="break-all">{inv.Receipt}</span></p>}
       {inv.PaymentURL && <p className="text-sm"><span className="text-muted-foreground">{t(lang, "inv.payOnline")}:</span> <a href={inv.PaymentURL} className="break-all underline-offset-4 hover:underline">{inv.PaymentURL}</a></p>}
       {inv.Notes && <p className="whitespace-pre-line text-sm">{inv.Notes}</p>}

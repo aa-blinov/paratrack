@@ -9,6 +9,7 @@ import type { ClientDetailData, ClientDetailInvoice, ClientDetailProject } from 
 import { ColorMark } from "@/components/color-mark"
 import { ClientTags } from "@/clients/client-tags"
 import { ClientEntities } from "@/clients/client-entities"
+import { ClientPackages } from "@/clients/client-packages"
 
 function InvoiceStatus({ lang, status }: { lang: string; status: string }) {
   // Как в invoices-page: цвет статуса живёт в роли .doc-status, а variant
@@ -107,6 +108,13 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
         по ней понятно, от чьего имени приходит счёт. */}
     {(data.CanManage || client.Entities.length > 0) && <Card><CardContent className="p-5">
       <ClientEntities lang={lang} csrf={data.CSRFToken} clientID={client.ID} entities={client.Entities ?? []} canManage={data.CanManage} />
+    </CardContent></Card>}
+
+    {/* Пакет часов: клиент платит вперёд, документы списывают часы из пула,
+        и остаток переходит в следующий период. Секция про деньги, поэтому
+        её видит тот, кто выставляет (D-2). */}
+    {data.CanManage && <Card><CardContent className="p-5">
+      <ClientPackages lang={lang} csrf={data.CSRFToken} clientID={client.ID} packages={client.Packages ?? []} canManage={data.CanManage} />
     </CardContent></Card>}
 
     {/* Пустое поле не рисуем: заголовок без текста обесценивает сам факт его отсутствия. */}

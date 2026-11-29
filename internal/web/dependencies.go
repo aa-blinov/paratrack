@@ -107,6 +107,12 @@ type ClientWorkflow interface {
 	CreateEntity(context.Context, appmodel.ClientEntityCreateRequest) (model.ClientEntity, error)
 	UpdateEntity(context.Context, appmodel.ClientEntityUpdateRequest) (model.ClientEntity, error)
 	ArchiveEntity(context.Context, appmodel.ClientEntityArchiveRequest) (model.ClientEntity, error)
+	// The packages of prepaid hours (FIN-20): what a client bought, what the
+	// issued documents drew, and what is left.
+	Packages(context.Context, appmodel.HourPackageListQuery) ([]model.HourPackage, error)
+	CreatePackage(context.Context, appmodel.HourPackageCreateRequest) (model.HourPackage, error)
+	DeletePackage(context.Context, appmodel.HourPackageDeleteRequest) error
+	SetPackageArchived(context.Context, appmodel.HourPackageArchiveRequest) error
 }
 
 // AuditWorkflow is the audit query and recording surface used by HTTP routes.
@@ -343,6 +349,11 @@ type ProjectCommands interface {
 	Update(context.Context, appmodel.ProjectUpdateRequest) (model.Project, error)
 	UpdateBySlug(context.Context, appmodel.ProjectSlugUpdateRequest) (model.Project, error)
 	UpdateRate(context.Context, appmodel.ProjectRateRequest) error
+	// The estimate stages of a project (FIN-21).
+	Stages(context.Context, appmodel.ProjectStageListQuery) ([]model.ProjectStage, error)
+	CreateStage(context.Context, appmodel.ProjectStageCreateRequest) (model.ProjectStage, error)
+	DeleteStage(context.Context, appmodel.ProjectStageDeleteRequest) error
+	SetStageArchived(context.Context, appmodel.ProjectStageArchiveRequest) error
 }
 
 // ProjectPageBuilding assembles cross-workflow data for project detail views.
@@ -406,6 +417,11 @@ type InvoiceQueries interface {
 	SaveIssuedSnapshot(context.Context, appmodel.InvoiceSnapshotSaveRequest) error
 	Reconcile(context.Context, appmodel.ReconcileQuery) ([]appmodel.ClientReconciliation, error)
 	ExportLines(context.Context, appmodel.InvoiceExportQuery) ([]appmodel.InvoiceExportLine, error)
+	// PackageDraw is what an issued document took from the client's prepaid
+	// hours (FIN-20).
+	PackageDraw(context.Context, appmodel.InvoiceLookupQuery) (*appmodel.InvoicePackageDraw, error)
+	// AccountantDesk lists the workspaces a bookkeeper serves (FIN-22).
+	AccountantDesk(context.Context, int64, string) ([]appmodel.AccountantWorkspace, error)
 	PaymentLedger(context.Context, appmodel.InvoiceExportQuery) ([]appmodel.PaymentLedgerRow, error)
 	StripeReady(context.Context, int64) (bool, error)
 	UnbilledProjectTime(context.Context, appmodel.UnbilledProjectQuery) ([]appmodel.UnbilledProject, error)

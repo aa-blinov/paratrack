@@ -32,6 +32,12 @@ type Reader interface {
 	OverlappingInvoices(context.Context, appmodel.InvoiceOverlapQuery) ([]string, error)
 	TrackedSecondsForInvoice(ctx context.Context, teamID, invoiceID int64) (int, error)
 	PaidCentsInMonth(ctx context.Context, teamID int64, fromDay, toDay string) (int, string, error)
+	// InvoicePackageDraw is what an issued document took from a client's
+	// prepaid hours (FIN-20).
+	InvoicePackageDraw(context.Context, appmodel.InvoiceLookupQuery) (*appmodel.InvoicePackageDraw, error)
+	// AccountantWorkspaces is the desk of a user who keeps books in more than
+	// one workspace (FIN-22).
+	AccountantWorkspaces(context.Context, int64, string) ([]appmodel.AccountantWorkspace, error)
 }
 
 // ProjectBillingReader provides the project catalog data needed to prepare

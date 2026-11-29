@@ -24,6 +24,8 @@ type ClientDirectoryStore interface {
 	ListClientEntities(context.Context, appmodel.ClientEntityListQuery) ([]model.ClientEntity, error)
 	ListTeamClientEntities(context.Context, int64) ([]model.ClientEntity, error)
 	GetClientEntity(context.Context, appmodel.ClientEntityScopeQuery) (model.ClientEntity, error)
+	// The packages of prepaid hours a card holds (FIN-39).
+	ListClientPackages(context.Context, appmodel.HourPackageListQuery) ([]model.HourPackage, error)
 }
 
 // ClientWriteStore provides atomic client mutations. Authorization is
@@ -35,6 +37,9 @@ type ClientWriteStore interface {
 	CreateClientEntity(context.Context, appmodel.ClientEntityCreateRequest) (model.ClientEntity, error)
 	UpdateClientEntity(context.Context, appmodel.ClientEntityUpdateRequest) (model.ClientEntity, error)
 	ArchiveClientEntity(context.Context, appmodel.ClientEntityArchiveRequest) (model.ClientEntity, error)
+	CreateClientPackage(context.Context, appmodel.HourPackageCreateRequest) (model.HourPackage, error)
+	DeleteClientPackage(context.Context, appmodel.HourPackageDeleteRequest) error
+	SetClientPackageArchived(context.Context, appmodel.HourPackageArchiveRequest) error
 }
 
 // ClientBudgetStore prices what projects have consumed. It lives behind the

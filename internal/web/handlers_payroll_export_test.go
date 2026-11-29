@@ -106,3 +106,52 @@ func TestInvoicesExportExcelDialectKeepsAnEmptyCountEmpty(t *testing.T) {
 		t.Fatalf("numbers must use a decimal comma in the Excel dialect: %q", lines[1])
 	}
 }
+
+// The export of an issued invoice carries what a 1С loading keys on: both sides'
+// requisites, the contract, the period billed and the VAT inside the amounts. The VAT
+// is the document's own, split across its lines so the rows still add up to it (FIN-19).
+func TestTheAccountantExportCarriesWhatOneCLoads(t *testing.T) {
+	var out bytes.Buffer
+	rows := []appmodel.InvoiceExportLine{
+		{
+			InvoiceID: 7, InvoiceNumber: "INV-1", IssuedAt: time.Date(2026, 10, 31, 9, 0, 0, 0, time.UTC),
+			Client: "ООО «Ромашка»", ClientINN: "7707083893", ClientKPP: "770701001",
+			SellerINN: "7701234567", SellerKPP: "770101001", Contract: "12/2026 от 01.10.2026",
+			PeriodFrom: "2026-10-01", PeriodTo: "2026-10-31", Label: "Сайт", Seconds: 5400,
+			RateCents: 250000, AmountCents: 375000, Currency: "RUB", Status: "sent", VATRate: 20,
+		},
+		{
+			InvoiceID: 7, InvoiceNumber: "INV-1", IssuedAt: time.Date(2026, 10, 31, 9, 0, 0, 0, time.UTC),
+			Client: "ООО «Ромашка»", ClientINN: "7707083893", ClientKPP: "770701001",
+			SellerINN: "7701234567", SellerKPP: "770101001", Contract: "12/2026 от 01.10.2026",
+			PeriodFrom: "2026-10-01", PeriodTo: "2026-10-31", Label: "Логотип", Seconds: 1800,
+			RateCents: 150000, AmountCents: 75000, Currency: "RUB", Status: "sent", VATRate: 20,
+		},
+	}
+	if err := writeInvoicesExportCSV(&out, rows, func(int64) string { return "ИП Иванов" }, time.UTC, csvDialect{lang: "ru"}); err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("one row per line and a header, got %d lines: %q", len(lines), out.String())
+	}
+	first := lines[1]
+	if !strings.Contains(first, `,7707083893,770701001,12/2026 от 01.10.2026,`) {
+		t.Fatalf("the buyer's requisites and the contract must be columns: %q", first)
+	}
+	if !strings.Contains(first, ",7701234567,770101001,2026-10-01,2026-10-31,") {
+		t.Fatalf("the seller's requisites and the period must be columns: %q", first)
+	}
+	if !strings.Contains(first, ",20,") {
+		t.Fatalf("the VAT rate must be a column: %q", first)
+	}
+	// 4500,00 ₽ with 20% inside it is 750,00 ₽ of VAT: 625 on the first line,
+	// 125 on the second, which is the document's own figure.
+	vat := func(line string) string {
+		fields := strings.Split(line, ",")
+		return fields[len(fields)-4]
+	}
+	if got := vat(lines[1]) + "/" + vat(lines[2]); got != "625.00/125.00" {
+		t.Fatalf("the VAT of the lines must add up to the document's 750,00: %s", got)
+	}
+}

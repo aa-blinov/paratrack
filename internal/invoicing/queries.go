@@ -48,6 +48,11 @@ func (s *Service) ExportLines(ctx context.Context, query appmodel.InvoiceExportQ
 		if !query.To.IsZero() && !issued.Before(query.To) {
 			continue
 		}
+		// The requisites are read from the details the document was issued
+		// with, not from the client card as it is today: an accountant loads
+		// the row that went to the client.
+		buyer := model.ParseRequisites(inv.ClientDetails)
+		seller := model.ParseRequisites(inv.SellerDetails)
 		for _, line := range item.Lines {
 			currency := line.Currency
 			if currency == "" {
@@ -58,6 +63,10 @@ func (s *Service) ExportLines(ctx context.Context, query appmodel.InvoiceExportQ
 				InvoiceNumber: inv.Number, IssuedAt: inv.CreatedAt, Client: inv.ClientName, Status: inv.Status,
 				Label: line.Label, Seconds: line.Seconds, RateCents: line.RateCents, AmountCents: line.AmountCents,
 				Currency: currency, UnapprovedWeeks: inv.UnapprovedWeeks,
+				ClientINN: buyer.INN, ClientKPP: buyer.KPP, Contract: inv.Contract,
+				SellerINN: seller.INN, SellerKPP: seller.KPP,
+				PeriodFrom: dayString(inv.PeriodStart), PeriodTo: dayString(inv.PeriodEnd),
+				VATRate: inv.VATRate,
 			})
 		}
 	}
@@ -368,10 +377,39 @@ func (s *Service) SaveIssuedSnapshot(ctx context.Context, request appmodel.Invoi
 	return s.reader.SaveInvoiceIssuedSnapshot(ctx, request)
 }
 
+// AccountantDesk lists the workspaces this user keeps books in, each with what is
+// still owed there: the one screen an accountant of nine studios works from
+// . Today is passed in so the overdue count follows the workspace day,
+// not the process clock.
+func (s *Service) AccountantDesk(ctx context.Context, userID int64, today string) ([]appmodel.AccountantWorkspace, error) {
+	if userID <= 0 {
+		return nil, ErrInvalidInvoice
+	}
+	return s.reader.AccountantWorkspaces(ctx, userID, today)
+}
+
+// PackageDraw reads what an issued invoice took from a client's prepaid hours,
+// or nil when it took nothing.
+func (s *Service) PackageDraw(ctx context.Context, query appmodel.InvoiceLookupQuery) (*appmodel.InvoicePackageDraw, error) {
+	if query.TeamID <= 0 || query.InvoiceID <= 0 {
+		return nil, ErrInvalidInvoice
+	}
+	return s.reader.InvoicePackageDraw(ctx, query)
+}
+
 // VoidReason reads why an invoice was voided.
 func (s *Service) VoidReason(ctx context.Context, query appmodel.InvoiceLookupQuery) (string, error) {
 	if query.TeamID <= 0 || query.InvoiceID <= 0 {
 		return "", ErrInvalidInvoice
 	}
 	return s.reader.InvoiceVoidReason(ctx, query)
+}
+
+// dayString writes a day as the documents and the exports state it, YYYY-MM-DD.
+// A zero day writes nothing, so a missing period cannot read as 0001-01-01.
+func dayString(day time.Time) string {
+	if day.IsZero() {
+		return ""
+	}
+	return day.Format("2006-01-02")
 }

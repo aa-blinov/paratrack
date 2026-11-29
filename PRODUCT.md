@@ -111,6 +111,14 @@ Against Toggl, Clockify and Harvest, four things hold together (confirmed):
 
 Confirmed by the code:
 
+- **Prepaid hours, estimate stages, an export 1С loads.** A client card holds packages of hours
+  bought in advance; issuing a document draws them, the remainder carries into the next package, and
+  an overrun reads as a minus rather than a zero. A project's estimate splits into stages with their
+  own windows, each measured against the sessions inside it, and the invoice for a stage's window is
+  its act. The accountant's export carries both sides' requisites, the contract, the period and the
+  VAT inside every line, and the journal downloads as a file under the same filters as the screen.
+  A user who keeps books in several workspaces works from one desk (`/accounting`) instead of
+  several logins.
 - All screens and the shared navigation shell are React 19 on shadcn/ui and
   Tailwind v4, and Go renders the `base.html` shell with typed bootstrap data
   for them (`email.html` formats outgoing emails).

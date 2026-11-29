@@ -77,6 +77,12 @@ type invoiceVM struct {
 	// SessionsWithPeople is false when the invoice leaves the executors' names
 	// out, and then the breakdown has no person column at all.
 	SessionsWithPeople bool `json:"-"`
+	// PackageDrawnLabel is what this document took from the client's prepaid
+	// hours, and PackageLeftLabel what the package has after it (FIN-39). Both
+	// are empty for a document that drew nothing.
+	PackageDrawnLabel string
+	PackageLeftLabel  string
+	PackagePeriod     string
 }
 
 // paymentVM is one entry of the payment journal on the invoice page.
@@ -299,6 +305,13 @@ func (s *Server) invoiceVMFor(r *http.Request, id int64, includeStripeReadiness 
 		if err := s.applyIssuedSnapshot(r, inv, &vm); err != nil {
 			return model.Invoice{}, invoiceVM{}, false, err
 		}
+	}
+	// The prepaid hours this document spent, stated on the document itself:
+	// the client's accountant reads the remainder here, not on a phone call.
+	if draw, err := s.services.Invoicing.Queries.PackageDraw(r.Context(), appmodel.InvoiceLookupQuery{TeamID: inv.TeamID, InvoiceID: inv.ID}); err == nil && draw != nil {
+		vm.PackageDrawnLabel = fmtDurL(lang, draw.Seconds)
+		vm.PackageLeftLabel = packageHoursLabel(lang, draw.Balance)
+		vm.PackagePeriod = draw.StartsOn + " — " + draw.EndsOn
 	}
 	if inv.VATRate > 0 {
 		vm.VATIncluded = fmt.Sprintf(i18n.T(lang, "inv.vatIncluded"), inv.VATRate, moneyL(lang, vatIncludedCents(details.TotalCents, inv.VATRate), inv.Currency))

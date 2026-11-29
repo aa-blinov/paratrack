@@ -207,6 +207,25 @@ export interface ClientDetailClient {
   Tags: string[]
   /** The companies this client pays through (FIN-36), archived ones included. */
   Entities: ClientEntityRow[]
+  /** The hours this client paid for in advance (FIN-20). */
+  Packages?: ClientPackageRow[]
+}
+
+/** A package of prepaid hours: bought, carried over, drawn by documents, left. */
+export interface ClientPackageRow {
+  ID: number
+  Period: string
+  BoughtLabel: string
+  CarriedLabel: string
+  DrawnLabel: string
+  BalanceLabel: string
+  AmountLabel: string
+  Note: string
+  Archived: boolean
+  /** True when the work ran past the package: the balance reads with a minus. */
+  Over: boolean
+  /** The package this one continues, 0 when it stands alone. */
+  StartedFrom: number
 }
 
 /** One company of a client: its own реквизиты, agreement and invoice series. */
@@ -281,6 +300,39 @@ export interface ProjectBudget {
   ForecastShare?: number
 }
 
+/** Один этап сметы: обещание и то, что окно этапа показало (FIN-21). */
+export interface ProjectStageRow {
+  ID: number
+  Name: string
+  Window: string
+  EstimateLabel: string
+  ActualLabel: string
+  LeftLabel: string
+  AmountLabel: string
+  ActualAmountLabel: string
+  Archived: boolean
+  Over: boolean
+  Progress: number
+}
+
+/** Одно пространство на столе бухгалтера: имя и долг в его валюте (FIN-22). */
+export interface AccountingRow {
+  TeamID: number
+  Name: string
+  UnpaidLabel: string
+  OverdueLabel: string
+  UnpaidCount: number
+  OverdueCount: number
+  Clean: boolean
+}
+
+export interface AccountingData {
+  Lang: string
+  CSRFToken: string
+  Rows: AccountingRow[]
+  None: boolean
+}
+
 export interface ProjectDetailData {
   ReportURL?: string
   Title: string
@@ -296,6 +348,9 @@ export interface ProjectDetailData {
   Weeks: Array<{ Start: string; Label: string; Planned: string; Tracked: string; Deviation: string; Off: boolean; Current: boolean }>
   WeeklyNormLabel: string
   WeeklyNormInput: string
+  /** The estimate broken into stages; StagesOn gates the block on invoicing. */
+  Stages?: ProjectStageRow[]
+  StagesOn?: boolean
   RemainingLabel: string
   RemainingOver: boolean
   LeadLabel: string
@@ -794,6 +849,10 @@ export interface InvoiceDetailData {
     Total: string
     VATIncluded: string
     Hours: string
+    /** Prepaid hours this document spent, and what the package has left (FIN-20). */
+    PackageDrawnLabel: string
+    PackageLeftLabel: string
+    PackagePeriod: string
     DriftMessage: string
     PaymentURL: string
     Currency: string
@@ -1171,7 +1230,7 @@ export interface AuthPageData {
   InviteTeam?: string
 }
 
-export type ReactPageData = TasksData | TaskDetailData | import("@/access-denied/access-denied-page").AccessDeniedData | DashboardData | ProjectListData | ClientsPageData | ClientDetailData | ProjectDetailData | ProjectCreateData | GoalsData | CRMData | CalendarData | CalendarSyncData | TagsData | GraphData | TimesheetData | PayrollData | PayrollDetailData | ScheduleData | InvoicesData | InvoiceDetailData | StatsData | ReportsData | ReportRunData | ExportData | IntegrationsData | IntegrationDetailData | MarketplaceData | TokensData | ProfileData | PreferencesData | NotificationsData | TeamSettingsData | TeamMembersData | TeamInvitesData | SectionsData | WebhooksData | AgentActionsData | AuditData | ImportData | HelpData | InviteAcceptData | AuthPageData
+export type ReactPageData = TasksData | TaskDetailData | import("@/access-denied/access-denied-page").AccessDeniedData | DashboardData | ProjectListData | ClientsPageData | ClientDetailData | ProjectDetailData | ProjectCreateData | GoalsData | CRMData | CalendarData | CalendarSyncData | TagsData | GraphData | TimesheetData | PayrollData | PayrollDetailData | ScheduleData | InvoicesData | InvoiceDetailData | StatsData | ReportsData | ReportRunData | ExportData | IntegrationsData | IntegrationDetailData | MarketplaceData | TokensData | ProfileData | PreferencesData | NotificationsData | TeamSettingsData | TeamMembersData | TeamInvitesData | SectionsData | WebhooksData | AgentActionsData | AuditData | AccountingData | ImportData | HelpData | InviteAcceptData | AuthPageData
 
 export interface ReactPageBootstrap {
 	data: ReactPageData

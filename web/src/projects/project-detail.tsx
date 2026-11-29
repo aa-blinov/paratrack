@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { DisclosureSection } from "@/components/disclosure-section"
 import { translate as t } from "@/i18n"
 import type { ProjectDetailData } from "@/dashboard/types"
+import { ProjectStages } from "@/projects/project-stages"
 import { ColorMark } from "@/components/color-mark"
 
 function SummaryCard({ title, value, hint }: { title: string; value: string; hint?: string }) {
@@ -266,6 +267,8 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
         </form>}
       </CardContent>
     </Card> : null}
+
+    {data.StagesOn && <ProjectStages data={data} slug={data.Project.Slug} />}
 
     <div className="grid min-w-0 gap-6 lg:grid-cols-3 lg:items-start">
       <Card className="min-w-0 lg:col-span-2">

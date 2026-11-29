@@ -743,6 +743,63 @@ td.off {
   color: var(--ink-2);
 }
 
+/* ----------------------------------------------------------------- money - */
+
+.money {
+  border-top: 1px solid var(--rule);
+  padding-block: var(--step);
+}
+
+.money .lede p {
+  max-width: 62ch;
+}
+
+.money-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 3.4vw, 44px);
+  margin-top: 38px;
+}
+
+.money-item {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.money-item h3 {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 580;
+  letter-spacing: -0.011em;
+}
+
+.money-item p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+
+/* The four shots are crops of different shapes: one height keeps the row on one
+   line, and contain keeps every card whole instead of cutting its buttons off. */
+.money-item .sheet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(200px, 22vw, 300px);
+  padding: 10px;
+  overflow: hidden;
+}
+
+.money-item .sheet img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
 /* ---------------------------------------------------------------- screens - */
 
 .gallery {
@@ -1001,6 +1058,10 @@ td.off {
   .pane .fine,
   .pane > .all {
     grid-column: 1;
+  }
+
+  .money-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .document,

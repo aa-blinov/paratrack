@@ -1,5 +1,5 @@
 import { formatDateTime } from "@/lib/date-format"
-import { Filter, Link2 } from "lucide-react"
+import { Download, Filter, Link2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -53,7 +53,7 @@ export function AuditPage({ data }: { data: AuditData }) {
           </div>
         </fieldset>
         {shownLimit > 100 && <input type="hidden" name="size" value={shownLimit} />}
-        <div className="flex flex-wrap items-center gap-2"><Button type="submit"><Filter aria-hidden="true" />{t(lang, "audit.apply")}</Button><p className="text-sm text-muted-foreground">{t(lang, "audit.shown", rows.length)}</p></div>
+        <div className="flex flex-wrap items-center gap-2"><Button type="submit"><Filter aria-hidden="true" />{t(lang, "audit.apply")}</Button>{/* The same filters, the same rows, as a file: an auditor who is not given a login still gets the trail. */}<Button type="submit" formAction="/settings/audit.csv" variant="outline" title={t(lang, "audit.exportHint")}><Download aria-hidden="true" />{t(lang, "audit.exportCsv")}</Button><p className="text-sm text-muted-foreground">{t(lang, "audit.shown", rows.length)}</p></div>
       </form>
       {data.Filtered && <div className="flex flex-wrap items-center gap-2"><span className="text-xs uppercase text-muted-foreground">{t(lang, "stats.filteredBy")}</span>{from && <Badge variant="secondary">{t(lang, "inv.from")}: {from}</Badge>}{to && <Badge variant="secondary">{t(lang, "inv.to")}: {to}</Badge>}{!!userID && <Badge variant="secondary">{t(lang, "stats.person")}: {personName(userID)}</Badge>}{action && <Badge variant="secondary">{t(lang, "audit.action")}: {actionLabel(action)}</Badge>}<Button asChild size="sm" variant="ghost" className="ml-auto"><a href="/settings/audit">{t(lang, "stats.clearFilters")}</a></Button></div>}
       {rowsList}

@@ -1,0 +1,4 @@
+{
+  "prompt": "Screenshot of a project page with the estimate broken into stages: 4 h of 60 h on the first stage, 44 h of 120 h on the second, with the planned price and the actual money at the project rate, in the paratrack application from this repository, captured with Playwright/Chromium at device_scale_factor=2 from a local instance of the app seeded with synthetic demo data (workspace «Демо Студия», demo user Демо Студия); the PNG was converted to WebP with cwebp. Not generated: it is a photograph of the running app.",
+  "createdAt": "2026-11-29T18:22:45Z"
+}

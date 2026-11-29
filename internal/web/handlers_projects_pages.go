@@ -180,6 +180,14 @@ func (s *Server) handleProjectDetail(w http.ResponseWriter, r *http.Request) {
 		data.LeadInput = strconv.FormatInt(snapshot.Detail.Project.LeadUserID, 10)
 	}
 	data.MemberOptions = s.memberOptions(r)
+	// The estimate stages, measured against the work in their own windows.
+	data.StagesOn = s.teamModules(r)["invoices"]
+	data.Stages = []projectStageRow{}
+	if stages, err := s.services.Projects.Commands.Stages(r.Context(), appmodel.ProjectStageListQuery{
+		TeamID: tid, ProjectID: snapshot.Detail.Project.ID,
+	}); err == nil {
+		data.Stages = projectStageRows(resolveLang(r), snapshot.Detail.Project, stages, data.Currency)
+	}
 	// This page never read a flash before. Creating redirects here, so the
 	// "created" confirmation had nowhere to render: the query arrived and was
 	// dropped. Every other page that redirects to itself reads it.

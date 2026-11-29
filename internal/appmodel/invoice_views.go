@@ -186,6 +186,24 @@ type InvoiceExportLine struct {
 	RateCents   int
 	AmountCents int
 	Currency    string
+	// The buyer of the document: its ИНН and КПП read from the details the
+	// invoice was issued with, so the row loads into 1С without anyone
+	// retyping them from the paper.
+	ClientINN string
+	ClientKPP string
+	// SellerINN and SellerKPP are the workspace's own, read from the details
+	// the document was issued with.
+	SellerINN string
+	SellerKPP string
+	// Contract is the agreement the document names, copied from the client
+	// card while the invoice was a draft.
+	Contract string
+	// PeriodFrom and PeriodTo are the days the document bills for, YYYY-MM-DD.
+	PeriodFrom string
+	PeriodTo   string
+	// VATRate is the document's rate in percent, VAT included in the prices;
+	// 0 for a document without VAT.
+	VATRate int
 	// UnapprovedWeeks is nil for an invoice made before the count was recorded.
 	UnapprovedWeeks *int
 }

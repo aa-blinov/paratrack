@@ -33,7 +33,7 @@ type sharedWorkflows struct {
 func newSharedWorkflows(database *db.DB) (sharedWorkflows, error) {
 	projectService, err := projects.NewService(projects.Dependencies{
 		Catalog: database, Usage: database,
-		Billing: database, Authorization: database, Writes: database,
+		Billing: database, Authorization: database, Writes: database, Stages: database,
 	})
 	if err != nil {
 		return sharedWorkflows{}, fmt.Errorf("construct projects service: %w", err)

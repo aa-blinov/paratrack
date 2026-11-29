@@ -590,6 +590,9 @@ type clientDetailRow struct {
 	// Entities are the companies this client pays through (FIN-36): each has
 	// its own реквизиты, its own agreement and its own invoice numbers.
 	Entities []clientEntityRow
+	// Packages are the hours this client paid for before they were worked
+	// (FIN-39): the remainder is what they ask about.
+	Packages []clientPackageRow
 }
 
 // clientEntityRow is one company of a client, as its card lists it.
@@ -759,6 +762,16 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 				ID: entity.ID, Name: entity.Name, Details: entity.Details,
 				Contract: entity.Contract, NumberPrefix: entity.NumberPrefix, Archived: entity.Archived,
 			})
+		}
+	}
+	// The prepaid hours are money and the documents behind them, so they show
+	// where invoices show (D-2). An empty list still reaches the page as a list.
+	data.Client.Packages = []clientPackageRow{}
+	if manage {
+		if packages, err := s.services.Clients.Packages(r.Context(), appmodel.HourPackageListQuery{
+			TeamID: teamID(r), ClientID: card.ID,
+		}); err == nil {
+			data.Client.Packages = packageRows(lang, packages)
 		}
 	}
 	if flash := r.URL.Query().Get("flash"); flash != "" {

@@ -141,7 +141,15 @@ func writeInvoiceSessionsCSV(w io.Writer, rows []appmodel.InvoiceSessionRow, loc
 }
 
 // invoicesExportCSVHeader is the column order of the accountant's invoice export (FIN-05).
-var invoicesExportCSVHeader = []string{"invoice", "date", "client", "executor", "position", "hours", "rate", "amount", "currency", "status", "unapproved_weeks"}
+// A row is one line of one document: who bought it and with which requisites, under
+// which contract, for which period, and the VAT inside the amount, so that a 1С
+// loading picks up the document without anyone retyping it (FIN-19).
+var invoicesExportCSVHeader = []string{
+	"invoice", "date", "client", "client_inn", "client_kpp", "contract",
+	"executor", "executor_inn", "executor_kpp", "period_from", "period_to",
+	"position", "hours", "rate", "amount", "vat_rate", "vat_amount",
+	"currency", "status", "unapproved_weeks",
+}
 
 // csvDialect is how an export writes its file. The default is RFC 4180: a
 // comma between columns, a decimal point, ISO dates and the column codes as
@@ -241,17 +249,73 @@ func writeInvoicesExportCSV(w io.Writer, rows []appmodel.InvoiceExportLine, exec
 	if err := out.Write(d.header(invoicesExportCSVHeader)); err != nil {
 		return err
 	}
-	for _, row := range rows {
-		if err := out.Write([]string{
-			row.InvoiceNumber, d.date(exportIssueDay(row, loc)), csvNeutralizeCell(row.Client), csvNeutralizeCell(executor(row.InvoiceID)), csvNeutralizeCell(row.Label),
-			d.number(formatHoursDecimal(row.Seconds)), d.number(money.FormatCents(row.RateCents)), d.number(money.FormatCents(row.AmountCents)),
+	vat := invoiceVATPerLine(rows)
+	for i, row := range rows {
+		line := []string{
+			row.InvoiceNumber, d.date(exportIssueDay(row, loc)), csvNeutralizeCell(row.Client),
+			d.digits(row.ClientINN), d.digits(row.ClientKPP), csvNeutralizeCell(row.Contract),
+			csvNeutralizeCell(executor(row.InvoiceID)), d.digits(row.SellerINN), d.digits(row.SellerKPP),
+			d.date(row.PeriodFrom), d.date(row.PeriodTo),
+			csvNeutralizeCell(row.Label), d.number(formatHoursDecimal(row.Seconds)),
+			d.number(money.FormatCents(row.RateCents)), d.number(money.FormatCents(row.AmountCents)),
+			d.number(strconv.Itoa(max(row.VATRate, 0))), d.number(money.FormatCents(vat[i])),
 			row.Currency, row.Status, unapprovedWeeksCell(row.UnapprovedWeeks),
-		}); err != nil {
+		}
+		if err := out.Write(line); err != nil {
 			return err
 		}
 	}
 	out.Flush()
 	return out.Error()
+}
+
+// invoiceVATPerLine is the document's VAT split across its lines by amount, so that a
+// file loaded row by row still adds up to the VAT printed on the invoice. The cents
+// the proportional split cannot place go to the largest remainders, first come first
+// served, which is the same rule the amounts themselves follow.
+func invoiceVATPerLine(rows []appmodel.InvoiceExportLine) []int {
+	out := make([]int, len(rows))
+	for start := 0; start < len(rows); {
+		end := start + 1
+		for end < len(rows) && rows[end].InvoiceID == rows[start].InvoiceID {
+			end++
+		}
+		group := rows[start:end]
+		total, rate := 0, group[0].VATRate
+		for _, row := range group {
+			total += row.AmountCents
+		}
+		document := vatIncludedCents(total, rate)
+		if document <= 0 || total <= 0 {
+			start = end
+			continue
+		}
+		placed, remainders := 0, make([]int, len(group))
+		for i, row := range group {
+			share := document * row.AmountCents / total
+			out[start+i] = share
+			placed += share
+			remainders[i] = (document * row.AmountCents) % total
+		}
+		for left := document - placed; left > 0; left-- {
+			best := -1
+			for i := range group {
+				if remainders[i] < 0 {
+					continue
+				}
+				if best < 0 || remainders[i] > remainders[best] {
+					best = i
+				}
+			}
+			if best < 0 {
+				break
+			}
+			out[start+best]++
+			remainders[best] = -1
+		}
+		start = end
+	}
+	return out
 }
 
 // unapprovedWeeksCell is empty for an invoice made before the count was recorded, so a

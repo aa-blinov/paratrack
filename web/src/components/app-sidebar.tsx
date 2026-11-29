@@ -19,7 +19,7 @@ import {
 import { translate as t } from "@/i18n"
 
 type NavGroup = "core" | "projects" | "sales" | "time" | "team" | "data" | "settings"
-export type ShellNavItem = { group: NavGroup; key: string; href: string; icon: string; label: string; module?: string; manage?: boolean; matchPrefix?: string }
+export type ShellNavItem = { group: NavGroup; key: string; href: string; icon: string; label: string; module?: string; manage?: boolean; matchPrefix?: string; accountant?: boolean }
 export type AppSidebarShell = {
   active: string
   lang: string
@@ -46,6 +46,9 @@ export const nav: ShellNavItem[] = [
   { group: "projects", key: "tasks", href: "/tasks", icon: "list-checks", label: "nav.tasks", module: "tasks" },
   { group: "sales", key: "crm", href: "/crm", icon: "briefcase", label: "nav.crm", module: "crm" },
   { group: "sales", key: "invoices", href: "/invoices", icon: "receipt", label: "nav.invoices", module: "invoices", manage: true },
+  // The desk of a bookkeeper who serves several workspaces (FIN-22). It shows
+  // only to a person who actually holds the accountant's seat somewhere.
+  { group: "sales", key: "accounting", href: "/accounting", icon: "receipt", label: "nav.accounting", module: "invoices", accountant: true },
   { group: "time", key: "timesheet", href: "/timesheet", icon: "calendar", label: "nav.timesheet" },
   { group: "time", key: "stats", href: "/stats", icon: "trending-up", label: "nav.stats" },
   { group: "time", key: "graph", href: "/graph", icon: "clock", label: "nav.graph", module: "graph" },
@@ -85,6 +88,8 @@ const financeKeys = new Set(["invoices", "payroll", "reports"])
 
 export function available(item: ShellNavItem, shell: AppSidebarShell) {
   const open = !item.manage || shell.canManage || (shell.canReadFinance === true && financeKeys.has(item.key))
+  // A desk of several workspaces is shown to whoever keeps books somewhere.
+  if (item.accountant && !shell.userTeams.some(team => team.role === "accountant")) return false
   // Clients matter to a space that bills or sells; a personal one without
   // invoices or CRM has nobody to call a client.
   if (item.key === "clients" && shell.mods !== null && !shell.mods.invoices && !shell.mods.crm) return false

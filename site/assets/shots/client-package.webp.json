@@ -1,0 +1,4 @@
+{
+  "prompt": "Screenshot of a client card with the prepaid hours block: 40 h bought, 8 h drawn by the issued invoice, the remainder and the price paid, in the paratrack application from this repository, captured with Playwright/Chromium at device_scale_factor=2 from a local instance of the app seeded with synthetic demo data (workspace «Демо Студия», demo user Демо Студия); the PNG was converted to WebP with cwebp. Not generated: it is a photograph of the running app.",
+  "createdAt": "2026-11-29T18:22:45Z"
+}

@@ -43,6 +43,15 @@ type ProjectAuthorizationReader interface {
 	TeamMemberRole(context.Context, appmodel.TeamMembershipQuery) (model.TeamRole, bool, error)
 }
 
+// ProjectStageStore provides the estimate stages of a project (FIN-21): what
+// each step promised and what the work in its window took.
+type ProjectStageStore interface {
+	ListProjectStages(context.Context, appmodel.ProjectStageListQuery) ([]model.ProjectStage, error)
+	CreateProjectStage(context.Context, appmodel.ProjectStageCreateRequest) (model.ProjectStage, error)
+	DeleteProjectStage(context.Context, appmodel.ProjectStageDeleteRequest) error
+	SetProjectStageArchived(context.Context, appmodel.ProjectStageArchiveRequest) error
+}
+
 // ProjectWriteStore provides atomic project and activity mutations.
 type ProjectWriteStore interface {
 	CreateProjectWithBilling(context.Context, appmodel.ProjectCreateRequest) (model.Project, error)
@@ -61,6 +70,7 @@ type Dependencies struct {
 	Billing       ProjectBillingStore
 	Authorization ProjectAuthorizationReader
 	Writes        ProjectWriteStore
+	Stages        ProjectStageStore
 }
 
 var ErrIncompleteDependencies = errors.New("project service dependencies are incomplete")
@@ -71,6 +81,7 @@ type Service struct {
 	billing       ProjectBillingStore
 	authorization ProjectAuthorizationReader
 	writes        ProjectWriteStore
+	stages        ProjectStageStore
 }
 
 type ActivitySummary = appmodel.ProjectActivitySummary
@@ -82,6 +93,7 @@ func NewService(deps Dependencies) (*Service, error) {
 	}{
 		{"catalog", deps.Catalog}, {"usage", deps.Usage},
 		{"billing", deps.Billing}, {"authorization", deps.Authorization}, {"writes", deps.Writes},
+		{"stages", deps.Stages},
 	}
 	for _, dependency := range missing {
 		if depcheck.IsNil(dependency.port) {
@@ -91,5 +103,6 @@ func NewService(deps Dependencies) (*Service, error) {
 	return &Service{
 		catalog: deps.Catalog, usage: deps.Usage,
 		billing: deps.Billing, authorization: deps.Authorization, writes: deps.Writes,
+		stages: deps.Stages,
 	}, nil
 }

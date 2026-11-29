@@ -28,7 +28,7 @@ import { clockLabel, sessionElapsedSeconds } from "@/dashboard/time"
 import { StopResult } from "@/dashboard/stop-result"
 import { WorkdayPanel } from "@/dashboard/workday-panel"
 import { onInteractiveControl, swipeIntent } from "@/dashboard/swipe"
-import type { AuditData, AuthPageData, CalendarData, CalendarSyncData, CRMData, ClientDetailData, ClientsPageData, DashboardData, ExportData, GoalsData, GraphData, HelpData, ImportData, IntegrationDetailData, IntegrationsData, InviteAcceptData, InvoiceDetailData, InvoicesData, MarketplaceData, NotificationsData, PayrollData, PayrollDetailData, PreferencesData, ProfileData, ProjectCreateData, ProjectDetailData, ProjectListData, ReactPageBootstrap, ReactPageData, ReportRunData, ReportsData, ScheduleData, SectionsData, Session, StatsData, TagsData, TaskDetailData, TasksData, AgentActionsData, TeamInvitesData, TeamMembersData, TeamSettingsData, TimesheetData, TokensData, WebhooksData } from "@/dashboard/types"
+import type { AccountingData, AuditData, AuthPageData, CalendarData, CalendarSyncData, CRMData, ClientDetailData, ClientsPageData, DashboardData, ExportData, GoalsData, GraphData, HelpData, ImportData, IntegrationDetailData, IntegrationsData, InviteAcceptData, InvoiceDetailData, InvoicesData, MarketplaceData, NotificationsData, PayrollData, PayrollDetailData, PreferencesData, ProfileData, ProjectCreateData, ProjectDetailData, ProjectListData, ReactPageBootstrap, ReactPageData, ReportRunData, ReportsData, ScheduleData, SectionsData, Session, StatsData, TagsData, TaskDetailData, TasksData, AgentActionsData, TeamInvitesData, TeamMembersData, TeamSettingsData, TimesheetData, TokensData, WebhooksData } from "@/dashboard/types"
 import { activityColor } from "@/lib/activity-color"
 import { isNetworkError, responseMessage } from "@/lib/response-message"
 import { ColorMark } from "@/components/color-mark"
@@ -81,6 +81,7 @@ const TeamInvitesPage = lazy(() => import("@/settings/team-invites-page").then(m
 const SectionsPage = lazy(() => import("@/settings/sections-page").then(module => ({ default: module.SectionsPage })))
 const WebhooksPage = lazy(() => import("@/settings/webhooks-page").then(module => ({ default: module.WebhooksPage })))
 const AuditPage = lazy(() => import("@/settings/audit-page").then(module => ({ default: module.AuditPage })))
+const AccountingPage = lazy(() => import("@/accounting/accounting-page").then(module => ({ default: module.AccountingPage })))
 const AgentActionsPage = lazy(() => import("@/settings/agent-actions-page").then(module => ({ default: module.AgentActionsPage })))
 const HelpPage = lazy(() => import("@/help/help-page").then(module => ({ default: module.HelpPage })))
 const AccessDeniedPage = lazy(() => import("@/access-denied/access-denied-page").then(module => ({ default: module.AccessDeniedPage })))
@@ -549,6 +550,8 @@ function PageScreen({ bootstrap, restoreFocus, routeKey, onReady }: { bootstrap:
             ? <AgentActionsPage data={data as AgentActionsData} />
             : "AuditReact" in data && data.AuditReact
             ? <AuditPage data={data as AuditData} />
+            : "AccountingReact" in data && data.AccountingReact
+            ? <AccountingPage data={data as AccountingData} />
             : "AccessDeniedReact" in data && data.AccessDeniedReact
             ? <AccessDeniedPage data={data as AccessDeniedData} />
             : "HelpReact" in data && data.HelpReact
@@ -619,6 +622,7 @@ function preloadInitialPage(data: ReactPageData): Promise<unknown> {
   if ("WebhooksReact" in data && data.WebhooksReact) return WebhooksPage.preload()
   if ("AgentActionsReact" in data && data.AgentActionsReact) return AgentActionsPage.preload()
   if ("AuditReact" in data && data.AuditReact) return AuditPage.preload()
+  if ("AccountingReact" in data && data.AccountingReact) return AccountingPage.preload()
   if ("AccessDeniedReact" in data && data.AccessDeniedReact) return AccessDeniedPage.preload()
   if ("HelpReact" in data && data.HelpReact) return HelpPage.preload()
   if ("ImportReact" in data && data.ImportReact) return ImportPage.preload()

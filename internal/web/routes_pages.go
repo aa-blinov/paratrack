@@ -53,6 +53,8 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("POST /projects/{slug}/rate", s.manage(s.handleProjectRate))
 	pages.HandleFunc("POST /projects/{slug}/norm", s.manage(s.handleProjectWeeklyNorm))
 	pages.HandleFunc("GET /invoices", s.module("invoices", s.finance(s.handleInvoices)))
+	// The accountant's desk: every workspace they keep books in (FIN-43).
+	pages.HandleFunc("GET /accounting", s.module("invoices", s.handleAccountingDesk))
 	pages.HandleFunc("GET /invoices/unapproved", s.module("invoices", s.manage(s.handleInvoiceUnapproved)))
 	pages.HandleFunc("GET /invoices/export.csv", s.module("invoices", s.finance(s.handleInvoicesExportCSV)))
 	pages.HandleFunc("GET /invoices/payments.csv", s.module("invoices", s.finance(s.handlePaymentLedgerCSV)))
@@ -129,6 +131,11 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("GET /projects/{slug}", s.handleProjectDetail)
 	pages.HandleFunc("POST /projects/{slug}", s.manage(s.handleProjectUpdateForm))
 	pages.HandleFunc("POST /projects/{slug}/delete", s.manage(s.handleProjectDeleteForm))
+	// The estimate stages of a project and the invoice for one of them (FIN-40).
+	pages.HandleFunc("POST /projects/{slug}/stages", s.manage(s.handleProjectStageCreate))
+	pages.HandleFunc("POST /projects/{slug}/stages/{stage}/delete", s.manage(s.handleProjectStageDelete))
+	pages.HandleFunc("POST /projects/{slug}/stages/{stage}/invoice", s.manage(s.handleProjectStageInvoice))
+	pages.HandleFunc("POST /projects/{slug}/stages/{stage}/{action}", s.manage(s.handleProjectStageArchive))
 
 	// Clients. Reading the directory is open to every member; filing cards
 	// is a manager's action, so writes sit behind s.manage.
@@ -143,6 +150,10 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("POST /clients/{id}/entities/{entity}", s.manage(s.handleClientEntityUpdate))
 	pages.HandleFunc("POST /clients/{id}/entities/{entity}/{action}", s.manage(s.handleClientEntityArchive))
 	pages.HandleFunc("POST /clients/{id}/restore", s.manage(s.handleClientRestore))
+	// The prepaid hours of a card (FIN-39).
+	pages.HandleFunc("POST /clients/{id}/packages", s.manage(s.handleClientPackageCreate))
+	pages.HandleFunc("POST /clients/{id}/packages/{package}/delete", s.manage(s.handleClientPackageDelete))
+	pages.HandleFunc("POST /clients/{id}/packages/{package}/{action}", s.manage(s.handleClientPackageArchive))
 
 	// Workspace settings, membership and profile.
 	pages.HandleFunc("GET /settings/team", s.manage(s.handleTeamSettings))
@@ -165,6 +176,8 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("POST /api/webhooks/{id}/delete", s.owner(s.handleWebhookDelete))
 	pages.HandleFunc("POST /api/webhooks/{id}/secret", s.owner(s.handleWebhookRotate))
 	pages.HandleFunc("GET /settings/audit", s.manage(s.handleAuditPage))
+	// The same journal as a file, for an auditor who is not given a login (ADM-24).
+	pages.HandleFunc("GET /settings/audit.csv", s.manage(s.handleAuditExportCSV))
 
 	// The confirmation queue. A confirmation is the person's act: personOnly refuses an
 	// API token, which the agent holds, before the manager check runs.

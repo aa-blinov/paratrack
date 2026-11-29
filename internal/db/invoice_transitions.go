@@ -392,6 +392,12 @@ func (d *DB) MarkInvoiceSentOnce(ctx context.Context, request appmodel.InvoiceMu
 	if changed, err := result.RowsAffected(); err != nil {
 		return err
 	} else if changed > 0 {
+		// The document is issued, so its hours leave the client's package in
+		// the same transaction: a client must never hold a document whose
+		// hours still show as unspent (FIN-20).
+		if err := d.drawPackageTx(ctx, tx, teamID, id); err != nil {
+			return err
+		}
 		if err := tx.Commit(); err != nil {
 			return err
 		}

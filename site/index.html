@@ -30,6 +30,7 @@ title: "paratrack: time tracking that turns into an invoice"
       <nav class="site-nav" aria-label="Sections">
         <a href="#ledger">Timers to invoice</a>
         <a href="#document">The document</a>
+        <a href="#money">Money</a>
         <a href="#screens">Screens</a>
         <a href="#price">Price</a>
         <a href="docs/">Docs</a>
@@ -51,13 +52,14 @@ title: "paratrack: time tracking that turns into an invoice"
         </div>
         <ul class="hero-facts">
           <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Invoices, acts and payouts from the same hours</li>
+          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Prepaid hours, stage estimates and a 1С export</li>
           <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>MIT, and it runs on your own server</li>
           <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Russian and English, phone and desktop</li>
         </ul>
       </div>
       <div class="hero-shot">
         <div class="sheet">
-          <img src="assets/shots/dashboard.webp" width="1440" height="1000" alt="The overview: three timers running, today's total against the six-hour norm, and the week's time by project." fetchpriority="high" decoding="async">
+          <img src="assets/shots/dashboard.webp" width="1440" height="900" alt="The overview: three timers running, today's total against the six-hour norm, and the week's time by project." fetchpriority="high" decoding="async">
         </div>
         <p class="sheet-caption">The studio's overview: what is running now, the day, the week.</p>
       </div>
@@ -204,7 +206,7 @@ title: "paratrack: time tracking that turns into an invoice"
 
     <section class="document wrap" id="document" aria-labelledby="document-title">
       <div class="sheet">
-        <img src="assets/shots/invoice.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="An invoice: the seller and the buyer with requisites, the period, the contract line, the works with hours and rates, and the VAT inside the total.">
+        <img src="assets/shots/invoice.webp" width="1440" height="900" loading="lazy" decoding="async" alt="An invoice: the seller and the buyer with requisites, the period, the contract line, the works with hours and rates, and the VAT inside the total.">
       </div>
       <div>
         <h2 id="document-title">A document your client's accountant accepts.</h2>
@@ -219,6 +221,37 @@ title: "paratrack: time tracking that turns into an invoice"
       </div>
     </section>
 
+    <section class="money" id="money" aria-labelledby="money-title">
+      <div class="wrap">
+        <div class="lede">
+          <h2 id="money-title">The money side, where the studio loses it.</h2>
+          <p>Hours are the easy half. What decides whether a studio keeps its money is the retainer nobody can prove was spent, the estimate that never met its fact, and the accountant retyping documents into 1С. All three are in the product, in every plan.</p>
+        </div>
+        <div class="money-grid">
+          <article class="money-item">
+            <div class="sheet"><img src="assets/shots/client-package.webp" width="1040" height="380" loading="lazy" decoding="async" alt="A client card with its prepaid hours: 40 h bought, 8 h drawn by an issued invoice, 32 h left, and the price the client paid."></div>
+            <h3>Prepaid hours that cannot go missing</h3>
+            <p>A retainer is hours the client paid for before the work. Issuing a document draws them from the package, the remainder carries into the next period, and work that ran past the pool reads as an overrun instead of a silent zero. Three numbers answer every question about it: bought, drawn, left.</p>
+          </article>
+          <article class="money-item">
+            <div class="sheet"><img src="assets/shots/project-stages.webp" width="1120" height="364" loading="lazy" decoding="async" alt="The estimate by stages: two stages with their windows, 60 h and 120 h promised, 4 h and 44 h worked, the price of each stage and the money the hours came to at the project rate."></div>
+            <h3>An estimate by stages, against the fact</h3>
+            <p>For studios that sell a result rather than time. Each stage has its own window, its own hours and its own price; the fact is measured from the sessions inside that window, and the invoice for the window is the stage's act. Progress is a number on the page, not a spreadsheet sent every other Friday.</p>
+          </article>
+          <article class="money-item">
+            <div class="sheet"><img src="assets/shots/invoice-export.webp" width="1120" height="760" loading="lazy" decoding="async" alt="The invoices screen with the accountant's export: a period, a client, and the format «Для 1С и Excel»."></div>
+            <h3>An export 1С loads without retyping</h3>
+            <p>Both sides' requisites, the contract, the period billed and the VAT inside every line. The VAT of the lines adds up to the VAT printed on the document to the kopeck, so a register built from the file agrees with the paper. The received payments leave in the same format, for the bank statement.</p>
+          </article>
+          <article class="money-item">
+            <div class="sheet"><img src="assets/shots/audit-export.webp" width="1120" height="760" loading="lazy" decoding="async" alt="The audit journal: rows with time, action, person and address, the filters above them and a CSV download beside the filter button."></div>
+            <h3>A journal you can hand over</h3>
+            <p>Who changed what, when and from which address, under the same filters as the screen and downloadable as a file. It is what a works council, a customer's procurement or an auditor asks for when they cannot be given a login.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section class="gallery" id="screens" aria-labelledby="screens-title">
       <div class="wrap">
         <div class="lede">
@@ -227,19 +260,19 @@ title: "paratrack: time tracking that turns into an invoice"
         </div>
         <div class="rail" role="region" aria-label="Screens" tabindex="0">
           <figure>
-            <div class="sheet"><img src="assets/shots/graph.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="The graph: hours stacked by activity across a day."></div>
+            <div class="sheet"><img src="assets/shots/graph.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The graph: hours stacked by activity across a day."></div>
             <figcaption>Where the hours went, by activity and by hour.</figcaption>
           </figure>
           <figure>
-            <div class="sheet"><img src="assets/shots/payroll.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="A pay run: lines per person with hours, rate and amount, and the run's total."></div>
+            <div class="sheet"><img src="assets/shots/payroll.webp" width="1440" height="900" loading="lazy" decoding="async" alt="A pay run: lines per person with hours, rate and amount, and the run's total."></div>
             <figcaption>A month's payout, priced from the same tracked time.</figcaption>
           </figure>
           <figure>
-            <div class="sheet"><img src="assets/shots/schedule.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="The schedule: people against the weeks, planned hours per project."></div>
+            <div class="sheet"><img src="assets/shots/schedule.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The schedule: people against the weeks, planned hours per project."></div>
             <figcaption>The plan for the weeks ahead, and who is overloaded.</figcaption>
           </figure>
           <figure>
-            <div class="sheet"><img src="assets/shots/timesheet.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="The timesheet: minutes per activity per day, with the week's total."></div>
+            <div class="sheet"><img src="assets/shots/timesheet.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The timesheet: minutes per activity per day, with the week's total."></div>
             <figcaption>The week as a grid, editable in the cell.</figcaption>
           </figure>
         </div>

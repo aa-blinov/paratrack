@@ -231,6 +231,57 @@ All money is **integer cents**. `formatMoney(cents)` → `"123.45"`.
 - The project page shows the plan once, in the total row under "By person" (labelled "Total, all time"). That total is the sum of the person rows, and its tracked cell is the sum of the tracked column, so it appears only where that column does. A project nobody has planned shows no table and no total row. The remaining-estimate figure counts the plan from today onward and says so.
 - The team utilization report (`/reports`, `utilization`) puts each member's planned minutes over the period beside their tracked time. A member with a plan and no tracked time gets a row with zero time. Without an explicit period it covers the current week, so the days still to come count toward the plan. Its load column is tracked time over planned time for the same days, empty when there is no plan. That is not the Schedule's Load%, which is planned over available.
 
+**Packages of prepaid hours (FIN-39)**
+
+- A client card carries packages (`client_hour_packages`): hours bought in advance, the period
+  they cover (`starts_on`..`ends_on`, both included), what the client paid, and the package this one
+  continues (`source_package_id`). A package starts with the previous one's remainder, frozen into
+  `carried_seconds` at that moment, so a later correction of the old package cannot move hours
+  between two periods that were already reported
+- Issuing an invoice draws its billable hours from the client's package (`client_package_draws`),
+  inside the same transaction as the issue, so a client never holds a document whose hours still
+  show as unspent. The package is the one whose period contains the **first day of the billed
+  period**: a retainer is a period of work, not the day the letter was sent
+- The hours are drawn in full even past the package. A negative remainder is shown as an overrun
+  (a «перерасход» badge and a minus in the balance), because the work that ran past the pool is what
+  the next document bills separately
+- The balance is `seconds + carried_seconds − drawn`, and the three numbers are kept apart: bought,
+  carried, drawn. The invoice page states what the document drew and what is left
+- A package a document has already drawn from is closed (`archived`), never deleted: its hours are
+  on a document the client holds. A package that was continued by another is history too. Deleting
+  is for a package nobody drew from
+- The write is the manager's, checked inside the transaction (`lockTeamManager`); every member reads
+  the packages, because the remainder is what a client asks about on the phone
+
+**An estimate by stages (FIN-40)**
+
+- A project carries stages (`project_stages`): a name, a window, an estimate in hours and a price.
+  The fact is measured from the sessions whose start day falls inside the window, priced at the
+  project's own rate by `money.PriceCents` — the same rule the invoice for that window will use
+- The left figure is `seconds − actual`, and a stage the work ran past is marked as over
+- `POST /projects/{slug}/stages/{stage}/invoice` drafts the document for the stage's window with
+  the project's client card as the buyer: the act of that invoice is the act of the stage. A stage
+  with no client card is refused with a reason
+- The write is the project lead's or a manager's, checked inside the transaction
+  (`lockProjectWrite`); every member reads the estimate
+
+**The export 1С loads, the journal as a file, and the accountant's desk (FIN-41, ADM-24, FIN-43)**
+
+- `GET /invoices/export.csv` carries, besides the line, both sides' ИНН and КПП (read from the
+  details the document was issued with, not from the card as it is today), the contract, the billed
+  period, the VAT rate and the VAT inside the line. The VAT of the lines is the document's VAT split
+  by amount with the cents spread by largest remainder, so the rows add up to the figure printed on
+  the document to the kopeck
+- `GET /settings/audit.csv` is the journal under the same filters as the screen: time, actor, the
+  action in the reader's words (a code whose label is missing keeps the code), the subject, the
+  change and the address. It is bounded by the store's own limit of five hundred rows, and the
+  button says so: a file nobody can load is not an audit trail
+- `GET /accounting` is the desk of a user who holds the accountant seat in several workspaces: each
+  served workspace with what is still owed there — issued documents less payments, the overdue part
+  of it, and the count of documents. Amounts stay in each workspace's own currency: two studios'
+  books are never added together. The entry appears in the panel only for a user who is an
+  accountant somewhere
+
 ### Sections and onboarding
 
 A workspace picks its sections (`teams.modules`). An **empty** setting means every section, which

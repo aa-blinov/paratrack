@@ -241,6 +241,33 @@ def main() -> int:
             check(f"schedule cell {day}", False, f"{r.status_code} {r.text[:120]}")
     check("schedule cells on the running week", cells == len(plan), f"n={cells}")
 
+    # ---------- prepaid hours and the estimate by stages ----------
+    print("\n== packages and stages")
+    # A retainer: the client paid for forty hours, and the invoice issued below
+    # draws its hours from it — which is the whole point of the block.
+    month_start = today.replace(day=1)
+    r = post(f"/clients/{romashka}/packages", data={
+        "hours": "40", "amount": "112000.00",
+        "starts_on": str(month_start), "ends_on": str(today.replace(day=28)),
+        "note": "Счёт на предоплату 112 000 ₽, акт по факту месяца",
+    })
+    packages = re.findall(r'"BoughtLabel":\s*"([^"]+)"', get(f"/clients/{romashka}").text)
+    check("package 40 h on the portal client", r.status_code == 200 and bool(packages), f"{packages[:1]}")
+
+    # An estimate broken into two stages, the second one running now.
+    stages = [
+        ("Прототип и дизайн", "60", "150000", str(month_start - dt.timedelta(days=30)), str(month_start - dt.timedelta(days=1))),
+        ("Разработка портала", "120", "300000", str(month_start), str(today.replace(day=28))),
+    ]
+    for name, hours, amount, start, end in stages:
+        r = post("/projects/client-portal/stages", data={
+            "name": name, "hours": hours, "amount": amount, "starts_on": start, "ends_on": end,
+        })
+        check(f"stage {name}", r.status_code == 200, f"{r.status_code}")
+    page = get("/projects/client-portal").text
+    stages_on_page = page.count("EstimateLabel")
+    check("stages listed on the project", stages_on_page >= 2, f"n={stages_on_page}")
+
     # ---------- approve the completed week ----------
     print("\n== approval, invoice, payout")
     r = post("/api/timesheet/approve", data={"start": LW_FROM, "end": LW_TO})
@@ -298,6 +325,8 @@ sessions: {made} weekday shifts over the last 30 days, {tagged} tagged
 goals:    3   tasks: {len(tasks)}   schedule cells: {cells}
 invoice:  {number or '?'} over {LW_FROM}..{LW_TO} — paid, {total / 100:.2f}
 payout:   {pay_number or '?'} for the same week — paid, {pay_total / 100:.2f}
+package:  40 h prepaid on ООО Ромашка, drawn by the issued invoice
+stages:   Прототип и дизайн (60 h), Разработка портала (120 h)
 """)
     print(f"demo_seed: {PASS}/{PASS + FAIL} checks passed")
     return 1 if FAIL else 0

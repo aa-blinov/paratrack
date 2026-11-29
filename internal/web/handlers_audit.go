@@ -1,6 +1,7 @@
 package web
 
 import (
+	"io"
 	"net/http"
 	"net/url"
 	"sort"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
+	"github.com/aa-blinov/paratrack/internal/i18n"
 	"github.com/aa-blinov/paratrack/internal/model"
 	"github.com/aa-blinov/paratrack/internal/timeparse"
 )
@@ -283,3 +285,136 @@ type auditPage struct {
 }
 
 func (p *auditPage) setCSRF(t string) { p.pageData.setCSRF(t) }
+
+// auditExportRows bounds the journal download: the store refuses more than 500
+// rows in one read, and a file nobody can load is not an audit trail.
+const auditExportRows = 500
+
+// handleAuditExportCSV is the journal as a file, under the same filters as the
+// screen: what an auditor, a works council or a customer's procurement asks for
+// when they cannot be given a login (ADM-24). The words are the ones the screen
+// shows, so the file and the page cannot disagree.
+func (s *Server) handleAuditExportCSV(w http.ResponseWriter, r *http.Request) {
+	team := teamID(r)
+	trail, err := s.services.AuditLog.List(r.Context(), appmodel.AuditListQuery{TeamID: team, Limit: auditOptionRows})
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	members, err := s.services.Teams.Directory.Members(r.Context(), team)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	actorIDs, err := s.services.AuditLog.Actors(r.Context(), team)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	ids := make([]int64, 0, len(members)+len(actorIDs))
+	for _, member := range members {
+		ids = append(ids, member.UserID)
+	}
+	ids = append(ids, actorIDs...)
+	names, err := s.services.AuditLog.Labels(r.Context(), ids)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	people := make([]auditPerson, 0, len(ids))
+	listed := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		label, named := names[id]
+		if !named || listed[id] {
+			continue
+		}
+		listed[id] = true
+		people = append(people, auditPerson{ID: id, Name: label})
+	}
+	filters := requestedAuditFilters(r, userNow(r), people, auditActionCodes(trail))
+	list, err := s.services.AuditLog.List(r.Context(), appmodel.AuditListQuery{
+		TeamID: team, From: filters.from, To: filters.to,
+		UserID: filters.userID, Action: filters.action, Limit: auditExportRows,
+	})
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	roleNames, err := s.services.AuditLog.Labels(r.Context(), auditRoleTargets(list))
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	for id, label := range roleNames {
+		names[id] = label
+	}
+	teamName := ""
+	if workspace, err := s.services.Teams.Directory.FindByID(r.Context(), team); err == nil {
+		teamName = workspace.Name
+	}
+	lang := resolveLang(r)
+	rows := make([]auditCSVRow, 0, len(list))
+	for _, entry := range list {
+		target, detail := auditRowTexts(lang, entry, names, team, teamName)
+		rows = append(rows, auditCSVRow{
+			At:     entry.CreatedAt.In(userLoc(r)).Format("2006-01-02 15:04:05"),
+			Actor:  names[entry.UserID],
+			Action: auditActionName(lang, entry.Action),
+			Target: target,
+			Detail: detail,
+			IP:     entry.IP,
+		})
+	}
+	s.audit(r, "audit.export", "", "")
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="audit-log.csv"`)
+	if err := writeAuditCSV(w, rows, dialectOf(r)); err != nil {
+		s.logInternalError(err)
+	}
+}
+
+// auditActionName is what an action is called in the reader's language. An action
+// whose label has not been written yet keeps its code: a file with a blank column
+// where the action should be is worse than one that shows a code.
+func auditActionName(lang i18n.Lang, code string) string {
+	key := "audit.act." + code
+	if name := i18n.T(lang, key); name != key {
+		return name
+	}
+	return code
+}
+
+// auditCSVRow is one journal row as a file carries it.
+type auditCSVRow struct {
+	At     string
+	Actor  string
+	Action string
+	Target string
+	Detail string
+	IP     string
+}
+
+// auditCSVHeader is the column order of the journal download (ADM-24).
+var auditCSVHeader = []string{"at", "actor", "action", "target", "detail", "ip"}
+
+// writeAuditCSV writes the journal the way the export names its columns: a code
+// header for a program, the reader's words in the Excel dialect.
+func writeAuditCSV(w io.Writer, rows []auditCSVRow, d csvDialect) error {
+	out, err := d.writer(w)
+	if err != nil {
+		return err
+	}
+	if err := out.Write(d.header(auditCSVHeader)); err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if err := out.Write([]string{
+			row.At, csvNeutralizeCell(row.Actor), csvNeutralizeCell(row.Action),
+			csvNeutralizeCell(row.Target), csvNeutralizeCell(row.Detail), csvNeutralizeCell(row.IP),
+		}); err != nil {
+			return err
+		}
+	}
+	out.Flush()
+	return out.Error()
+}
