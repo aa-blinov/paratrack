@@ -242,6 +242,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
             <SelectItem value="__all__">{t(lang, "stats.all")}</SelectItem>{data.Projects.map(option => <SelectItem key={option.ID} value={String(option.ID)}>{option.Name}{option.Rate ? ` — ${option.Rate}/${t(lang, "inv.hourShort")}` : ""}</SelectItem>)}
           </SelectContent></Select><p className="text-xs text-muted-foreground">{(() => { const sel = data.Projects.find(item => String(item.ID) === project); if (sel?.Rate) return t(lang, "inv.rateFrom", sel.Name, sel.Rate); return t(lang, "inv.projectHint") })()}</p>
         </div>
+        <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-client">{t(lang, "inv.client")}</Label><Input id="inv-client" type="text" name="client" required placeholder={t(lang, "ph.client")} value={client.name} onChange={event => editClientField("name", event.target.value)} /></div>
         {entities.length > 0 && <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-entity">{t(lang, "inv.clientEntity")}</Label>
           <Select value={entity || "__none__"} onValueChange={value => {
             const chosen = value === "__none__" ? undefined : entities.find(item => String(item.ID) === value)
