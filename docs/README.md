@@ -25,6 +25,7 @@ works on the product. The documents of the house standard are in English.
 | [research/interviews-2026-11-audiences-run3/](research/interviews-2026-11-audiences-run3/README.md) | The other side of the document: those who receive, post and check an invoice, after the contract and the two-day period shipped. Eight notes and a summary. Not field data. |
 | [research/interviews-2026-11-pricing/](research/interviews-2026-11-pricing/README.md) | The only series about money: eight buyers say what they pay now, what they would sign, and the price at which they leave. Eight notes and a summary. Not field data. |
 | [research/pricing-levers.md](research/pricing-levers.md) | What would let the price go up: the gates, the paid extras the interviews named, and the things that would not move the cheque. |
+| [PAYMENT.md](PAYMENT.md) | How a buyer pays today: the invoice, its act and the contract, with the dry run that proved the path. |
 | [integration-favicon-sources.md](integration-favicon-sources.md) | Where the bundled favicons of the marketplace come from. |
 | [screenshots/README.md](screenshots/README.md) | The screenshots of the application, and where each one came from. |
 | [index.html](../site/index.html) | The landing page. |

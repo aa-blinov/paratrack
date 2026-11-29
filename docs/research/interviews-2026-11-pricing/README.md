@@ -42,6 +42,8 @@
 
 [summary.md](summary.md) — сводная таблица цен, гипотезы, что из этого следует для
 [pricing-options.md](../pricing-options.md) и что надо спросить у живых людей.
+[live-guide.md](live-guide.md) — гайд для пяти настоящих разговоров: кого звать, что спрашивать и
+таблица, куда писать ответы.
 Разговоры 35–42 в [пятой серии](../interviews-2026-11-audiences-run3/README.md), 27–34 в
 [четвёртой](../interviews-2026-11-audiences-run2/README.md), 19–26 в
 [третьей](../interviews-2026-11-audiences-run/README.md).

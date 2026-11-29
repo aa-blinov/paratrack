@@ -526,8 +526,20 @@ Deliberately not true, and worth knowing before a change:
 - Pay runs are hourly or a fixed monthly salary per calendar month the run touches. There is no per-piece scheme.
 - A pay run downloads as CSV, one row per person or, by day, one row per person per day with the week it falls in. The amounts stay on the person rows.
 - Rate limiting is per process, with at most 10,000 tracked keys per limiter.
-- Open decision: pricing, and whether there is a paid tier at all. Do not state
-  that the service is free or that it is paid.
+- Pricing is decided and no longer an open question. The code is MIT and stays
+  free to run anywhere; the hosted service is what is sold: **480 ₽ per person
+  per month billed yearly, 640 ₽ billed monthly**, a **viewer who never tracks
+  time at 150 ₽**, and a flat **5 000 ₽ a month for a studio of up to 15
+  people** instead of seats. Every feature is in every plan: nothing is gated.
+  Prices include VAT. The reasoning and the interviews behind the numbers:
+  `docs/research/pricing-options.md` and
+  `docs/research/interviews-2026-11-pricing/summary.md`.
+- Payment is by an invoice and its act with VAT inside, drawn in paratrack
+  itself and sent by the customer's own channel: no live card charge exists
+  yet, and the interface must not promise one. What a plan unlocks, in the
+  order it arrives: the hosted workspace, backups and updates under the plan,
+  and the flat studio price in place of seats. The interface never says the
+  hosted service is free, and never sells a feature list it does not have.
 
 ## Brand Commitments
 
