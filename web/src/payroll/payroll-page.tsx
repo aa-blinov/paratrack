@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Flash } from "@/components/flash"
-import { openDisclosure } from "@/components/ui/disclosure"
+import { Disclosure, DisclosureTrigger, openDisclosure } from "@/components/ui/disclosure"
 import { ArrowLeft, Download, Plus, Printer, Trash2 } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"

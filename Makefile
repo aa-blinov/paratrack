@@ -8,7 +8,7 @@
 #   make test         go test ./... on a throwaway Postgres (scripts/test.sh)
 #   make vet          go vet ./...
 #   make architecture check package dependency boundaries
-#   make verify       run static, security, architecture and JS checks (no tests)
+#   make verify       static, security, architecture, typecheck and UI unit tests
 #   make e2e          Playwright suite (requires a running server on :8888)
 #   make e2e-up       start the server in the background, then run e2e
 #   make qa           preferred: throwaway DB + server + suite + teardown, one command
@@ -77,16 +77,11 @@ verify:
 	$(GO) run $(GOVULNCHECK) $(GO_PACKAGES)
 	$(GO) build $(GO_PACKAGES)
 	scripts/check-architecture.sh
+	cd web && $(NPM) run typecheck
+	cd web && $(NPM) run test:unit
 
-# staticcheck is out of `verify` until it can read the export data Go
-# 1.27.4 writes (the pinned toolchain since govulncheck flagged 1.27.3): v0.8.1
-# (the newest release, and @master too) fails with
-# "export data version 5 is greater than maximum supported version 4".
-# Staying on Go 1.27.1 instead only trades that for a live CVE,
-# GO-2026-6617, a remotely reachable HTTP/2 crash — so the toolchain moved
-# and this step waited. Run it by hand with `make lint`; put the line back
-# in `verify` as soon as a staticcheck release handles 1.27.4. Checked again
-# with 1.27.4: the same export-data error.
+# `verify` runs staticcheck too; `lint` is the same command on its own for a
+# quick loop while a build is running.
 lint:
 	$(GO) run $(STATICCHECK) $(GO_PACKAGES)
 

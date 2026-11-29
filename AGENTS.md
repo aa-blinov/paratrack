@@ -32,6 +32,11 @@ export data of Go 1.27.4, which v0.8.1 could not. `scripts/test.sh` passes
 `-race`, the flag CI uses, so a data race cannot pass here and fail there;
 `RACE=0 scripts/test.sh` skips it for the faster loop.
 
+`make verify` also ends with the two UI checks CI runs (`npm run typecheck` and
+`npm run test:unit`). `vite build` does not typecheck, so a missing import or a
+wrong prop type passes a local `npm run build` and fails the build job. Both
+need `web/node_modules`, which `make ui` installs.
+
 ## Where things live
 
 | Path | What it holds |
