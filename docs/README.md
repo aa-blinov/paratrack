@@ -19,6 +19,7 @@ works on the product. The documents of the house standard are in English.
 | [research/interviews-2026-11/](research/interviews-2026-11/README.md) | A synthetic run of the interview guide across the three audiences: eight notes and a summary. Not field data. |
 | [research/studio-interviews-2.md](research/studio-interviews-2.md) | The guide for the second, live series: closing the month, documents, load and margin. |
 | [research/interviews-2026-11-audiences/](research/interviews-2026-11-audiences/README.md) | A second synthetic run, over the audiences the first one left out: ten notes and a summary. Not field data. |
+| [research/interviews-2026-11-agent-run/](research/interviews-2026-11-agent-run/README.md) | Ten synthetic interviews run by child agents in the interviewee's role: transcripts, notes and a summary. Not field data. |
 | [integration-favicon-sources.md](integration-favicon-sources.md) | Where the bundled favicons of the marketplace come from. |
 | [screenshots/README.md](screenshots/README.md) | The screenshots of the application, and where each one came from. |
 | [index.html](../site/index.html) | The landing page. |

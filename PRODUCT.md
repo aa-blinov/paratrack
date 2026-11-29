@@ -40,8 +40,11 @@ second synthetic run,
 [docs/research/interviews-2026-11-audiences/](docs/research/interviews-2026-11-audiences/README.md),
 does the same for the audiences the first one left out: the person who logs the
 time, the one who plans the load, the client who receives the invoice, and the
-studio that already gave up on a similar tool. The live second series, sharpened
-by both runs, is
+studio that already gave up on a similar tool. A third run,
+[docs/research/interviews-2026-11-agent-run/](docs/research/interviews-2026-11-agent-run/README.md),
+has child agents answer in the interviewee's role and keeps the transcripts, so
+the questions that only draw a polite answer show themselves. The live second
+series, sharpened by all three runs, is
 [docs/research/studio-interviews-2.md](docs/research/studio-interviews-2.md).
 
 ## Product Purpose

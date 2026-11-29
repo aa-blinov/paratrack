@@ -2,8 +2,9 @@
 
 Статус: готовый сценарий для живых разговоров. Первая серия ещё не проведена — это её уточнённая
 версия, а не замена. Сценарная прогонка первого гайда по трём аудиториям лежит в
-[interviews-2026-11/](interviews-2026-11/README.md) и
-[interviews-2026-11-audiences/](interviews-2026-11-audiences/README.md); правки оттуда здесь учтены,
+[interviews-2026-11/](interviews-2026-11/README.md),
+[interviews-2026-11-audiences/](interviews-2026-11-audiences/README.md) и
+[interviews-2026-11-agent-run/](interviews-2026-11-agent-run/README.md); правки оттуда здесь учтены,
 а выводы оттуда не считаются данными.
 
 ## Что меняется против первого гайда
