@@ -1816,7 +1816,7 @@
   "pay.checkPeriod": "Check period",
   "pay.unapprovedNone": "Every week with tracked time in this period is approved.",
   "pay.periodTitle": "Closed months",
-  "pay.periodHint": "A closed month is fixed: its time, invoices and payouts cannot change. Only an owner or administrator can reopen it.",
+  "pay.periodHint": "A closed month is fixed: its time, invoices and payouts cannot change. The owner, whoever closed it and an administrator can reopen it, but an administrator cannot reopen a month an accountant closed.",
   "pay.periodMonthLabel": "Any day in the month",
   "pay.periodCloseAction": "Close month",
   "pay.periodReopenAction": "Reopen",

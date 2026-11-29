@@ -167,7 +167,11 @@ Confirmed by the code:
   in a closed month; the accountant may do it.
 - A closed month keeps the closer's role (`closed_periods.closed_by_role`), so
   removing an accountant does not let an admin reopen their month. An import
-  is refused whole when an entry starts in a closed month.
+  is refused whole when an entry starts in a closed month. The payouts page
+  offers the reopen only where the store takes it (`mayReopenMonth` mirrors
+  `ReopenMonth`), and the hint above the list names the accountant's exception:
+  a screen that offers more than the transaction allows is a defect, and a test
+  holds the two together.
 - Every CSV has an Excel dialect for a person: headers in the reader's
   language, ';', a decimal comma, ДД.ММ.ГГГГ and an ИНН kept as text. The
   session breakdown that goes to the client is always in it. Reports also

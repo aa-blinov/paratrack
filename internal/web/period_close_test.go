@@ -57,3 +57,60 @@ func TestPayoutsPageStartsWithNoClosedMonths(t *testing.T) {
 		t.Fatalf("a fresh workspace lists %+v", page.ClosedMonths)
 	}
 }
+
+// The page offers the reopen only where ReopenMonth would take it: the owner
+// anywhere, the accountant on their own month, an admin on any month but the
+// accountant's. canReopenMonth mirrors the store's rule by hand, and the hint
+// above the list promises what the mirror says, so a screen that offers more
+// than the store takes is the defect this locks.
+func TestPayoutsPageOffersReopenOnlyWhereTheStoreAllows(t *testing.T) {
+	owner := newAPIEnv(t)
+	owner.register("own@periodroles.test")
+	acc := newAPIEnvSharedDB(t, owner)
+	acc.register("acc@periodroles.test")
+	adm := newAPIEnvSharedDB(t, owner)
+	adm.register("adm@periodroles.test")
+	ids := joinStudio(t, owner, map[string]*apiEnv{
+		"acc@periodroles.test": acc,
+		"adm@periodroles.test": adm,
+	}, "acc@periodroles.test", "adm@periodroles.test")
+	owner.do("POST", "/api/team/members/"+ids[0]+"/role", url.Values{"role": {"accountant"}}, nil).Body.Close()
+	owner.do("POST", "/api/team/members/"+ids[1]+"/role", url.Values{"role": {"admin"}}, nil).Body.Close()
+
+	closeJune := func(e *apiEnv) {
+		e.do("POST", "/api/period/close", url.Values{"month": {"2026-06-15"}}, nil).Body.Close()
+	}
+	reopenJune := func(e *apiEnv) {
+		e.do("POST", "/api/period/reopen", url.Values{"month": {"2026-06-01"}}, nil).Body.Close()
+	}
+	canReopen := func(e *apiEnv) bool {
+		page := reactData[payrollPage](t, readBody(t, e.do("GET", "/payroll", nil, nil)))
+		if len(page.ClosedMonths) != 1 {
+			t.Fatalf("the page lists %+v, want the one closed month", page.ClosedMonths)
+		}
+		return page.ClosedMonths[0].CanReopen
+	}
+
+	// The accountant's month: their own and the owner's, not the admin's.
+	closeJune(acc)
+	if canReopen(adm) {
+		t.Fatal("the page offered an admin the reopen of a month an accountant closed")
+	}
+	if !canReopen(acc) {
+		t.Fatal("the page hid the reopen from the accountant who closed the month")
+	}
+	if !canReopen(owner) {
+		t.Fatal("the page hid the reopen from the owner")
+	}
+	reopenJune(acc)
+
+	// Any other month: the admin's reopen is offered, and takes.
+	closeJune(owner)
+	if !canReopen(adm) {
+		t.Fatal("the page hid the reopen from an admin on a month the owner closed")
+	}
+	reopenJune(adm)
+	if page := reactData[payrollPage](t, readBody(t, owner.do("GET", "/payroll", nil, nil))); len(page.ClosedMonths) != 0 {
+		t.Fatalf("the admin's reopen left %+v", page.ClosedMonths)
+	}
+}
