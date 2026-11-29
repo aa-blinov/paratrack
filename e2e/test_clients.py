@@ -67,24 +67,22 @@ def register(page: Page, context, name: str, email: str, password: str) -> None:
 def open_all_sections(page: Page) -> None:
     """Open every collapsed section on the screen.
 
-    The project form keeps its optional fields — rate, budget, client picker
-    — inside collapsible sections. Radix select triggers also carry
-    aria-expanded="false", so a trigger is only treated as a section when it
-    is followed by a sibling panel carrying data-state; opening a select by
-    mistake leaves a listbox covering the fields underneath it.
+    The kit's disclosure is the browser's own <details>, so the DOM says what
+    is closed: a <details> in the page without `open`. Radix select triggers
+    also carry aria-expanded="false" and are not sections at all, which is why
+    this no longer presses every such button — opening a select by mistake
+    leaves a listbox covering the fields underneath it. The click goes through
+    the summary so the component's own state closes and opens with it.
     """
     for _ in range(5):
-        opened = False
-        triggers = page.locator('main button[aria-expanded="false"]:visible')
-        for index in range(triggers.count()):
-            trigger = triggers.nth(index)
-            panel = trigger.locator("xpath=following-sibling::*[@data-state][1]")
-            if not panel.count() or panel.first.get_attribute("data-state") == "open":
-                continue
-            trigger.click()
-            page.wait_for_timeout(250)
-            opened = True
-            break
+        opened = page.evaluate(
+            """() => {
+              const closed = [...document.querySelectorAll('main details:not([open])')];
+              for (const block of closed) block.querySelector('summary')?.click();
+              return closed.length;
+            }"""
+        )
+        page.wait_for_timeout(200)
         if not opened:
             return
 

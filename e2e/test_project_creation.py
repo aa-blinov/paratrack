@@ -14,6 +14,7 @@ from pathlib import Path
 
 from playwright.sync_api import Page, expect, sync_playwright
 
+from disclosure import open_disclosure
 from target import BASE_URL as BASE
 
 SHOTS = Path(__file__).resolve().parents[1] / "e2e" / "screenshots"
@@ -42,26 +43,9 @@ def register(page: Page, name: str, email: str, password: str) -> None:
 
 
 def open_disclosures(scope, target: str) -> None:
-    """Open the disclosure that holds `target`, if it is closed.
+    open_disclosure(scope, target)
 
-    Optional fields live behind Radix disclosures that start closed when the
-    account has nothing to suggest. `scope` may be a locator or the page.
-    Click through the DOM: Playwright's retrying click can land on a control
-    that slid into the trigger's old spot — the currency select, for one —
-    and that steals focus from the fields below it.
-    """
-    holder = scope.page if hasattr(scope, "page") else scope
-    for _ in range(4):
-        root = holder.locator(f'[data-disclosure]:has({target})')
-        if not root.count():
-            return
-        if root.first.get_attribute("data-state") == "open":
-            return
-        trigger = root.first.locator("> button[aria-expanded]").first
-        if not trigger.count():
-            return
-        trigger.evaluate("node => node.click()")
-        holder.wait_for_timeout(300)
+
 def main() -> int:
     stamp = int(time.time())
     email = f"proj-{stamp}@x.test"

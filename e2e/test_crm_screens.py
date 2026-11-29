@@ -22,6 +22,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from disclosure import open_disclosure
 from target import BASE_URL as BASE
 from browser import launch
 
@@ -44,23 +45,8 @@ def shot(page, name: str) -> Path:
     return p
 
 
-def open_disclosures(page, target: str) -> None:
-    """Open the disclosure that holds `target`, if it is closed.
-
-    Radix disclosures start closed when there is nothing to suggest, and the
-    CRM forms (deal, lead) sit inside them.
-    """
-    for _ in range(4):
-        root = page.locator(f'[data-disclosure]:has({target})')
-        if not root.count():
-            return
-        if root.first.get_attribute("data-state") == "open":
-            return
-        trigger = root.first.locator("> button[aria-expanded]").first
-        if not trigger.count():
-            return
-        trigger.evaluate("node => node.click()")
-        page.wait_for_timeout(300)
+def open_disclosures(scope, target: str) -> None:
+    open_disclosure(scope, target)
 
 
 def main() -> int:

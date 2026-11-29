@@ -20,6 +20,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from disclosure import open_disclosure
 from target import BASE_URL as BASE
 from color_audit import wait_for_chart
 from browser import engine_name, launch, new_context_kwargs
@@ -92,26 +93,9 @@ def api(page, method, url, **kw):
 
 
 def open_disclosures(scope, target: str) -> None:
-    """Open the disclosure that holds `target`, if it is closed.
+    open_disclosure(scope, target)
 
-    Optional fields live behind Radix disclosures that start closed when the
-    account has nothing to suggest. `scope` may be a locator or the page.
-    Click through the DOM: Playwright's retrying click can land on a control
-    that slid into the trigger's old spot — the currency select, for one —
-    and that steals focus from the fields below it.
-    """
-    holder = scope.page if hasattr(scope, "page") else scope
-    for _ in range(4):
-        root = holder.locator(f'[data-disclosure]:has({target})')
-        if not root.count():
-            return
-        if root.first.get_attribute("data-state") == "open":
-            return
-        trigger = root.first.locator("> button[aria-expanded]").first
-        if not trigger.count():
-            return
-        trigger.evaluate("node => node.click()")
-        holder.wait_for_timeout(300)
+
 def main() -> int:
     with sync_playwright() as p:
         # Real desktop viewport, with prefers-color-scheme = light by default
@@ -1190,7 +1174,7 @@ def main() -> int:
         page.set_viewport_size({"width": 390, "height": 844})
         page.goto(BASE + "/")
         # Backfill is a Radix disclosure now, so its trigger is a button.
-        page.locator('#backfill[data-disclosure] > button[aria-expanded]').first.click()
+        page.locator('#backfill[data-disclosure] > summary, #backfill[data-disclosure] > button[aria-expanded]').first.click()
         page.fill("#b-activity", "e2e-backfill-preserved")
         page.fill("#b-start", "not a time")
         page.fill("#b-end", "yesterday 11:00")

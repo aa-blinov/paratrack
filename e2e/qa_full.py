@@ -13,6 +13,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from disclosure import open_disclosure
 from target import BASE_URL as BASE
 from browser import launch
 
@@ -77,25 +78,7 @@ def shot(page, name: str) -> None:
 
 
 def open_disclosures(scope, target: str) -> None:
-    """Open the disclosure that holds `target`, if it is closed.
-
-    Optional fields sit behind Radix disclosures that start closed when the
-    account has nothing to suggest. `scope` may be a locator or the page.
-    Click through the DOM: a retrying click can land on a control that slid
-    into the trigger's old spot and steal focus from the fields below it.
-    """
-    holder = scope.page if hasattr(scope, "page") else scope
-    for _ in range(4):
-        root = holder.locator(f'[data-disclosure]:has({target})')
-        if not root.count():
-            return
-        if root.first.get_attribute("data-state") == "open":
-            return
-        trigger = root.first.locator("> button[aria-expanded]").first
-        if not trigger.count():
-            return
-        trigger.evaluate("node => node.click()")
-        holder.wait_for_timeout(300)
+    open_disclosure(scope, target)
 
 
 def wait_app(page) -> None:
@@ -782,7 +765,7 @@ def main() -> int:
         print("== U. Account with no workspace")
         pg.goto(BASE + "/settings/team")
         wait_ready(pg); wait_app(pg)
-        pg.locator("[data-disclosure] > button").last.click()
+        pg.locator("[data-disclosure] > summary, [data-disclosure] > button").last.click()
         pg.wait_for_timeout(300)
         pg.locator('form[action="/api/team/delete"] button[type="submit"]').click()
         pg.wait_for_timeout(400)

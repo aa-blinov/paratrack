@@ -51,12 +51,12 @@ async def main():
                     # The rate is on the create form in every mode (PLAN-09, docs/PRODUCT.md).
                     assert await page.locator('#new-project-rate').is_visible()
                     if mode=='solo':
-                        await page.locator('#main form [data-disclosure] > button').click()
+                        await page.locator('#main form [data-disclosure] > summary, #main form [data-disclosure] > button').click()
                         assert await page.locator('#new-project-rate').is_visible()
                 if manager:
                     await page.locator('#new-project-name').fill('Project')
                     await page.locator('#new-project-slug').fill('BAD URL')
-                    await page.locator('#main form [data-disclosure] > button').click()
+                    await page.locator('#main form [data-disclosure] > summary, #main form [data-disclosure] > button').click()
                     await page.get_by_role('button',name='Создать',exact=True).click()
                     assert await page.locator('#new-project-slug').is_visible(), 'Invalid project URL must become visible'
                 print(f'PASS {width}px {mode} manager={manager}: priorities and permissions')

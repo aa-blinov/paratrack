@@ -13,6 +13,10 @@ import { cn } from "cn"
  * `open` and `onOpenChange` make it controllable for the screens that lift the
  * state (the "forgot to start?" hint owns it). Without `onOpenChange` it keeps
  * its own state, exactly as `<details>` would.
+ *
+ * `data-state` mirrors the element's own `open` attribute: a chevron turns by
+ * a class (`group-data-[state=open]:rotate-180`), and the e2e audits read the
+ * state rather than the attribute.
  */
 type DisclosureProps = {
   children: React.ReactNode
@@ -63,6 +67,7 @@ export function Disclosure({ children, open = false, onOpenChange, id, className
       ref={ref}
       id={id}
       data-disclosure
+      data-state={shown ? "open" : "closed"}
       open={shown}
       onToggle={event => {
         const next = event.currentTarget.open
