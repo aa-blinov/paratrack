@@ -9,34 +9,33 @@ title: "paratrack: time tracking that turns into an invoice"
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>paratrack: time tracking that turns into an invoice</title>
   <meta name="description" content="Several timers run at once, the week lands in a timesheet, and the same minutes become a client invoice or a team payout. paratrack works in the browser and on a phone, and one docker compose puts it on your own server.">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#1d2021" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fbf1c7" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f9fafb">
   <meta property="og:title" content="paratrack">
   <meta property="og:description" content="Time tracking that turns into an invoice. Several timers run at once, the week lands in a timesheet, and the same minutes become a client invoice or a team payout.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://aa-blinov.github.io/paratrack/assets/shots/dashboard.webp">
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/jetbrainsmono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="#top" aria-label="paratrack, back to the top"><span>paratrack</span></a>
+      <a class="brand" href="#top" aria-label="paratrack, back to the top"><img src="assets/icon.png" alt="" width="26" height="26"><span>paratrack</span></a>
       <nav class="site-nav" aria-label="Sections">
-        <a href="#timers">Timers to invoice</a>
+        <a href="#ledger">Timers to invoice</a>
+        <a href="#document">The document</a>
         <a href="#screens">Screens</a>
-        <a href="#plans">Who it is for</a>
-        <a href="#money">The money</a>
-        <a href="#self-host">Your own server</a>
         <a href="#price">Price</a>
-        <a href="#start">Get started</a>
+        <a href="docs/">Docs</a>
+        <a href="https://github.com/aa-blinov/paratrack">GitHub</a>
+        <a class="nav-cta" href="https://paratrack.duckdns.org/register">Open paratrack</a>
       </nav>
-      <a class="header-github" href="https://github.com/aa-blinov/paratrack">GitHub</a>
     </div>
   </header>
 
@@ -44,346 +43,259 @@ title: "paratrack: time tracking that turns into an invoice"
 
     <section class="hero wrap" id="top" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Time tracking that turns into an invoice.</h1>
-        <p class="lede">Several timers run at once, the week lands in a timesheet, and the same minutes become a client invoice or a team payout. paratrack works in the browser and on a phone, and one <code>docker compose</code> puts it on your own server.</p>
-        <div class="actions">
-          <button class="button" type="button" data-copy="git clone https://github.com/aa-blinov/paratrack&#10;cd paratrack&#10;cp .env.example .env&#10;docker compose up -d --build">Copy the install command</button>
-          <a class="button button-ghost" href="https://paratrack.duckdns.org/register">Open paratrack</a>
+        <h1 id="hero-title">The minutes you tracked are the minutes on the invoice.</h1>
+        <p>Timers for as many things as you have running. The week lands in a timesheet, the timesheet becomes an invoice and its act, the same hours become a payout. One figure, from the timer to the money, in every place it appears.</p>
+        <div class="hero-actions">
+          <a class="button" href="https://paratrack.duckdns.org/register">Start tracking in a minute</a>
+          <a class="button button-ghost" href="docs/">Read the documentation</a>
         </div>
-        <p class="fine">MIT licence. The interface is Russian, and English is there too. Light and dark themes.</p>
+        <ul class="hero-facts">
+          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Invoices, acts and payouts from the same hours</li>
+          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>MIT, and it runs on your own server</li>
+          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Russian and English, phone and desktop</li>
+        </ul>
       </div>
-
-      <figure class="shot">
-        <img src="assets/shots/dashboard.webp" width="2880" height="1800" alt="The Overview screen: three timers run at once, and the block of unbilled work with the amounts per project sits below">
-        <figcaption>Overview. What is running right now, pause, only this, stop. Below it, how much has not been billed yet.</figcaption>
-      </figure>
+      <div class="hero-shot">
+        <div class="sheet">
+          <img src="assets/shots/dashboard.webp" width="1440" height="1000" alt="The overview: three timers running, today's total against the six-hour norm, and the week's time by project." fetchpriority="high" decoding="async">
+        </div>
+        <p class="sheet-caption">The studio's overview: what is running now, the day, the week.</p>
+      </div>
     </section>
 
-    <section class="section wrap" id="timers" aria-labelledby="timers-title">
-      <h2 id="timers-title">The same minutes reach the invoice</h2>
-      <p>The timers write straight into the timesheet and into the invoice draft for Romashka. The hours are rounded to hundredths of an hour (36 seconds), and every line reads hours × rate = amount. The total of the invoice matches the timesheet to the kopeck, so there is nothing to recalculate by hand.</p>
-      <div class="split">
-        <div>
-          <h3>Timesheet, this week</h3>
-          <p class="fine">Minutes by activity and by day. Forgot to start a timer: write the number into the cell.</p>
-          <div class="table-wrap" role="region" aria-label="Timesheet for the week" tabindex="0">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Activity</th>
-                  <th scope="col" class="num">Mon</th>
-                  <th scope="col" class="num">Tue</th>
-                  <th scope="col" class="num">Wed</th>
-                  <th scope="col" class="num">Thu</th>
-                  <th scope="col" class="num">Fri</th>
-                  <th scope="col" class="num">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Layout</th>
-                  <td class="num">90</td>
-                  <td class="num">120</td>
-                  <td class="num"><svg class="icon" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                  <td class="num">165</td>
-                  <td class="num">90</td>
-                  <td class="num">7 h 45 min</td>
-                </tr>
-                <tr>
-                  <th scope="row">Client call</th>
-                  <td class="num">30</td>
-                  <td class="num"><svg class="icon" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                  <td class="num">45</td>
-                  <td class="num"><svg class="icon" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                  <td class="num"><svg class="icon" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                  <td class="num">1 h 15 min</td>
-                </tr>
-                <tr>
-                  <th scope="row">Design mockups</th>
-                  <td class="num"><svg class="icon" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                  <td class="num">150</td>
-                  <td class="num">60</td>
-                  <td class="num">60</td>
-                  <td class="num"><svg class="icon" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                  <td class="num">4 h 30 min</td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">Total</th>
-                  <td class="num">120</td>
-                  <td class="num">270</td>
-                  <td class="num">105</td>
-                  <td class="num">225</td>
-                  <td class="num">90</td>
-                  <td class="num">13 h 30 min</td>
-                </tr>
-              </tfoot>
-            </table>
+    <section class="turn" id="ledger" aria-labelledby="ledger-title">
+      <div class="wrap">
+        <div class="lede">
+          <h2 id="ledger-title">Try the arithmetic. Pause a timer and watch the invoice follow.</h2>
+          <p>These are working controls, not a picture. The hours are rounded to a hundredth (36 seconds) exactly as the product rounds them, and the amount is hours times the project rate: 3,500.00&nbsp;₽ an hour.</p>
+        </div>
+
+        <div class="ledger">
+          <div class="pane">
+            <h3><b>Running now <i id="t-running">3</i></b><span>Three activities at once, each on its own project.</span></h3>
+            <div>
+              <div class="row" data-id="layout" data-sec="7500">
+                <div class="who"><b>Layout</b><span>Website for Romashka</span></div>
+                <div class="clock">02:05:00</div>
+                <div class="st">Активна</div>
+                <div class="row-actions">
+                  <button type="button" data-act="toggle"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg><span>Пауза</span></button>
+                  <button type="button" data-act="focus">Только эта</button>
+                  <button type="button" data-act="stop"><svg aria-hidden="true"><use href="assets/icons.svg#i-square"/></svg>Стоп</button>
+                </div>
+              </div>
+              <div class="row" data-id="call" data-sec="1500">
+                <div class="who"><b>Client call</b><span>Website for Romashka</span></div>
+                <div class="clock">00:25:00</div>
+                <div class="st">Активна</div>
+                <div class="row-actions">
+                  <button type="button" data-act="toggle"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg><span>Пауза</span></button>
+                  <button type="button" data-act="focus">Только эта</button>
+                  <button type="button" data-act="stop"><svg aria-hidden="true"><use href="assets/icons.svg#i-square"/></svg>Стоп</button>
+                </div>
+              </div>
+              <div class="row" data-id="mockups" data-sec="13200">
+                <div class="who"><b>Design mockups</b><span>Website for Romashka</span></div>
+                <div class="clock">03:40:00</div>
+                <div class="st">Активна</div>
+                <div class="row-actions">
+                  <button type="button" data-act="toggle"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg><span>Пауза</span></button>
+                  <button type="button" data-act="focus">Только эта</button>
+                  <button type="button" data-act="stop"><svg aria-hidden="true"><use href="assets/icons.svg#i-square"/></svg>Стоп</button>
+                </div>
+              </div>
+            </div>
+            <div class="all">
+              <span>Today <strong id="t-total">06:10:00</strong>, paused <strong id="t-paused">0</strong></span>
+              <button type="button" data-all="pause"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg>Pause all</button>
+            </div>
           </div>
-          <p class="fine">The total of the week and the total of the invoice are the same minutes.</p>
+
+          <div class="pane">
+            <h3><b>The week</b><span>Minutes by activity and by day. The live column is today.</span></h3>
+            <div>
+              <table id="week" aria-label="Timesheet for the week">
+                <thead>
+                  <tr>
+                    <th scope="col">Activity</th>
+                    <th scope="col" class="num">Mon</th>
+                    <th scope="col" class="num">Tue</th>
+                    <th scope="col" class="num">Wed</th>
+                    <th scope="col" class="num">Thu</th>
+                    <th scope="col" class="num">Fri</th>
+                    <th scope="col" class="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr data-row="layout">
+                    <td>Layout</td>
+                    <td class="num">90</td>
+                    <td class="num">120</td>
+                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
+                    <td class="num">165</td>
+                    <td class="num">125</td>
+                    <td class="num" data-sum>8 h 20 min</td>
+                  </tr>
+                  <tr data-row="call">
+                    <td>Client call</td>
+                    <td class="num">30</td>
+                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
+                    <td class="num">45</td>
+                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
+                    <td class="num">25</td>
+                    <td class="num" data-sum>1 h 40 min</td>
+                  </tr>
+                  <tr data-row="mockups">
+                    <td>Design mockups</td>
+                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
+                    <td class="num">150</td>
+                    <td class="num">60</td>
+                    <td class="num">60</td>
+                    <td class="num">220</td>
+                    <td class="num" data-sum>8 h 10 min</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td class="num">120</td>
+                    <td class="num">270</td>
+                    <td class="num">105</td>
+                    <td class="num">225</td>
+                    <td class="num">370</td>
+                    <td class="num" id="week-total">18 h 10 min</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p class="fine">Forgot to start a timer? Write the number into the cell. The week total and the invoice total are the same minutes.</p>
+          </div>
+
+          <div class="pane">
+            <h3><b>The invoice</b><span>Draft for Romashka LLC, 3,500.00&nbsp;₽ an hour, priced from the same minutes.</span></h3>
+            <div>
+              <table id="invoice" aria-label="Invoice draft">
+                <thead>
+                  <tr>
+                    <th scope="col">Work</th>
+                    <th scope="col" class="num">Hours</th>
+                    <th scope="col" class="num">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr data-line="layout"><td>Layout</td><td class="num">8.33</td><td class="num">29,155.00 ₽</td></tr>
+                  <tr data-line="call"><td>Client call</td><td class="num">1.67</td><td class="num">5,845.00 ₽</td></tr>
+                  <tr data-line="mockups"><td>Design mockups</td><td class="num">8.17</td><td class="num">28,595.00 ₽</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td class="num" id="inv-h">18.17</td>
+                    <td class="num" id="inv-sum">63,595.00 ₽</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p class="fine">The draft becomes a PDF, an act and a letter. A sent invoice keeps its look and closes its own hours.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="document wrap" id="document" aria-labelledby="document-title">
+      <div class="sheet">
+        <img src="assets/shots/invoice.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="An invoice: the seller and the buyer with requisites, the period, the contract line, the works with hours and rates, and the VAT inside the total.">
+      </div>
+      <div>
+        <h2 id="document-title">A document your client's accountant accepts.</h2>
+        <p>An invoice is not a screenshot of a timesheet. It carries what the other side checks: who invoices whom, under which agreement, for which days, with the tax inside the total.</p>
+        <ul class="holds">
+          <li><b>The agreement</b><span>A number and a date on the client card, printed in the invoice and in the act. A document whose card names none prints neither line.</span></li>
+          <li><b>VAT inside</b><span>The workspace rate is fixed on each new invoice and shown as a line of its own. Totals and payments do not move.</span></li>
+          <li><b>The hours behind every line</b><span>The act carries the breakdown: day, person, project, work, hours. The CSV beside it is for a spreadsheet.</span></li>
+          <li><b>Companies of one client</b><span>Each legal entity keeps its own requisites, its own agreement and its own numbering series.</span></li>
+          <li><b>A link without an account</b><span>The client opens the invoice and the history of its hours from a link, with no seat of their own.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="gallery" id="screens" aria-labelledby="screens-title">
+      <div class="wrap">
+        <div class="lede">
+          <h2 id="screens-title">The rest of the working day.</h2>
+          <p>Time by hour, payouts per person, the plan against the true load. Every screen is the same ledger, read a different way.</p>
+        </div>
+        <div class="rail" role="region" aria-label="Screens" tabindex="0">
+          <figure>
+            <div class="sheet"><img src="assets/shots/graph.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="The graph: hours stacked by activity across a day."></div>
+            <figcaption>Where the hours went, by activity and by hour.</figcaption>
+          </figure>
+          <figure>
+            <div class="sheet"><img src="assets/shots/payroll.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="A pay run: lines per person with hours, rate and amount, and the run's total."></div>
+            <figcaption>A month's payout, priced from the same tracked time.</figcaption>
+          </figure>
+          <figure>
+            <div class="sheet"><img src="assets/shots/schedule.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="The schedule: people against the weeks, planned hours per project."></div>
+            <figcaption>The plan for the weeks ahead, and who is overloaded.</figcaption>
+          </figure>
+          <figure>
+            <div class="sheet"><img src="assets/shots/timesheet.webp" width="1440" height="1000" loading="lazy" decoding="async" alt="The timesheet: minutes per activity per day, with the week's total."></div>
+            <figcaption>The week as a grid, editable in the cell.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="rate" id="price" aria-labelledby="price-title">
+      <div class="wrap rate-grid">
+        <div>
+          <h2 id="price-title">What it costs</h2>
+          <p>The code is MIT: run it on your own server and it is free, without a limit on people or sections. What is sold is the hosted service: our machine, our backups, our updates.</p>
+          <p class="rate-note">Every section is in every plan. Nothing is sold separately, and nothing that already works is switched off.</p>
         </div>
         <div>
-          <h3>Invoice draft: Romashka LLC</h3>
-          <p class="fine">The project Website for Romashka, rate 3,500.00 ₽ an hour.</p>
-          <div class="table-wrap" role="region" aria-label="Invoice draft" tabindex="0">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Work</th>
-                  <th scope="col" class="num">Hours</th>
-                  <th scope="col" class="num">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Layout</th>
-                  <td class="num">7.75</td>
-                  <td class="num">27,125.00 ₽</td>
-                </tr>
-                <tr>
-                  <th scope="row">Client call</th>
-                  <td class="num">1.25</td>
-                  <td class="num">4,375.00 ₽</td>
-                </tr>
-                <tr>
-                  <th scope="row">Design mockups</th>
-                  <td class="num">4.50</td>
-                  <td class="num">15,750.00 ₽</td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">Total</th>
-                  <td class="num">13.50</td>
-                  <td class="num">47,250.00 ₽</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <p class="fine">The draft becomes a PDF, a completion act and an email to the client. A sent invoice closes its own hours against later edits.</p>
+          <table class="rate-table">
+            <caption>Hosted service, per month</caption>
+            <thead class="sr-only">
+              <tr><th scope="col">Seat</th><th scope="col">Price</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">A person who tracks time <span>Billed for a year; 640 ₽ if billed monthly</span></th>
+                <td class="money">480 ₽<span>VAT included</span></td>
+              </tr>
+              <tr>
+                <th scope="row">A viewer <span>A client, an observer, an accountant: reads everything, tracks no time and changes nothing</span></th>
+                <td class="money">150 ₽<span>VAT included</span></td>
+              </tr>
+              <tr>
+                <th scope="row">A studio of up to 15 <span>Flat instead of counting seats, for a team where not everyone logs hours</span></th>
+                <td class="money">5 000 ₽<span>VAT included</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="rate-note">You pay by an invoice and its act, by bank transfer, on a legal entity or a sole trader. A card comes later; until it does we do not take one. The terms, including refunds and what happens to the data when a plan stops: <a href="docs/terms/">terms of use</a>.</p>
         </div>
       </div>
     </section>
 
-    <section class="section wrap" id="screens" aria-labelledby="screens-title">
-      <h2 id="screens-title">What it looks like</h2>
-      <p>Real screens of the application, on the demo data of the Kedr studio.</p>
-      <div class="screens">
-        <figure class="shot span-8 reveal">
-          <img src="assets/shots/timesheet.webp" width="2880" height="1800" loading="lazy" alt="The timesheet of the week: activities in rows, days in columns, totals">
-          <figcaption>Timesheet. The week as a table, and the minutes go straight into the cell.</figcaption>
-        </figure>
-        <figure class="shot span-4 reveal">
-          <img src="assets/shots/phone.webp" width="780" height="1688" loading="lazy" alt="paratrack on the phone: cards of the running timers and the tab bar at the bottom">
-          <figcaption>The phone. It installs on the home screen and works without a network.</figcaption>
-        </figure>
-        <figure class="shot span-4 reveal">
-          <img src="assets/shots/invoice.webp" width="2880" height="1800" loading="lazy" alt="Invoice INV-2026-001: the contractor, the client with the requisites, the lines of work and the total">
-          <figcaption>Invoice. The requisites of both sides, the lines by work, the total, the PDF and the act.</figcaption>
-        </figure>
-        <figure class="shot span-4 reveal">
-          <img src="assets/shots/stats.webp" width="2880" height="1800" loading="lazy" alt="Statistics for the week: the breakdown by projects and activities">
-          <figcaption>Statistics. The breakdown by project, the filters by period, by person and by tag.</figcaption>
-        </figure>
-        <figure class="shot span-4 reveal">
-          <img src="assets/shots/dashboard-dark.webp" width="2880" height="1800" loading="lazy" alt="The Overview screen in the dark theme">
-          <figcaption>The dark theme. It follows the system, or you switch it yourself.</figcaption>
-        </figure>
+    <section class="self-host wrap" id="self-host" aria-labelledby="self-host-title">
+      <div>
+        <h2 id="self-host-title">Or keep the data in your own hands.</h2>
+        <p>One application and Postgres in docker compose. The schema of the database is created and migrated at startup. Integrations, a REST API, an MCP endpoint for an agent, signed webhooks, an audit log and OIDC single sign-on come with it.</p>
+        <p class="rate-note">The details, with the environment variables, the backups and the updates: <a href="docs/self-host/">your own server</a>.</p>
       </div>
-    </section>
-
-    <section class="section wrap" id="plans" aria-labelledby="plans-title">
-      <h2 id="plans-title">One person, a freelancer or a studio</h2>
-      <p>At registration you choose how you will work, and only what you need stays in the menu. Overview, statistics, timesheet and projects are always there, clients arrive with invoices or CRM, and the rest is switched on later in a couple of clicks.</p>
-      <div class="table-wrap" role="region" aria-label="Sections by profile" tabindex="0">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col"><span class="sr-only">Section</span></th>
-              <th scope="col">For myself<small>Where the day goes, the habits, the goals</small></th>
-              <th scope="col">Freelancer<small>Rates, invoices, acts, reports</small></th>
-              <th scope="col">Studio: start<small>A team without CRM and tasks</small></th>
-              <th scope="col">Studio or team<small>Everything: deals, tasks, calendar</small></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Timers, timesheet, statistics, projects</th>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">By hours, tags<small>When you work, and how to slice it</small></th>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Goals<small>How much time an activity deserves</small></th>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Clients<small>Requisites, billing email, currency, tags</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Invoices and acts<small>PDF, an email to the client, online payment</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Reports<small>HTML, Excel and CSV, money by project and by person</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Tasks<small>A board and a table, time per task</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">CRM<small>Deals and leads, contacts, the next step</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Calendar<small>Shared and personal events, Google and Outlook</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Payouts to members<small>An hourly rate or a salary, four weeks of load</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Schedule<small>Who is on which project, and for how long, in a week</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Integrations and import<small>Tasks from GitHub, GitLab, Jira; history from Toggl</small></th>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag">no</span></td>
-              <td><span class="tag tag-ok">yes</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section wrap" id="money" aria-labelledby="money-title">
-      <h2 id="money-title">The money that has to add up</h2>
-      <p>Tracking is the easy half. The other half is a document a client pays and a run a person signs, without a spreadsheet in between.</p>
-      <ul class="rail">
-        <li>
-          <h3>A client is a card</h3>
-          <p>Requisites, billing email, currency and tags live on the client, not in a field of a project. A sent invoice keeps the look it went out with, and a draft follows the card.</p>
-        </li>
-        <li>
-          <h3>A budget warns before it is gone</h3>
-          <p>A ceiling in money, counted from what was tracked, with a forecast that adds the plan from tomorrow. At 80% and at the crossing the people timing the project hear about it, by push and by mail.</p>
-        </li>
-        <li>
-          <h3>A closed month stays closed</h3>
-          <p>Closing a month locks its time, invoices and pay runs: no lines, no recalculation, no payment dated inside. The month remembers who closed it, even if that accountant leaves the team.</p>
-        </li>
-        <li>
-          <h3>Nothing is deleted by mistake</h3>
-          <p>A sent invoice with nothing paid is voided with a reason: the number stays used, the hours can be billed again. A payment entered twice is reversed by a storno, never removed.</p>
-        </li>
-        <li>
-          <h3>Excel and 1C, not a CSV to fix</h3>
-          <p>Every export has a dialect a spreadsheet in Russia opens in columns: headers in your language, <code>;</code>, a decimal comma, ДД.ММ.ГГГГ and an ИНН kept as text. Reports also export for the client, without rates.</p>
-        </li>
-        <li>
-          <h3>A salary follows the calendar</h3>
-          <p>A monthly pay counts the month's working days by the person's own week, with the Russian production calendar, holidays and transfers filled in one click, and absences taking their share off.</p>
-        </li>
-      </ul>
-      <p class="fine">The details: <a href="docs/clients/">clients</a>, <a href="docs/invoices/">invoices and acts</a>, <a href="docs/payroll/">payouts and the schedule</a>, <a href="docs/reports/">reports and exports</a>.</p>
-    </section>
-
-    <section class="section wrap" id="self-host" aria-labelledby="self-host-title">
-      <h2 id="self-host-title">The data can live with you</h2>
-      <p>Use the service, or put the same application on your own server: one application and Postgres in docker compose. The schema of the database is created and migrated at startup.</p>
-      <pre><code>git clone https://github.com/aa-blinov/paratrack
-cd paratrack
-cp .env.example .env
-# in .env: POSTGRES_PASSWORD and PARATRACK_SECRET_KEY
-docker compose up -d --build
-# -&gt; http://127.0.0.1:8000/register</code></pre>
-      <div class="actions">
-        <button class="button button-ghost" type="button" data-copy="git clone https://github.com/aa-blinov/paratrack&#10;cd paratrack&#10;cp .env.example .env&#10;docker compose up -d --build">Copy the command</button>
-      </div>
-      <ul class="rail">
-        <li>
-          <h3>Integrations and import</h3>
-          <p>Tasks from GitHub, GitLab, Jira, Trello, Asana, ClickUp, Todoist and Notion. History imported from Toggl, Harvest and Clockify.</p>
-        </li>
-        <li>
-          <h3>API, MCP, webhooks, log</h3>
-          <p>Read-only tokens, a REST API with pagination, an MCP endpoint an agent can drive, signed webhooks, an audit log and OIDC single sign-on. What an agent asks to delete waits for your confirmation.</p>
-        </li>
-        <li>
-          <h3>Terminal and browser</h3>
-          <p>A CLI for <code>start</code>, <code>stop</code> and <code>stats</code>, and a Chrome extension that keeps a timer in the popup.</p>
-        </li>
-      </ul>
-      <p class="fine">The details, with the environment variables, the backups and the updates: <a href="docs/self-host/">your own server</a>.</p>
-    </section>
-
-    <section class="section wrap" id="price" aria-labelledby="price-title">
-      <h2 id="price-title">What it costs</h2>
-      <p>The code is MIT: run it on your own server and it is free, without a limit on people or sections. What is sold is the hosted service - our machine, our backups, our updates.</p>
-      <ul class="rail">
-        <li>
-          <h3>480 &#8381; per person a month</h3>
-          <p>Billed for a year. Every section and every feature is included; nothing is sold separately and nothing is switched off.</p>
-        </li>
-        <li>
-          <h3>150 &#8381; for a viewer</h3>
-          <p>A seat that never tracks time: a client, an observer, an accountant, a contractor who appears once a month. Priced apart from the people who log hours.</p>
-        </li>
-        <li>
-          <h3>5 000 &#8381; a month for a studio</h3>
-          <p>Flat, up to 15 people, instead of counting seats. For a team where not everyone logs hours.</p>
-        </li>
-      </ul>
-      <p class="fine">640 &#8381; per person a month if billed monthly. Prices include VAT. Today you pay by an invoice and its act, by bank transfer, on a legal entity or a sole trader; a card comes later, and until it does we do not take one. The full terms: <a href="docs/terms/">terms of use</a>.</p>
-    </section>
-
-    <section class="section wrap" id="start" aria-labelledby="start-title">
-      <h2 id="start-title">The first timer in a minute</h2>
-      <p>Registration is by email. Right after it paratrack asks how you will work and opens the overview with the field "What are you doing?".</p>
-      <div class="actions">
-        <a class="button" href="https://paratrack.duckdns.org/register">Open paratrack</a>
-        <a class="button button-ghost" href="docs/">Read the documentation</a>
+      <div class="terminal">
+        <div class="terminal-bar"><i></i><i></i><i></i><span>docker compose</span></div>
+        <pre><code><span class="prompt">$</span> <span class="cmd">git clone https://github.com/aa-blinov/paratrack</span>
+<span class="prompt">$</span> <span class="cmd">cd paratrack</span>
+<span class="prompt">$</span> <span class="cmd">cp .env.example .env</span>
+<span class="prompt">#</span> <span class="cmd">POSTGRES_PASSWORD and PARATRACK_SECRET_KEY</span>
+<span class="prompt">$</span> <span class="cmd">docker compose up -d --build</span>
+<span class="prompt">→</span> <span class="cmd">http://127.0.0.1:8000/register</span></code></pre>
+        <div class="terminal-actions">
+          <button class="button button-ghost" type="button" data-copy="git clone https://github.com/aa-blinov/paratrack&#10;cd paratrack&#10;cp .env.example .env&#10;docker compose up -d --build">Copy the commands</button>
+        </div>
       </div>
     </section>
 
@@ -395,6 +307,7 @@ docker compose up -d --build
       <nav class="footer-nav" aria-label="Project links">
         <a href="https://github.com/aa-blinov/paratrack">Source</a>
         <a href="docs/">Documentation</a>
+        <a href="docs/terms/">Terms</a>
         <a href="https://github.com/aa-blinov/paratrack/blob/master/CHANGELOG.md">Changelog</a>
         <a href="https://github.com/aa-blinov/paratrack/releases">Releases</a>
         <a href="https://paratrack.duckdns.org">paratrack.duckdns.org</a>
@@ -402,6 +315,7 @@ docker compose up -d --build
     </div>
   </footer>
 
+  <script src="assets/landing.js" defer></script>
   <script src="site.js" defer></script>
 </body>
 </html>
