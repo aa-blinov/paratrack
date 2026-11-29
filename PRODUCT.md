@@ -35,8 +35,13 @@ draft for the first round; they set out who to talk to and which questions are
 not being asked, and no decision is taken from them yet. The synthetic run in
 [docs/research/interviews-2026-11/](docs/research/interviews-2026-11/README.md)
 walks that guide across the three audiences to test the wording; it is our own
-guess at what people would say, not field data, and it decides nothing either.
-The live second series, sharpened by that run, is
+guess at what people would say, not field data, and it decides nothing either. A
+second synthetic run,
+[docs/research/interviews-2026-11-audiences/](docs/research/interviews-2026-11-audiences/README.md),
+does the same for the audiences the first one left out: the person who logs the
+time, the one who plans the load, the client who receives the invoice, and the
+studio that already gave up on a similar tool. The live second series, sharpened
+by both runs, is
 [docs/research/studio-interviews-2.md](docs/research/studio-interviews-2.md).
 
 ## Product Purpose
