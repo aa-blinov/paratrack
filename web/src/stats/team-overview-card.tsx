@@ -14,7 +14,7 @@ export function TeamOverviewCard({ overview, lang }: { overview: Overview; lang:
     <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <section aria-label={t(lang, "stats.overviewProjects")} className="order-last grid gap-2 overflow-x-auto lg:order-none">
         <h2 className="type-subsection">{t(lang, "stats.overviewProjects")}</h2>
-        {overview.Projects.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "stats.overviewNoProjects")}</p> : <Table density="dense" className="min-w-[20rem]">
+        {overview.Projects.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "stats.overviewNoProjects")}</p> : <Table density="dense" className="min-w-[20rem]" aria-label={t(lang, "stats.overviewProjects")}>
           <TableHeader><TableRow className="border-b text-left text-muted-foreground">
             <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewProject")}</TableHead>
             <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlan")}</TableHead>
@@ -32,7 +32,7 @@ export function TeamOverviewCard({ overview, lang }: { overview: Overview; lang:
       </section>
       <section aria-label={t(lang, "stats.overviewPeople")} className="order-first grid gap-2 overflow-x-auto lg:order-none">
         <h2 className="type-subsection">{t(lang, "stats.overviewPeople")}</h2>
-        <div className="hidden lg:block"><Table density="dense" className="min-w-[26rem]">
+        <div className="hidden lg:block"><Table density="dense" className="min-w-[26rem]" aria-label={t(lang, "stats.overviewPeople")}>
           <TableHeader><TableRow className="border-b text-left text-muted-foreground">
             <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewName")}</TableHead>
             <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlanned")}</TableHead>
@@ -45,11 +45,11 @@ export function TeamOverviewCard({ overview, lang }: { overview: Overview; lang:
             <TableCell className="px-2 py-2 text-right tabular-nums">{row.Planned}</TableCell>
             <TableCell className="px-2 py-2 text-right tabular-nums">{row.Available}</TableCell>
             <TableCell className="px-2 py-2 text-right tabular-nums">{row.Tracked}</TableCell>
-            <TableCell className={`px-2 py-2 text-right ${row.Mark ? "text-destructive" : ""}`}>{row.Mark}</TableCell>
+            <TableCell className={`px-2 py-2 text-right ${row.Over ? "text-destructive" : ""}`}>{row.Mark}</TableCell>
           </TableRow>)}</TableBody>
         </Table></div>
         <div className="grid gap-2 lg:hidden">{overview.People.map(row => <article key={row.Name} className="grid gap-2 rounded-md border p-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><strong className="min-w-0 [overflow-wrap:anywhere]">{row.Name}</strong><span className={`font-mono text-sm ${row.Mark ? "text-destructive" : ""}`}>{row.Mark}</span></div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><strong className="min-w-0 [overflow-wrap:anywhere]">{row.Name}</strong><span className={`font-mono text-sm ${row.Over ? "text-destructive" : ""}`}>{row.Mark}</span></div>
           <dl className="grid grid-cols-3 gap-2 text-xs text-muted-foreground">
             <div><dt>{t(lang, "stats.overviewPlanned")}</dt><dd className="mt-1 font-mono text-sm tabular-nums text-foreground">{row.Planned}</dd></div>
             <div><dt>{t(lang, "stats.overviewAvailable")}</dt><dd className="mt-1 font-mono text-sm tabular-nums text-foreground">{row.Available}</dd></div>

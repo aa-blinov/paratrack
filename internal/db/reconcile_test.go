@@ -66,11 +66,11 @@ func TestReconciliationExcludesPartialOverlapAndNamesIt(t *testing.T) {
 		t.Fatalf("reconciliation rows = %+v, want one", rows)
 	}
 	got := rows[0]
-	if got.WorkedSeconds != 3600 || got.BilledSeconds != 3600 || got.NotBilledSeconds != 0 || got.DiffSeconds != 0 {
-		t.Fatalf("boundary reconciliation = %+v, want only the whole invoice's hour", got)
+	if got.WorkedSeconds != 7200 || got.BilledSeconds != 3600 || got.NotBilledSeconds != 3600 || got.DiffSeconds != 0 {
+		t.Fatalf("boundary reconciliation = %+v, want both worked hours, only the whole invoice billed, and no false difference", got)
 	}
-	if len(got.PartialInvoices) != 1 || got.PartialInvoices[0] != "INV-PARTIAL" {
-		t.Fatalf("partial invoices = %v, want [INV-PARTIAL]", got.PartialInvoices)
+	if len(got.PartialInvoices) != 1 || got.PartialInvoices[0].Number != "INV-PARTIAL" {
+		t.Fatalf("partial invoices = %+v, want [INV-PARTIAL]", got.PartialInvoices)
 	}
 }
 

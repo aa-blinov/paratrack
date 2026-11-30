@@ -74,7 +74,12 @@ func (s *Server) reconcileOf(r *http.Request, now time.Time) (*reconcileView, er
 		}
 		view.Rows = append(view.Rows, rowView)
 		if len(row.PartialInvoices) > 0 {
-			view.Notes = append(view.Notes, fmt.Sprintf(i18n.T(resolveLang(r), "fin.reconcilePartial"), strings.Join(row.PartialInvoices, ", ")))
+			labels := make([]string, 0, len(row.PartialInvoices))
+			for _, invoice := range row.PartialInvoices {
+				period := periodSpan(resolveLang(r), fmtDay(resolveLang(r), invoice.Start.In(userLoc(r))), fmtDay(resolveLang(r), invoice.End.In(userLoc(r)).AddDate(0, 0, -1)))
+				labels = append(labels, fmt.Sprintf("%s (%s, %s, %s)", invoice.Number, invoice.ClientName, period, moneyL(resolveLang(r), invoice.AmountCents, invoice.Currency)))
+			}
+			view.Notes = append(view.Notes, fmt.Sprintf(i18n.T(resolveLang(r), "fin.reconcilePartial"), strings.Join(labels, "; ")))
 		}
 	}
 	return view, nil

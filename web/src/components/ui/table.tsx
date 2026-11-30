@@ -43,9 +43,9 @@ function Table({
       <div
         ref={container}
         data-slot="table-container"
-        role="region"
-        aria-label={regionLabel}
-        tabIndex={0}
+        role={overflowing ? "region" : undefined}
+        aria-label={overflowing ? regionLabel : undefined}
+        tabIndex={overflowing ? 0 : -1}
         className="relative w-full overflow-x-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <table

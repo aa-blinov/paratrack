@@ -99,7 +99,7 @@ export interface DashboardData {
   DayNormLabel: string
   MonthTotal?: string
   MonthAmount?: string
-  MonthUnpriced?: number
+  MonthUnpricedNote?: string
   Earned?: string
   /** What issued invoices still owe: the other half of a month's money. */
   Owed?: string
@@ -915,7 +915,7 @@ export interface StatsData {
     Span?: string
     DayNorm: string
     Projects: Array<{ Name: string; Plan: string; Fact: string; Over: boolean }>
-    People: Array<{ Name: string; Planned: string; Available: string; Tracked: string; Mark: string }>
+    People: Array<{ Name: string; Planned: string; Available: string; Tracked: string; Mark: string; Over: boolean }>
   } | null
   TeamWeek?: {
     /** The week the card describes, e.g. «30 ноя — 6 дек». */

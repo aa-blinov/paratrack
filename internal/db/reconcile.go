@@ -54,21 +54,24 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		return nil, fmt.Errorf("load reconciliation billing rules: %w", err)
 	}
 	invoiceRows, err := d.sql.QueryContext(ctx,
-		`SELECT id, number, client_name, period_start, period_end
-		   FROM invoices
-		  WHERE team_id = ? AND status NOT IN ('draft', 'void') AND period_start < ? AND period_end > ?
-		  ORDER BY id`,
+		`SELECT i.id, i.number, i.client_name, i.period_start, i.period_end,
+		        COALESCE((SELECT SUM(l.amount_cents) FROM invoice_lines l WHERE l.invoice_id = i.id), 0),
+		        COALESCE(NULLIF(i.currency, ''), 'RUB')
+		   FROM invoices i
+		  WHERE i.team_id = ? AND i.status NOT IN ('draft', 'void') AND i.period_start < ? AND i.period_end > ?
+		  ORDER BY i.id`,
 		query.TeamID, FormatTime(query.Until), FormatTime(query.From))
 	if err != nil {
 		return nil, fmt.Errorf("read invoices for the reconciliation: %w", err)
 	}
 	fullInvoices := map[int64]bool{}
 	partialInvoices := map[int64]bool{}
-	partialByClient := map[int64][]string{}
+	partialByClient := map[int64][]appmodel.PartialInvoice{}
 	for invoiceRows.Next() {
 		var id int64
-		var number, name, startRaw, endRaw string
-		if err := invoiceRows.Scan(&id, &number, &name, &startRaw, &endRaw); err != nil {
+		var number, name, startRaw, endRaw, currency string
+		var cents int64
+		if err := invoiceRows.Scan(&id, &number, &name, &startRaw, &endRaw, &cents, &currency); err != nil {
 			invoiceRows.Close()
 			return nil, err
 		}
@@ -89,7 +92,9 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		partialInvoices[id] = true
 		for clientID, client := range byID {
 			if strings.EqualFold(client.ClientName, name) {
-				partialByClient[clientID] = append(partialByClient[clientID], number)
+				partialByClient[clientID] = append(partialByClient[clientID], appmodel.PartialInvoice{
+					Number: number, ClientName: name, Start: start, End: end, AmountCents: int(cents), Currency: currency,
+				})
 			}
 		}
 	}
@@ -98,8 +103,8 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		return nil, err
 	}
 	invoiceRows.Close()
-	for _, numbers := range partialByClient {
-		sort.Strings(numbers)
+	for _, invoices := range partialByClient {
+		sort.Slice(invoices, func(i, j int) bool { return invoices[i].Number < invoices[j].Number })
 	}
 	sessionRows, err := d.sql.QueryContext(ctx,
 		`SELECT s.invoice_id, p.client_id, p.id, s.user_id, a.name,
@@ -148,9 +153,7 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		if err := sessionRows.Scan(&invoiceID, &clientID, &projectID, &userID, &activity, &rate, &billable, &currency, &memberRate, &startAt, &endAt, &accumulated, &paused, &lastResumeAt); err != nil {
 			return nil, err
 		}
-		if invoiceID.Valid && partialInvoices[invoiceID.Int64] {
-			continue
-		}
+		partial := invoiceID.Valid && partialInvoices[invoiceID.Int64]
 		client, ok := byID[clientID]
 		if !ok {
 			continue
@@ -161,7 +164,7 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		}
 		seconds := session.TrackedSecondsInWindow(query.From, query.Until, query.Now)
 		client.WorkedSeconds += seconds
-		if !invoiceID.Valid {
+		if !invoiceID.Valid || partial {
 			client.NotBilledSeconds += seconds
 		}
 		if billable == 0 {
@@ -186,7 +189,7 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		if err != nil {
 			return nil, fmt.Errorf("sum reconciliation money for client %d: %w", clientID, err)
 		}
-		if !invoiceID.Valid {
+		if !invoiceID.Valid || partial {
 			line.notBilledSeconds, err = money.AddInt(line.notBilledSeconds, seconds)
 			if err != nil {
 				return nil, fmt.Errorf("sum reconciliation unbilled money for client %d: %w", clientID, err)

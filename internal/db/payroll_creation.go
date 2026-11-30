@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/aa-blinov/paratrack/internal/appmodel"
+	"sort"
 	"time"
 
+	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/model"
 )
 
@@ -141,11 +142,11 @@ func makeUserFilter(ids []int64) map[int64]bool {
 	return out
 }
 
-func runTouchesFilteredUsers(ctx context.Context, tx *Tx, runID int64, userFilter map[int64]bool) (bool, error) {
+func runTouchesFilteredUsers(ctx context.Context, q payrollQueryer, runID int64, userFilter map[int64]bool) (bool, error) {
 	if len(userFilter) == 0 {
 		return true, nil
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT user_id FROM payroll_lines WHERE run_id = ?`, runID)
+	rows, err := q.QueryContext(ctx, `SELECT DISTINCT user_id FROM payroll_lines WHERE run_id = ?`, runID)
 	if err != nil {
 		return false, err
 	}
@@ -256,6 +257,94 @@ func salaryOverlapsTx(ctx context.Context, tx *Tx, teamID int64, start, end time
 			out = append(out, run)
 		}
 	}
+	return out, nil
+}
+
+// PreviewPayrollOverlaps is the read-only form of the create-time overlap check.
+// It names runs that already cover the period or a salary month for the selected
+// members, without locking or writing anything.
+func (d *DB) PreviewPayrollOverlaps(ctx context.Context, teamID int64, start, end time.Time, userIDs []int64) ([]PayrollRun, error) {
+	filter := makeUserFilter(userIDs)
+	collect := func(query string, args ...any) ([]PayrollRun, error) {
+		rows, err := d.sql.QueryContext(ctx, query, args...)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		var candidates []PayrollRun
+		for rows.Next() {
+			run, err := scanPayrollRun(rows)
+			if err != nil {
+				return nil, err
+			}
+			candidates = append(candidates, run)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		if len(filter) == 0 {
+			return candidates, nil
+		}
+		var out []PayrollRun
+		for _, run := range candidates {
+			ok, err := runTouchesFilteredUsers(ctx, d.sql, run.ID, filter)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				out = append(out, run)
+			}
+		}
+		return out, nil
+	}
+	regular, err := collect(
+		`SELECT id, team_id, number, period_start, period_end, status, notes,
+		        COALESCE(NULLIF(currency, ''), (SELECT t.currency FROM teams t WHERE t.id = payroll_runs.team_id), 'RUB'), created_at, paid_on
+		 FROM payroll_runs WHERE team_id = ? AND period_start < ? AND ? < period_end
+		 ORDER BY period_start, id`, teamID, FormatTime(end), FormatTime(start))
+	if err != nil {
+		return nil, err
+	}
+	first := time.Date(start.Year(), start.Month(), 1, 0, 0, 0, 0, start.Location())
+	last := end.Add(-time.Nanosecond)
+	monthEnd := time.Date(last.Year(), last.Month(), 1, 0, 0, 0, 0, last.Location()).AddDate(0, 1, 0)
+	salaried, err := collect(
+		`SELECT id, team_id, number, period_start, period_end, status, notes,
+		        COALESCE(NULLIF(currency, ''), (SELECT t.currency FROM teams t WHERE t.id = payroll_runs.team_id), 'RUB'), created_at, paid_on
+		 FROM payroll_runs
+		 WHERE team_id = ? AND period_start < ? AND ? < period_end
+		   AND id IN (
+		       SELECT DISTINCT l.run_id FROM payroll_lines l
+		        WHERE l.seconds = 0 AND l.rate_cents = 0 AND l.amount_cents > 0 AND l.kind <> 'adjustment'
+		          AND EXISTS (
+		              SELECT 1 FROM memberships m
+		               WHERE m.team_id = payroll_runs.team_id AND m.user_id = l.user_id
+		                 AND COALESCE(m.pay_kind, 'hourly') = 'monthly' AND COALESCE(m.monthly_pay_cents, 0) > 0
+		              UNION ALL
+		              SELECT 1 FROM former_members f
+		               WHERE f.team_id = payroll_runs.team_id AND f.user_id = l.user_id
+		                 AND COALESCE(f.pay_kind, 'hourly') = 'monthly' AND COALESCE(f.monthly_pay_cents, 0) > 0
+		          )
+		   )
+		 ORDER BY period_start, id`, teamID, FormatTime(monthEnd), FormatTime(first))
+	if err != nil {
+		return nil, err
+	}
+	seen := map[int64]bool{}
+	out := make([]PayrollRun, 0, len(regular)+len(salaried))
+	for _, run := range append(regular, salaried...) {
+		if seen[run.ID] {
+			continue
+		}
+		seen[run.ID] = true
+		out = append(out, run)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].PeriodStart.Equal(out[j].PeriodStart) {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].PeriodStart.Before(out[j].PeriodStart)
+	})
 	return out, nil
 }
 

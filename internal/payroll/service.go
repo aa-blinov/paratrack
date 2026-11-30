@@ -38,6 +38,7 @@ type Store interface {
 	UnapprovedPayrollStarts(context.Context, int64, time.Time, time.Time) ([]time.Time, error)
 	UnapprovedPayrollSessions(context.Context, int64, time.Time, time.Time) ([]appmodel.UnapprovedPayrollSession, error)
 	PreviewPayrollLines(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollLine, error)
+	PreviewPayrollOverlaps(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollRun, error)
 }
 
 type AuditRecorder interface {
@@ -131,6 +132,18 @@ func (s *Service) PreviewLines(ctx context.Context, teamID int64, start, end tim
 		return nil, fmt.Errorf("preview payroll lines: %w", err)
 	}
 	return lines, nil
+}
+
+// PreviewOverlaps names runs that already cover the chosen period or salary months.
+func (s *Service) PreviewOverlaps(ctx context.Context, teamID int64, start, end time.Time, userIDs []int64) ([]model.PayrollRun, error) {
+	if teamID <= 0 || start.IsZero() || !end.After(start) {
+		return nil, ErrInvalidPeriod
+	}
+	runs, err := s.store.PreviewPayrollOverlaps(ctx, teamID, start, end, userIDs)
+	if err != nil {
+		return nil, fmt.Errorf("preview payroll overlaps: %w", err)
+	}
+	return runs, nil
 }
 
 // MemberLines returns one person's own pay lines in the workspace, read-only (FIN-11).

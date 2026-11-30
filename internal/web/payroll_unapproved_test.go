@@ -63,11 +63,10 @@ func TestPayrollDefaultPeriodEndsBeforeTheCurrentWeek(t *testing.T) {
 	now := time.Now()
 	lastFinished := startOfWeek(nil, now).AddDate(0, 0, -1)
 	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
-	want := now.Format("2006-01-02")
-	if !lastFinished.Before(monthStart) {
-		want = lastFinished.Format("2006-01-02")
+	if page.DefEnd != lastFinished.Format("2006-01-02") {
+		t.Fatalf("default period ends %s, want the last finished day %s", page.DefEnd, lastFinished.Format("2006-01-02"))
 	}
-	if page.DefEnd != want {
-		t.Fatalf("default period ends %s, want %s", page.DefEnd, want)
+	if lastFinished.Before(monthStart) && page.DefStart != lastFinished.AddDate(0, 0, -6).Format("2006-01-02") {
+		t.Fatalf("default period starts %s, want the last completed week", page.DefStart)
 	}
 }

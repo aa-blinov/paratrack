@@ -25,7 +25,7 @@ export function ReconcileCard({ lang, reconcile }: { lang: string; reconcile?: R
       {reconcile && !reconcile.Note && (reconcile.Rows.length === 0
         ? <p className="text-sm text-muted-foreground">{t(lang, "fin.reconcileEmpty")}</p>
         : <div className="overflow-x-auto">
-          <Table density="dense" className="min-w-[36rem]">
+          <Table density="dense" className="min-w-[36rem]" aria-label={t(lang, "fin.reconcileTitle")}>
             <TableHeader><TableRow className="border-b text-left text-muted-foreground">
               <TableHead scope="col" className="px-3 py-2 font-medium">{t(lang, "fin.reconcileClient")}</TableHead>
               <TableHead scope="col" className="px-3 py-2 text-right font-medium">{t(lang, "fin.reconcileWorked")}</TableHead>

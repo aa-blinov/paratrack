@@ -32,8 +32,6 @@ export function TeamWeekCard({ week, lang }: { week: TeamWeek; lang: string }) {
           </TableRow>)}
         </TableBody>
       </Table>
-      {/* On a phone the week does not fit: the hint says the days to the right are there. */}
-      <p className="px-4 py-2 text-xs text-muted-foreground sm:hidden">{t(lang, "stats.teamScrollHint")}</p>
     </CardContent>
   </Card>
 }

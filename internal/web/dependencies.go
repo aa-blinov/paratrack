@@ -373,6 +373,7 @@ type PayrollWorkflow interface {
 	UnapprovedPayrollStarts(context.Context, int64, time.Time, time.Time) ([]time.Time, error)
 	UnapprovedPayrollSessions(context.Context, int64, time.Time, time.Time) ([]appmodel.UnapprovedPayrollSession, error)
 	PreviewLines(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollLine, error)
+	PreviewOverlaps(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollRun, error)
 	MemberSettings(context.Context, int64) ([]model.MemberPayrollSettings, error)
 	UpdateMemberPay(context.Context, appmodel.PayrollMemberPayRequest) error
 	AddAdjustment(context.Context, appmodel.PayrollAdjustmentRequest) error

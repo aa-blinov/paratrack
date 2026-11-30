@@ -39,6 +39,37 @@ func TestPayrollPreviewSeparatesUnapprovedTime(t *testing.T) {
 	}
 }
 
+func TestPayrollPreviewNamesAlreadyPaidRuns(t *testing.T) {
+	e := newAPIEnv(t)
+	e.register("payroll-preview-overlap@x.test")
+	readBody(t, e.do("POST", "/api/team/calendar", url.Values{"timezone": {"UTC"}, "week_start": {"mon"}}, nil))
+	var me apiMeResponse
+	if err := json.Unmarshal([]byte(readBody(t, e.do("GET", "/api/me", nil, nil))), &me); err != nil || me.User.ID == 0 {
+		t.Fatalf("read the current member: %+v, %v", me, err)
+	}
+	userID := strconv.FormatInt(me.User.ID, 10)
+	readBody(t, e.do("POST", "/api/member/pay", url.Values{"user_id": {userID}, "hourly_pay": {"1200"}}, nil))
+	readBody(t, e.do("POST", "/api/sessions/backfill", url.Values{
+		"activity": {"Работа"}, "start": {"2020-03-04T10:00"}, "end": {"2020-03-04T12:00"},
+	}, nil))
+	readBody(t, e.do("POST", "/api/timesheet/approve", url.Values{"start": {"2020-03-02"}, "end": {"2020-03-08"}}, nil))
+	created := e.do("POST", "/payroll", url.Values{"start": {"2020-03-02"}, "end": {"2020-03-08"}, "user_id": {userID}}, nil)
+	created.Body.Close()
+	if created.StatusCode != 303 {
+		t.Fatalf("create the first run: status %d", created.StatusCode)
+	}
+	readBody(t, e.do("POST", "/payroll/1/paid", nil, nil))
+
+	preview := payrollPreviewResponse{}
+	body := readBody(t, e.do("GET", "/payroll/preview?start=2020-03-02&end=2020-03-08&user_id="+userID, nil, nil))
+	if err := json.Unmarshal([]byte(body), &preview); err != nil {
+		t.Fatalf("decode preview: %v\n%s", err, body)
+	}
+	if len(preview.Overlaps) != 1 || preview.Overlaps[0] != "PAY-2026-001" {
+		t.Fatalf("preview overlaps = %v, want [PAY-2026-001]", preview.Overlaps)
+	}
+}
+
 func TestPayrollPreviewMatchesTheCreatedRun(t *testing.T) {
 	e := newAPIEnv(t)
 	e.register("payroll-preview@x.test")

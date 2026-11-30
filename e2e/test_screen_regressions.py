@@ -213,7 +213,7 @@ async def check_payroll_period_and_exports(browser):
     await page.get_by_role("button", name="Проверить период").wait_for(timeout=10000)
     assert await page.get_by_text("Неутверждённые недели").count() >= 1, "the unapproved-weeks section is missing"
     assert await page.locator('input[name="unapproved_from"]').input_value() == "2026-09-14", "the period starts at the default"
-    assert await page.locator('form[action="/payroll"] button[type="submit"]').count() == 1, "the period form must not share the generate form's selector"
+    assert await page.locator('form[action="/payroll"] button[type="submit"]:visible').count() == 1, "the period form must not share the generate form's selector"
     date_buttons = await page.locator('button[aria-label^="Выбрать"]').evaluate_all("els => els.map(el => el.getAttribute('aria-label'))")
     assert len(date_buttons) == 5 and len(set(date_buttons)) == 5, f"date buttons need distinct names: {date_buttons}"
     assert not errors, errors

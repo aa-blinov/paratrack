@@ -77,9 +77,9 @@ type dashboardData struct {
 	TopToday     string
 	// MonthTotal and MonthAmount are the manager's monthly answer to «сколько
 	// отработано и на сколько», separate from payments and outstanding debt.
-	MonthTotal    string
-	MonthAmount   string
-	MonthUnpriced int
+	MonthTotal        string
+	MonthAmount       string
+	MonthUnpricedNote string
 	// Earned is the money collected this month, formatted with the workspace
 	// currency; empty when the month has no payments yet. Owed is what issued
 	// invoices still owe: the two lines together answer «сколько заработали и

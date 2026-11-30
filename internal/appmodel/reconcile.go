@@ -24,8 +24,17 @@ type ClientReconciliation struct {
 	DiffSeconds      int
 	Amounts          []ClientReconciliationAmounts
 	// PartialInvoices are documents that cross the window's edge. Their lines
-	// and sessions stay out of the totals and are named separately.
-	PartialInvoices []string
+	// stay out of billed totals; their sessions remain worked and not billed.
+	PartialInvoices []PartialInvoice
+}
+
+type PartialInvoice struct {
+	Number      string
+	ClientName  string
+	Start       time.Time
+	End         time.Time
+	AmountCents int
+	Currency    string
 }
 
 type ClientReconciliationAmounts struct {

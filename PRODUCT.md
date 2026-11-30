@@ -249,8 +249,8 @@ Confirmed by the code:
   same finished and running time; the reconciliation keeps money per currency,
   with worked time at the current rate and billed time at the document's kept
   amount. Only invoices wholly inside the chosen window count; documents crossing
-  its edge and their sessions are named separately and left out, so a boundary
-  does not invent a discrepancy.
+  its edge are named separately; their sessions stay in worked time and count as
+  not billed for this window, so a boundary does not invent a discrepancy.
 - A session edit is written to the audit log field by field (start, end,
   duration, project, note) with what it was and what it became, and the log
   is open to managers; the hint above the editor says the edit is visible
@@ -497,8 +497,10 @@ Deliberately not true, and worth knowing before a change:
   approved first. The payroll page lists each unapproved week with its session
   count, tracked hours and the amount those hours come to at current hourly
   rates; monthly pay is not estimated there. The new-run preview excludes that
-  unapproved time from its total and shows it separately as waiting for approval.
-  A pay run can cover a chosen set of members, or only the
+  unapproved time from its total and shows it separately as waiting for approval,
+  and names existing runs that overlap the period or salary months. At a month
+  boundary with no finished week in the new month, the default is the last
+  completed week, never the current unapproved one. A pay run can cover a chosen set of members, or only the
   hourly or only the salaried ones, and the overlap check compares only the
   same members. Draft pay runs can include one-off bonus or deduction
   adjustments per member, as an amount or as a percent of what the member

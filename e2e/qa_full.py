@@ -541,6 +541,10 @@ def main() -> int:
         pg.wait_for_selector('#period form[action="/api/period/close"]')
         wait_ready(pg)
         last_month = (datetime.date.today().replace(day=1) - datetime.timedelta(days=1)).replace(day=1)
+        # On the first days of a month the just-created draft pay run belongs to
+        # last month, and a draft payroll is exactly what a month close refuses.
+        if datetime.date.today().day <= 7:
+            last_month = (last_month.replace(day=1) - datetime.timedelta(days=1)).replace(day=1)
         pg.fill('#period input[data-date-input="month"]', last_month.isoformat())
         pg.locator('#period form[action="/api/period/close"] button[type="submit"]').click()
         pg.wait_for_selector('#period ul form[action="/api/period/reopen"]', timeout=10000)

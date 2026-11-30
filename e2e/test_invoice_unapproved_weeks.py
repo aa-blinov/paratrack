@@ -7,7 +7,7 @@ Cancelling leaves no invoice behind; confirming issues it.
 import re
 import sys
 import time
-from datetime import date
+from datetime import date, timedelta
 
 from playwright.sync_api import Page, expect, sync_playwright
 
@@ -46,7 +46,7 @@ def page_data(page: Page) -> dict:
 def main() -> int:
     stamp = int(time.time())
     project_name = f"Сайт {stamp}"
-    first_day = date.today().replace(day=1).isoformat()
+    booked_day = date.today() - timedelta(days=1)
     with sync_playwright() as p:
         browser = launch(p)
         context = browser.new_context(viewport={"width": 1280, "height": 900})
@@ -61,13 +61,15 @@ def main() -> int:
 
         print("\n== Billable time in a week nobody approved")
         booked = send(page, "/api/sessions/backfill", {
-            "activity": "Разработка", "start": f"{first_day} 09:00", "end": f"{first_day} 10:00", "project_id": project_id,
+            "activity": "Разработка", "start": f"{booked_day.isoformat()} 09:00", "end": f"{booked_day.isoformat()} 10:00", "project_id": project_id,
         })
         check("the hour is booked", booked["status"] < 400, str(booked["status"]))
 
         def ask_for_invoice(client: str) -> None:
             page.goto(f"{BASE}/invoices", wait_until="networkidle")
             page.fill("#inv-client", client)
+            page.fill("#inv-start", booked_day.isoformat())
+            page.fill("#inv-end", booked_day.isoformat())
             page.locator('form[action="/invoices"] button[type="submit"]').click()
 
         print("\n== The invoice asks first and names the week")

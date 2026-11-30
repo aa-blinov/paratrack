@@ -1,7 +1,9 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
@@ -24,7 +26,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if canManage(r) && s.userModules(r)["invoices"] {
-		data.MonthTotal, data.MonthAmount, data.MonthUnpriced = s.monthWorkedSummary(r, now)
+		data.MonthTotal, data.MonthAmount, data.MonthUnpricedNote = s.monthWorkedSummary(r, now)
 	}
 	data.Mode = presetKeyForModules(s.teamModules(r))
 	data.OpenTasks = s.openTaskOptions(r)
@@ -50,7 +52,7 @@ func (s *Server) handleAPIDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if canManage(r) && s.userModules(r)["invoices"] {
-		data.MonthTotal, data.MonthAmount, data.MonthUnpriced = s.monthWorkedSummary(r, now)
+		data.MonthTotal, data.MonthAmount, data.MonthUnpricedNote = s.monthWorkedSummary(r, now)
 	}
 	data.Mode = presetKeyForModules(s.teamModules(r))
 	data.OpenTasks = s.openTaskOptions(r)
@@ -70,7 +72,7 @@ func (s *Server) handleAPIDashboard(w http.ResponseWriter, r *http.Request) {
 // monthWorkedSummary is the month's tracked time and its current price. It is
 // deliberately separate from «Оплачено за месяц» and «Ждут оплаты»: work is not
 // revenue until a document is issued and paid.
-func (s *Server) monthWorkedSummary(r *http.Request, now time.Time) (string, string, int) {
+func (s *Server) monthWorkedSummary(r *http.Request, now time.Time) (string, string, string) {
 	start := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	stats, err := s.services.ReportBuilder.BuildStats(r.Context(), appmodel.ReportStatsQuery{
 		TeamID: teamID(r), From: start, To: now, Now: now,
@@ -78,11 +80,21 @@ func (s *Server) monthWorkedSummary(r *http.Request, now time.Time) (string, str
 	})
 	if err != nil {
 		s.logInternalError(err)
-		return "", "", 0
+		return "", "", ""
 	}
 	total := fmtDur(r, stats.Summary.TotalSeconds)
-	if len(stats.Summary.Amounts) == 0 {
-		return total, "", stats.Summary.Unpriced
+	var unpriced []string
+	for _, project := range stats.Summary.Projects {
+		if !project.Priced && project.Seconds > 0 {
+			unpriced = append(unpriced, fmt.Sprintf("%s (%s)", project.Name, fmtDur(r, project.Seconds)))
+		}
 	}
-	return total, moneyByCurrency(resolveLang(r), stats.Summary.Amounts), stats.Summary.Unpriced
+	note := ""
+	if len(unpriced) > 0 {
+		note = fmt.Sprintf(i18n.T(resolveLang(r), "dash.monthUnpricedProjects"), strings.Join(unpriced, ", "))
+	}
+	if len(stats.Summary.Amounts) == 0 {
+		return total, "", note
+	}
+	return total, moneyByCurrency(resolveLang(r), stats.Summary.Amounts), note
 }

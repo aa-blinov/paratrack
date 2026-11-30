@@ -82,9 +82,12 @@ func (s *Server) handlePayroll(w http.ResponseWriter, r *http.Request) {
 	// In the first days of a month there is no finished week in it yet: the
 	// period then ends today, and the page shows why a run would be refused.
 	lastFinished := startOfWeek(r, now).AddDate(0, 0, -1)
-	data.DefEnd = now.Format("2006-01-02")
-	if !lastFinished.Before(time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())) {
-		data.DefEnd = lastFinished.Format("2006-01-02")
+	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+	data.DefEnd = lastFinished.Format("2006-01-02")
+	if lastFinished.Before(monthStart) {
+		// The month has no finished week yet. Use the last completed week
+		// instead of today, which belongs to a week that cannot be approved.
+		data.DefStart = lastFinished.AddDate(0, 0, -6).Format("2006-01-02")
 	}
 	// Coming back from a create that overlapped earlier runs: ask first.
 	if q := r.URL.Query(); q.Get("overlap") != "" {
@@ -238,11 +241,12 @@ func (s *Server) unapprovedPayrollWeeks(r *http.Request, thisWeek, from, to time
 }
 
 type payrollPreviewResponse struct {
-	Hours         string `json:"hours"`
-	Amount        string `json:"amount"`
-	Lines         int    `json:"lines"`
-	BlockedHours  string `json:"blockedHours"`
-	BlockedAmount string `json:"blockedAmount"`
+	Hours         string   `json:"hours"`
+	Amount        string   `json:"amount"`
+	Lines         int      `json:"lines"`
+	BlockedHours  string   `json:"blockedHours"`
+	BlockedAmount string   `json:"blockedAmount"`
+	Overlaps      []string `json:"overlaps"`
 }
 
 func (payrollPreviewResponse) isJSONResponse() {}
@@ -344,10 +348,18 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 		currency = settings.Currency
 	}
 	lang := resolveLang(r)
-	response := payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines)}
+	response := payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines), Overlaps: []string{}}
 	if blockedSeconds > 0 {
 		response.BlockedHours = fmtHoursL(lang, money.HoursHundredths(blockedSeconds))
 		response.BlockedAmount = moneyL(lang, blockedAmount, currency)
+	}
+	overlaps, err := s.services.Payroll.PreviewOverlaps(r.Context(), teamID(r), start, end, userIDs)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	for _, run := range overlaps {
+		response.Overlaps = append(response.Overlaps, run.Number)
 	}
 	s.writeJSON(w, response)
 }

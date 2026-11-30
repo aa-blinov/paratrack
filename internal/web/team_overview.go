@@ -37,6 +37,7 @@ type overviewPerson struct {
 	Available string
 	Tracked   string
 	Mark      string
+	Over      bool
 }
 
 // overviewOf builds the team's week: the plan from the schedule, the fact from the sessions.
@@ -107,6 +108,7 @@ func (s *Server) overviewOf(r *http.Request, now time.Time) (*overviewView, erro
 			Available: fmtDur(r, row.AvailableMinutes*60),
 			Tracked:   fmtDur(r, trackedSeconds),
 			Mark:      loadMark(lang, row.Total, trackedSeconds/60, row.AvailableMinutes),
+			Over:      max(row.Total, trackedSeconds/60) > row.AvailableMinutes,
 		})
 	}
 	sort.SliceStable(view.People, func(i, j int) bool { return view.People[i].Name < view.People[j].Name })
