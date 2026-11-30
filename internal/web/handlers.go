@@ -67,6 +67,9 @@ func (s *Server) renderPageStatus(w http.ResponseWriter, r *http.Request, status
 	if m, ok := data.(manageCarrier); ok {
 		m.setManage(canManage(r))
 	}
+	if p, ok := data.(interface{ setPlan(bool) }); ok {
+		p.setPlan(canPlan(r))
+	}
 	var mods map[string]bool
 	if _, ok := TeamFrom(r.Context()); ok {
 		if authenticated {
@@ -92,6 +95,8 @@ func (s *Server) renderPageStatus(w http.ResponseWriter, r *http.Request, status
 	wrapper := pageData{
 		AppVersion:  s.appVersion,
 		CanManage:   canManage(r),
+		CanPlan:     canPlan(r),
+		CanReadTeam: canReadTeam(r),
 		Mods:        mods,
 		Title:       pageTitle(lang, title),
 		Active:      active,
@@ -148,7 +153,8 @@ func (s *Server) renderPageStatus(w http.ResponseWriter, r *http.Request, status
 		}{Data: data, Shell: reactShellData{
 			Title: wrapper.Title, Active: wrapper.Active, User: shellUser,
 			Team: shellTeam, UserTeams: shellTeams, RequestPath: wrapper.RequestPath,
-			CSRFToken: wrapper.CSRFToken, Lang: wrapper.Lang, CanManage: wrapper.CanManage, CanReadFinance: canReadFinance(r),
+			CSRFToken: wrapper.CSRFToken, Lang: wrapper.Lang, CanManage: wrapper.CanManage,
+			CanPlan: wrapper.CanPlan, CanReadTeam: wrapper.CanReadTeam, CanReadFinance: canReadFinance(r),
 			Mods: wrapper.Mods, Tabs: shellTabs, AppVersion: wrapper.AppVersion,
 		}})
 		if err != nil {

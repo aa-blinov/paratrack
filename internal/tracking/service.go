@@ -49,6 +49,7 @@ type SessionStore interface {
 type SessionQueryStore interface {
 	GetSession(context.Context, appmodel.SessionLookupQuery) (model.Session, error)
 	ListActiveSessions(context.Context, int64) ([]appmodel.ActiveSession, error)
+	ListSessionPauses(context.Context, int64, []int64) (map[int64][]model.TimeInterval, error)
 	ListClosedSessions(context.Context, appmodel.ClosedSessionsQuery) ([]appmodel.ActiveSession, error)
 	HasAnySession(context.Context, int64) (bool, error)
 	ListSessionsPage(context.Context, appmodel.SessionHistoryPageQuery) ([]appmodel.ActiveSession, bool, error)
@@ -265,6 +266,17 @@ func (s *Service) ActiveSessions(ctx context.Context, teamID int64) ([]appmodel.
 		return nil, fmt.Errorf("list active sessions: %w", err)
 	}
 	return sessions, nil
+}
+
+func (s *Service) SessionPauses(ctx context.Context, teamID int64, sessionIDs []int64) (map[int64][]model.TimeInterval, error) {
+	if teamID <= 0 {
+		return nil, ErrInvalidStart
+	}
+	pauses, err := s.queries.ListSessionPauses(ctx, teamID, sessionIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list session pauses: %w", err)
+	}
+	return pauses, nil
 }
 
 func (s *Service) ClosedSessions(ctx context.Context, query appmodel.ClosedSessionsQuery) ([]appmodel.ActiveSession, error) {

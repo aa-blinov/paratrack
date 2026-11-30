@@ -27,6 +27,8 @@ type pageData struct {
 	CSRFToken     string          // echoed into form hidden fields
 	Lang          string          // "en" | "ru" — resolved from cookie / Accept-Language
 	CanManage     bool            // owner/admin: money and settings are shown
+	CanPlan       bool            // owner/admin/project manager: operational writes
+	CanReadTeam   bool            // owner/admin/project manager: team time and people
 	Mods          map[string]bool // sections this workspace uses (modules.go)
 	DurFmt        string          // user's duration format, for the JS clocks
 	ReactApp      bool            // render page content from the React application
@@ -66,6 +68,8 @@ type reactShellData struct {
 	CSRFToken   string          `json:"csrfToken"`
 	Lang        string          `json:"lang"`
 	CanManage   bool            `json:"canManage"`
+	CanPlan     bool            `json:"canPlan"`
+	CanReadTeam bool            `json:"canReadTeam"`
 	// CanReadFinance opens the invoices, payouts and reports to an accountant.
 	CanReadFinance bool            `json:"canReadFinance"`
 	Mods           map[string]bool `json:"mods"`
@@ -166,6 +170,8 @@ func savedReportViews(reports []model.SavedReport) []savedReportView {
 }
 
 func (p *pageData) setManage(v bool) { p.CanManage = v }
+
+func (p *pageData) setPlan(v bool) { p.CanPlan = v }
 
 func (p *pageData) setModules(m map[string]bool) { p.Mods = m }
 

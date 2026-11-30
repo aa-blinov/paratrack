@@ -58,7 +58,7 @@ func (s *Server) projectPlan(r *http.Request, project model.Project) (projectPla
 	}
 	lang := resolveLang(r)
 	viewer := authenticatedUserID(r)
-	showTracked := canManage(r) || (project.LeadUserID > 0 && project.LeadUserID == viewer)
+	showTracked := canReadTeam(r) || (project.LeadUserID > 0 && project.LeadUserID == viewer)
 	view := projectPlanView{People: []projectPersonRow{}}
 	var plannedTotal, trackedTotal int
 	names := make(map[int64]string, len(members))

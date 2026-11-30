@@ -9,6 +9,7 @@ import { DateField } from "@/components/date-field"
 
 export function ExportPage({ data }: { data: ExportData }) {
   const lang = data.Lang || "en"
+  const canReadReports = data.CanReadReports ?? data.CanManage
   const [from, setFrom] = React.useState("")
   const [to, setTo] = React.useState("")
   const [error, setError] = React.useState("")
@@ -31,7 +32,7 @@ export function ExportPage({ data }: { data: ExportData }) {
         </form>
       </CardContent></Card>
       {data.CanExportWorkspace && <Card><CardHeader><CardTitle>{t(lang, "export.workspace")}</CardTitle></CardHeader><CardContent className="grid justify-items-start gap-3"><p className="text-sm text-muted-foreground">{t(lang, "export.workspaceHint")}</p><Button asChild><a href="/export/workspace.json" download><Download aria-hidden="true" />{t(lang, "export.workspaceDownload")}</a></Button></CardContent></Card>}
-      <Card><CardHeader><CardTitle>{t(lang, "export.summary")}</CardTitle></CardHeader><CardContent className="grid justify-items-start gap-3"><p className="text-sm text-muted-foreground">{t(lang, "export.summaryHint")}</p>{data.CanManage === false ? <p className="text-sm text-muted-foreground">{t(lang, "export.reportsRestricted")}</p> : data.ReportsEnabled ? <Button asChild variant="outline"><a href="/reports"><BarChart3 aria-hidden="true" />{t(lang, "export.chooseReport")}</a></Button> : <><p className="text-sm text-muted-foreground">{t(lang, "export.reportsOff")}</p><Button asChild variant="outline"><a href="/settings/sections"><Settings aria-hidden="true" />{t(lang, "export.enableReports")}</a></Button></>}</CardContent></Card>
+      <Card><CardHeader><CardTitle>{t(lang, "export.summary")}</CardTitle></CardHeader><CardContent className="grid justify-items-start gap-3"><p className="text-sm text-muted-foreground">{t(lang, "export.summaryHint")}</p>{!canReadReports ? <p className="text-sm text-muted-foreground">{t(lang, "export.reportsRestricted")}</p> : data.ReportsEnabled ? <Button asChild variant="outline"><a href="/reports"><BarChart3 aria-hidden="true" />{t(lang, "export.chooseReport")}</a></Button> : <><p className="text-sm text-muted-foreground">{t(lang, "export.reportsOff")}</p><Button asChild variant="outline"><a href="/settings/sections"><Settings aria-hidden="true" />{t(lang, "export.enableReports")}</a></Button></>}</CardContent></Card>
     </div>
   </main>
 }

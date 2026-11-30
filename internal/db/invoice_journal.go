@@ -9,7 +9,6 @@ import (
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/model"
-	"github.com/aa-blinov/paratrack/internal/webhookport"
 )
 
 // invoiceTotalCents is what the invoice's lines add up to: the amount owed.
@@ -32,7 +31,7 @@ func invoicePaidCentsOf(ctx context.Context, q queryRower, teamID, invoiceID int
 // recordRemainingPaymentTx books what the client still owes as one journal entry,
 // so marking an invoice paid leaves a payment behind (FIN-08). Nothing is booked
 // when the journal already covers the invoice.
-func recordRemainingPaymentTx(ctx context.Context, tx *Tx, teamID, invoiceID int64, source string, at time.Time) error {
+func recordRemainingPaymentTx(ctx context.Context, tx *Tx, teamID, invoiceID int64, source string, at time.Time, createdBy int64) error {
 	total, err := invoiceTotalCents(ctx, tx, invoiceID)
 	if err != nil {
 		return err
@@ -45,9 +44,18 @@ func recordRemainingPaymentTx(ctx context.Context, tx *Tx, teamID, invoiceID int
 	if remaining <= 0 {
 		return nil
 	}
+	clientID, clientName, currency, err := invoicePaymentClientTx(ctx, tx, teamID, invoiceID)
+	if err != nil {
+		return err
+	}
+	batchID, err := insertInvoicePaymentBatchTx(ctx, tx, teamID, clientID, clientName, currency,
+		at.Format("2006-01-02"), int(remaining), "", source, at, createdBy, 0)
+	if err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO invoice_payments (team_id, invoice_id, paid_on, amount_cents, note, source, created_at) VALUES (?, ?, ?, ?, '', ?, ?)`,
-		teamID, invoiceID, at.Format("2006-01-02"), remaining, source, FormatTime(at))
+		`INSERT INTO invoice_payments (team_id, invoice_id, paid_on, amount_cents, note, source, created_at, batch_id, created_by) VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,
+		teamID, invoiceID, at.Format("2006-01-02"), remaining, source, FormatTime(at), batchID, createdBy)
 	return err
 }
 
@@ -55,80 +63,23 @@ func recordRemainingPaymentTx(ctx context.Context, tx *Tx, teamID, invoiceID int
 // is still owed, the invoice becomes paid in the same transaction (FIN-08). Only a
 // sent invoice takes payments: a draft is not owed yet, a paid one is settled.
 func (d *DB) RecordInvoicePayment(ctx context.Context, request appmodel.InvoicePaymentRequest) (bool, error) {
-	teamID, id, callerID := request.TeamID, request.InvoiceID, request.CallerID
-	if teamID <= 0 || id <= 0 || callerID <= 0 {
+	if request.TeamID <= 0 || request.InvoiceID <= 0 || request.CallerID <= 0 {
 		return false, ErrNotFound
 	}
-	if request.AmountCents <= 0 {
-		return false, model.ErrPaymentAmount
-	}
-	tx, err := d.sql.BeginTx(ctx, nil)
+	result, err := d.recordInvoicePaymentBatch(ctx, appmodel.InvoicePaymentBatchRequest{
+		TeamID: request.TeamID, CallerID: request.CallerID, PaidOn: request.PaidOn,
+		AmountCents: request.AmountCents, Note: request.Note,
+		Allocations: []appmodel.InvoicePaymentAllocationInput{{InvoiceID: request.InvoiceID, AmountCents: request.AmountCents}},
+	}, false)
 	if err != nil {
 		return false, err
 	}
-	defer func() { _ = tx.Rollback() }()
-	if err := lockTeamFinance(ctx, tx, teamID, callerID); err != nil {
-		return false, err
-	}
-	var status string
-	if err := tx.QueryRowContext(ctx,
-		`SELECT status FROM invoices WHERE id = ? AND team_id = ? FOR UPDATE`, id, teamID).Scan(&status); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return false, ErrNotFound
+	for _, invoiceID := range result.SettledInvoiceIDs {
+		if invoiceID == request.InvoiceID {
+			return true, nil
 		}
-		return false, err
 	}
-	if status != "sent" {
-		return false, model.ErrInvoiceNotPayable
-	}
-	// A payment dated into a closed month would change a month the
-	// bookkeeping has already handed over: the same gate as time and pay.
-	loc, err := workspaceZone(ctx, tx, teamID)
-	if err != nil {
-		return false, err
-	}
-	paidOn, err := time.ParseInLocation("2006-01-02", request.PaidOn, loc)
-	if err != nil || paidOn.After(d.currentTime().In(loc)) {
-		return false, model.ErrPaymentDate
-	}
-	if err := lockClosedPeriodSpan(ctx, tx, teamID, paidOn, paidOn.AddDate(0, 0, 1)); err != nil {
-		return false, err
-	}
-	total, err := invoiceTotalCents(ctx, tx, id)
-	if err != nil {
-		return false, err
-	}
-	paid, err := invoicePaidCentsOf(ctx, tx, teamID, id)
-	if err != nil {
-		return false, err
-	}
-	remaining := total - paid
-	if int64(request.AmountCents) > remaining {
-		return false, model.ErrPaymentAmount
-	}
-	when := d.currentTime().UTC()
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO invoice_payments (team_id, invoice_id, paid_on, amount_cents, note, source, created_at) VALUES (?, ?, ?, ?, ?, 'manual', ?)`,
-		teamID, id, request.PaidOn, request.AmountCents, request.Note, FormatTime(when)); err != nil {
-		return false, err
-	}
-	if int64(request.AmountCents) < remaining {
-		if err := tx.Commit(); err != nil {
-			return false, err
-		}
-		return false, nil
-	}
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE invoices SET status = 'paid', paid_at = ? WHERE id = ? AND team_id = ?`, FormatTime(when), id, teamID); err != nil {
-		return false, err
-	}
-	if err := d.recordWebhookEventTx(ctx, tx, teamID, webhookport.InvoicePaidEvent{InvoiceID: id, TeamID: teamID}, when); err != nil {
-		return false, err
-	}
-	if err := tx.Commit(); err != nil {
-		return false, err
-	}
-	return true, nil
+	return false, nil
 }
 
 // ListInvoicePayments returns the journal of one invoice, or of every invoice of
@@ -137,7 +88,7 @@ func (d *DB) ListInvoicePayments(ctx context.Context, teamID, invoiceID int64) (
 	if teamID <= 0 {
 		return nil, ErrNotFound
 	}
-	q := `SELECT id, team_id, invoice_id, paid_on, amount_cents, note, source, created_at, reverses FROM invoice_payments WHERE team_id = ?`
+	q := `SELECT id, team_id, invoice_id, paid_on, amount_cents, note, source, created_at, reverses, COALESCE(batch_id, 0), created_by FROM invoice_payments WHERE team_id = ?`
 	args := []any{teamID}
 	if invoiceID > 0 {
 		q += ` AND invoice_id = ?`
@@ -153,7 +104,7 @@ func (d *DB) ListInvoicePayments(ctx context.Context, teamID, invoiceID int64) (
 	for rows.Next() {
 		var p model.InvoicePayment
 		var created string
-		if err := rows.Scan(&p.ID, &p.TeamID, &p.InvoiceID, &p.PaidOn, &p.AmountCents, &p.Note, &p.Source, &created, &p.Reverses); err != nil {
+		if err := rows.Scan(&p.ID, &p.TeamID, &p.InvoiceID, &p.PaidOn, &p.AmountCents, &p.Note, &p.Source, &created, &p.Reverses, &p.BatchID, &p.CreatedBy); err != nil {
 			return nil, err
 		}
 		if p.CreatedAt, err = ScanTime(created); err != nil {
@@ -189,10 +140,21 @@ func (d *DB) PaidCentsInMonth(ctx context.Context, teamID int64, fromDay, toDay 
 	}
 	var total int
 	var currency string
-	err := d.sql.QueryRowContext(ctx,
-		`SELECT COALESCE(SUM(p.amount_cents), 0), (SELECT currency FROM teams WHERE id = ?)
-		 FROM invoice_payments p WHERE p.team_id = ? AND p.paid_on >= ? AND p.paid_on < ?`,
-		teamID, teamID, fromDay, toDay).Scan(&total, &currency)
+	err := d.sql.QueryRowContext(ctx, `
+		WITH cash AS (
+			SELECT amount_cents, paid_on, currency FROM invoice_payment_batches WHERE team_id = ?
+			UNION ALL
+			SELECT p.amount_cents, p.paid_on, COALESCE(NULLIF(i.currency, ''), t.currency, 'RUB')
+			FROM invoice_payments p
+			JOIN invoices i ON i.id = p.invoice_id AND i.team_id = p.team_id
+			JOIN teams t ON t.id = p.team_id
+			WHERE p.team_id = ? AND p.batch_id IS NULL
+		)
+		SELECT COALESCE(SUM(c.amount_cents), 0), (SELECT currency FROM teams WHERE id = ?)
+		FROM cash c
+		WHERE c.paid_on >= ? AND c.paid_on < ?
+		  AND c.currency = COALESCE(NULLIF((SELECT currency FROM teams WHERE id = ?), ''), 'RUB')`,
+		teamID, teamID, teamID, fromDay, toDay, teamID).Scan(&total, &currency)
 	if err != nil {
 		return 0, "", fmt.Errorf("sum invoice payments for team %d: %w", teamID, err)
 	}
@@ -238,9 +200,23 @@ func (d *DB) ReverseInvoicePayment(ctx context.Context, request appmodel.Invoice
 	if err := lockTeamFinance(ctx, tx, request.TeamID, request.CallerID); err != nil {
 		return err
 	}
-	var status string
+	var batchID int64
 	if err := tx.QueryRowContext(ctx,
-		`SELECT status FROM invoices WHERE id = ? AND team_id = ? FOR UPDATE`, request.InvoiceID, request.TeamID).Scan(&status); err != nil {
+		`SELECT COALESCE(batch_id, 0) FROM invoice_payments WHERE id = ? AND invoice_id = ? AND team_id = ?`,
+		request.PaymentID, request.InvoiceID, request.TeamID).Scan(&batchID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if batchID > 0 {
+		if _, err := lockInvoicePaymentBatchTx(ctx, tx, request.TeamID, batchID); err != nil {
+			return err
+		}
+	}
+	var locked int
+	if err := tx.QueryRowContext(ctx,
+		`SELECT 1 FROM invoices WHERE id = ? AND team_id = ? FOR UPDATE`, request.InvoiceID, request.TeamID).Scan(&locked); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -279,18 +255,14 @@ func (d *DB) ReverseInvoicePayment(ctx context.Context, request appmodel.Invoice
 	// taken out of the month it was booked in (open, as checked above), not
 	// moved into this one, so the cash book of that month nets to zero.
 	now := d.currentTime()
-	today := paidOnText
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO invoice_payments (team_id, invoice_id, paid_on, amount_cents, note, source, created_at, reverses)
-		 VALUES (?, ?, ?, ?, ?, 'reversal', ?, ?)`,
-		request.TeamID, request.InvoiceID, today, -amount, request.Note, FormatTime(now.UTC()), request.PaymentID); err != nil {
+		`INSERT INTO invoice_payments (team_id, invoice_id, paid_on, amount_cents, note, source, created_at, reverses, batch_id, created_by)
+		 VALUES (?, ?, ?, ?, ?, 'reversal', ?, ?, ?, ?)`,
+		request.TeamID, request.InvoiceID, paidOnText, -amount, request.Note, FormatTime(now.UTC()), request.PaymentID, batchID, request.CallerID); err != nil {
 		return err
 	}
-	if status == "paid" {
-		if _, err := tx.ExecContext(ctx,
-			`UPDATE invoices SET status = 'sent', paid_at = NULL WHERE id = ? AND team_id = ?`, request.InvoiceID, request.TeamID); err != nil {
-			return err
-		}
+	if err := recomputeInvoicePaymentStateTx(ctx, tx, request.TeamID, request.InvoiceID, now); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

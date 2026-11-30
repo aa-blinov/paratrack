@@ -39,6 +39,7 @@ type mcpCall struct {
 	teamID   int64
 	userID   int64
 	manage   bool
+	plan     bool
 	readOnly bool
 	today    string
 	now      time.Time
@@ -198,6 +199,7 @@ func (s *Server) callMCPTool(r *http.Request, req mcpwire.Request) mcpwire.Respo
 	}
 	call := mcpCall{
 		req: r, ctx: r.Context(), teamID: teamID(r), userID: authenticatedUserID(r), manage: canManage(r),
+		plan:     canPlan(r),
 		readOnly: readOnlyCredential(r.Context()), today: workspaceToday(r), now: userNow(r), lang: resolveLang(r),
 	}
 	if section := mcpToolSections[tool.Name]; section != "" && !s.teamModules(r)[section] {

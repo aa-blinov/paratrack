@@ -12,8 +12,8 @@ import (
 	"github.com/aa-blinov/paratrack/internal/model"
 )
 
-// The confirmation page lists what agents asked for and lets a manager confirm or reject
-// each request. A confirmation runs the same service the page runs for that kind, as the
+// The confirmation page lists what agents asked for and lets a planner confirm or reject
+// each request. The store filters money actions out for a project manager. A confirmation runs the same service the page runs for that kind, as the
 // person who confirms it, so the workflow's own rules still decide the outcome.
 
 // personOnly admits a browser session and nothing else. An API token is the agent's

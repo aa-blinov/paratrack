@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -42,6 +43,9 @@ func auditRowTexts(lang i18n.Lang, entry model.AuditEntry, names map[int64]strin
 			return "", ""
 		}
 		return teamName, ""
+	case "invoice.payment", "invoice.payment.allocate", "invoice.payment.batch.reverse":
+		id := strings.TrimPrefix(entry.Target, "payment:")
+		return fmt.Sprintf("%s #%s", i18n.T(lang, "inv.payments"), id), entry.Meta
 	}
 	// member.remove and invoice.delete already keep the name and the number as the
 	// target; their meta holds a code and stays off the page.
@@ -93,6 +97,8 @@ func roleLabel(lang i18n.Lang, role string) string {
 		return i18n.T(lang, "team.roleMember")
 	case string(model.TeamRoleAccountant):
 		return i18n.T(lang, "team.roleAccountant")
+	case string(model.TeamRoleProjectManager):
+		return i18n.T(lang, "team.roleProjectManager")
 	}
 	return role
 }

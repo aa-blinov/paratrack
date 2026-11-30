@@ -1,0 +1,225 @@
+{
+  "id": "agency-operations",
+  "persona": "agency-operations",
+  "synthetic": true,
+  "model": "stepfun-plan/step-5",
+  "generated_at": "2026-12-01",
+  "answers": {
+    "too_cheap": "В этой гипотетической роли цена 10000 ₽ в месяц за пространство агентства показалась бы слишком дешёвой: я сомневался бы, что в неё входят экспорт, договор и управление доступом.",
+    "bargain": "В этой гипотетической роли цена 18000 ₽ в месяц за пространство и штатные места показалась бы выгодной.",
+    "expensive": "В этой гипотетической роли цена 30000 ₽ в месяц была бы дорогой, но ещё обсуждаемой.",
+    "too_expensive": "В этой гипотетической роли при цене 42000 ₽ в месяц я отказался бы от покупки."
+  },
+  "claims": [
+    {
+      "id": "current-tools-spend",
+      "kind": "current_spend",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "current tools",
+      "quote": "Текущую стоимость этих инструментов я не знаю.",
+      "speaker": "persona",
+      "status": "unknown"
+    },
+    {
+      "id": "wtp-too-cheap",
+      "kind": "wtp",
+      "value": 10000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "agency workspace",
+      "quote": "В этой гипотетической роли цена 10000 ₽ в месяц за пространство агентства показалась бы слишком дешёвой: я сомневался бы, что в неё входят экспорт, договор и управление доступом.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-bargain",
+      "kind": "wtp",
+      "value": 18000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "agency workspace and staff seats",
+      "quote": "В этой гипотетической роли цена 18000 ₽ в месяц за пространство и штатные места показалась бы выгодной.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-expensive",
+      "kind": "wtp",
+      "value": 30000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "agency workspace and staff seats",
+      "quote": "В этой гипотетической роли цена 30000 ₽ в месяц была бы дорогой, но ещё обсуждаемой.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-too-expensive",
+      "kind": "wtp",
+      "value": 42000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "agency workspace and staff seats",
+      "quote": "В этой гипотетической роли при цене 42000 ₽ в месяц я отказался бы от покупки.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-monthly-comfortable",
+      "kind": "wtp",
+      "value": 24000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "agency workspace with 20 staff seats; contractors without full seats",
+      "quote": "В этой гипотетической роли комфортная сумма — 24000 ₽ в месяц: 12000 ₽ за пространство и 600 ₽ за каждое из 20 штатных мест; внештатные подрядчики учитываются без полных мест.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-workspace-base",
+      "kind": "wtp",
+      "value": 12000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "agency workspace",
+      "quote": "12000 ₽ за пространство",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-staff-seat",
+      "kind": "wtp",
+      "value": 600,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "one active staff seat; contractors excluded",
+      "quote": "600 ₽ за каждое из 20 штатных мест",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-monthly-limit",
+      "kind": "wtp",
+      "value": 30000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "agency workspace with 20 staff seats; contractors without full seats",
+      "quote": "В этой гипотетической роли предел составил бы 30000 ₽ в месяц.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-yearly",
+      "kind": "wtp",
+      "value": 288000,
+      "unit": "RUB",
+      "period": "year",
+      "scope": "agency workspace with 20 staff seats; contractors without full seats",
+      "quote": "В этой гипотетической роли за год я мог бы рассмотреть 288000 ₽ при выбранной комфортной месячной сумме.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "wtp-currency-and-model",
+      "kind": "condition",
+      "value": "RUB; базовая цена за пространство агентства плюс плата за штатные места; внештатные подрядчики не считаются полными местами",
+      "unit": null,
+      "period": null,
+      "scope": "agency workspace and staff seats",
+      "quote": "В этой гипотетической роли валюта — RUB, модель — базовая цена за пространство агентства плюс плата за штатные места; внештатные подрядчики не считаются полными местами.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "requirement-reconciled-hours-export",
+      "kind": "requirement",
+      "value": "Одна сверенная версия часов и проверяемый экспорт перед подготовкой счетов",
+      "quote": "Первое требование — одна сверенная версия часов и экспорт, по которому можно проверить часы перед счетами; это опирается на случай с тремя несошедшимися версиями.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Сходимость времени, счетов и выплат"
+    },
+    {
+      "id": "requirement-contractors-not-full-seats",
+      "kind": "requirement",
+      "value": "Внештатных подрядчиков нельзя считать полными местами",
+      "quote": "Второе требование — внештатных подрядчиков нельзя считать полными местами; это ожидание из условий покупки, а не вывод из последнего случая.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Модель оплаты и места"
+    },
+    {
+      "id": "requirement-contract-sla-access",
+      "kind": "requirement",
+      "value": "Договор, SLA и управление доступом",
+      "quote": "Третье требование — договор, SLA и управление доступом; это ожидание из условий покупки, а не вывод из последнего случая.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Доступ, аудит и закрытый период"
+    },
+    {
+      "id": "objection-contractor-seat-model",
+      "kind": "objection",
+      "value": "Отказ от модели, в которой внештатные подрядчики считаются полными местами",
+      "quote": "Главное возражение: если внештатных подрядчиков будут считать полными местами, я не готов покупать такую модель.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-partner-approval",
+      "kind": "condition",
+      "value": "Покупку согласует партнёр",
+      "quote": "Покупку согласует партнёр.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-pre-purchase-checks",
+      "kind": "condition",
+      "value": "Согласовать договор и SLA с партнёром, проверить экспорт и управление доступом",
+      "quote": "До покупки нужно согласовать с партнёром договор и SLA, проверить экспорт и управление доступом.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-self-host-unknown",
+      "kind": "condition",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "self-host",
+      "quote": "Условия по self-host у меня не определены: я не знаю, допустим ли он для нас.",
+      "speaker": "persona",
+      "status": "unknown"
+    },
+    {
+      "id": "condition-no-full-contractor-seats",
+      "kind": "condition",
+      "value": "Внештатные подрядчики не считаются полными местами",
+      "quote": "Не готов считать внештатных подрядчиков полными местами.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-refusal",
+      "kind": "condition",
+      "value": "Отказ без проверяемого экспорта и управления доступом либо без согласования покупки партнёром",
+      "quote": "Откажусь, если нельзя проверить экспорт и управление доступом или если покупку не соглазует партнёр.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-implementation-cost-unknown",
+      "kind": "condition",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "implementation",
+      "quote": "Подтверждённой суммы внедрения у меня нет.",
+      "speaker": "persona",
+      "status": "unknown"
+    }
+  ]
+}

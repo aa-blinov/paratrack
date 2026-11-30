@@ -62,6 +62,7 @@ type projectDetailData struct {
 	Lang            string
 	Unbilled        []unbilledView
 	CanManage       bool // rates, client and settings are for managers only
+	CanPlan         bool // operational project metadata and hour norms
 	Client          *clientRef
 	ClientOptions   []clientRef
 	Budget          budgetView
@@ -176,9 +177,10 @@ func (s *Server) buildProjectDetailPage(r *http.Request, snapshot appmodel.Proje
 		Total: fmtDur(r, totalSeconds), MonthTotal: fmtDur(r, recentSeconds),
 		Archived: p.Archived, EstimateLabel: estimateLabel, EstimateInput: estimateInput,
 		RateInput: rateInput, EstimatePercent: estimatePercent, Currencies: currencyOptions(),
+		CanManage: canManage(r), CanPlan: canPlan(r),
 	}
 	data.Currency = detail.Currency
-	if s.teamModules(r)["reports"] && (canReadFinance(r) || (p.LeadUserID > 0 && p.LeadUserID == authenticatedUserID(r))) {
+	if s.teamModules(r)["reports"] && (canReadTeam(r) || (p.LeadUserID > 0 && p.LeadUserID == authenticatedUserID(r))) {
 		data.ReportURL = "/reports/run?id=by-day-person&project_id=" + strconv.FormatInt(p.ID, 10)
 	}
 	if canManage(r) && s.teamModules(r)["invoices"] {
@@ -204,7 +206,7 @@ func (s *Server) buildProjectDetailPage(r *http.Request, snapshot appmodel.Proje
 }
 
 // projectPersonRow is one member's plan and tracked time on a project. The
-// tracked column is for managers only, as on the schedule.
+// tracked column is for team readers, as on the schedule.
 type projectPersonRow struct {
 	Name    string
 	Planned string
@@ -220,7 +222,7 @@ type memberOption struct {
 // memberOptions lists the workspace's members for a picker; empty for anyone
 // who may not change a project.
 func (s *Server) memberOptions(r *http.Request) []memberOption {
-	if !canManage(r) {
+	if !canPlan(r) {
 		return nil
 	}
 	members, err := s.services.Teams.Directory.Members(r.Context(), teamID(r))

@@ -101,6 +101,7 @@ function ProjectEdit({ data }: { data: ProjectDetailData }) {
           <Input id="project-estimate" type="number" name="estimate_minutes" min="0" step="30" defaultValue={data.EstimateInput} placeholder="480" />
         </div>
 
+        {data.CanManage && <>
         <div className="space-y-1.5">
           <Label htmlFor="project-rate">{t(data.Lang, "bill.rate")} {t(data.Lang, "bill.cents")}</Label>
           <p className="text-xs text-muted-foreground">{t(data.Lang, "bill.rateHint")}</p>
@@ -130,6 +131,7 @@ function ProjectEdit({ data }: { data: ProjectDetailData }) {
           <Checkbox id="project-billable" name="billable" value="1" defaultChecked={data.Project.Billable} />
           <Label htmlFor="project-billable" className="font-normal">{t(data.Lang, "bill.billable")}</Label>
         </div>
+        </>}
 
         <div className="space-y-1.5">
           <Label htmlFor="project-client">{t(data.Lang, "clients.heading")}</Label>
@@ -142,7 +144,7 @@ function ProjectEdit({ data }: { data: ProjectDetailData }) {
                 {clientOptions.map(option => <SelectItem key={option.ID} value={String(option.ID)}>{option.Name}</SelectItem>)}
               </SelectContent>
             </Select>
-          </> : <p className="text-sm text-muted-foreground">{t(data.Lang, "project.noClientsYet")} <a href="/clients" className="font-medium text-foreground underline underline-offset-4">{t(data.Lang, "clients.new")}</a></p>}
+          </> : <p className="text-sm text-muted-foreground">{t(data.Lang, "project.noClientsYet")} <a href="/clients" className="font-medium text-foreground underline underline-offset-4">{t(data.Lang, data.CanManage ? "clients.new" : "clients.heading")}</a></p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="project-deadline">{t(data.Lang, "proj.deadlineField")}</Label>
@@ -162,10 +164,10 @@ function ProjectEdit({ data }: { data: ProjectDetailData }) {
         <Button type="submit" className="w-full md:col-span-2">{t(data.Lang, "projects.save")}</Button>
       </form>
 
-      <form method="POST" action={`/projects/${encodeURIComponent(data.Project.Slug)}/delete`} data-confirm={t(data.Lang, "projects.confirmDelete")}>
+      {data.CanManage && <form method="POST" action={`/projects/${encodeURIComponent(data.Project.Slug)}/delete`} data-confirm={t(data.Lang, "projects.confirmDelete")}>
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <Button variant="destructive" type="submit" className="w-full"><Trash2 aria-hidden="true" />{t(data.Lang, "projects.delete")}</Button>
-      </form>
+      </form>}
     </div></DisclosureSection>
 }
 
@@ -227,17 +229,17 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           <TableHeader><TableRow className="border-b text-muted-foreground">
             <TableHead className="p-2 text-left font-medium">{t(data.Lang, "rep.key")}</TableHead>
             <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.planned")}</TableHead>
-            {data.CanManage && <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.tracked")}</TableHead>}
+            {data.CanPlan && <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.tracked")}</TableHead>}
           </TableRow></TableHeader>
           <TableBody>{data.People.map(person => <TableRow key={person.Name} className="border-b last:border-0">
             <TableCell className="p-2">{person.Name}</TableCell>
             <TableCell className="p-2 text-right font-mono tabular-nums">{person.Planned}</TableCell>
-            {data.CanManage && <TableCell className="p-2 text-right font-mono tabular-nums">{person.Tracked || "—"}</TableCell>}
+            {data.CanPlan && <TableCell className="p-2 text-right font-mono tabular-nums">{person.Tracked || "—"}</TableCell>}
           </TableRow>)}</TableBody>
           <TableFooter><TableRow className="font-medium">
             <TableCell className="p-2">{t(data.Lang, "proj.totalAllTime")}</TableCell>
             <TableCell className="p-2 text-right font-mono tabular-nums">{data.PlannedLabel}</TableCell>
-            {data.CanManage && <TableCell className="p-2 text-right font-mono tabular-nums">{data.TrackedLabel}</TableCell>}
+            {data.CanPlan && <TableCell className="p-2 text-right font-mono tabular-nums">{data.TrackedLabel}</TableCell>}
           </TableRow></TableFooter>
         </Table> : <p className="text-sm text-muted-foreground">{t(data.Lang, "proj.noPlanned")}</p>}
       </CardContent>
@@ -255,17 +257,17 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           <TableHeader><TableRow className="border-b text-muted-foreground">
             <TableHead className="p-2 text-left font-medium">{t(data.Lang, "proj.weekCol")}</TableHead>
             <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.planned")}</TableHead>
-            {data.CanManage && <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.tracked")}</TableHead>}
+            {data.CanPlan && <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.tracked")}</TableHead>}
             <TableHead className="p-2 text-right font-medium">{t(data.Lang, "proj.deviation")}</TableHead>
           </TableRow></TableHeader>
           <TableBody>{data.Weeks.map(week => <TableRow key={week.Start} className={`border-b last:border-0 ${week.Current ? "font-medium" : ""}`}>
             <TableCell className="p-2">{week.Label}</TableCell>
             <TableCell className="p-2 text-right font-mono tabular-nums">{week.Planned}</TableCell>
-            {data.CanManage && <TableCell className="p-2 text-right font-mono tabular-nums">{week.Tracked || "—"}</TableCell>}
+            {data.CanPlan && <TableCell className="p-2 text-right font-mono tabular-nums">{week.Tracked || "—"}</TableCell>}
             <TableCell className={`p-2 text-right font-mono tabular-nums ${week.Off ? "font-medium text-warning-ink" : "text-muted-foreground"}`}>{week.Deviation || "—"}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
-        {data.CanManage && <form method="POST" action={`/projects/${encodeURIComponent(data.Project.Slug)}/norm`} className="flex flex-wrap items-end gap-3 border-t pt-4">
+        {data.CanPlan && <form method="POST" action={`/projects/${encodeURIComponent(data.Project.Slug)}/norm`} className="flex flex-wrap items-end gap-3 border-t pt-4">
           <input type="hidden" name="csrf_token" value={data.CSRFToken} />
           <div className="space-y-1.5"><Label htmlFor="project-weekly-norm">{t(data.Lang, "proj.weekNorm")}</Label>
             <Input id="project-weekly-norm" type="text" name="weekly_norm" inputMode="numeric" autoComplete="off" defaultValue={data.WeeklyNormInput} placeholder="30:00" className="w-28" /></div>
@@ -322,6 +324,6 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
 
       </aside>
     </div>
-    {data.CanManage && <ProjectEdit data={data} />}
+    {data.CanPlan && <ProjectEdit data={data} />}
   </main>
 }

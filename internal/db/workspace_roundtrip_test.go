@@ -189,6 +189,10 @@ func (s *exportSink) Goal(v appmodel.ExportGoal) error {
 	s.export.Goals = append(s.export.Goals, v)
 	return nil
 }
+func (s *exportSink) InvoicePaymentBatch(v appmodel.ExportInvoicePaymentBatch) error {
+	s.export.InvoicePaymentBatches = append(s.export.InvoicePaymentBatches, v)
+	return nil
+}
 func (s *exportSink) Invoice(v appmodel.ExportInvoice) error {
 	s.export.Invoices = append(s.export.Invoices, v)
 	return nil

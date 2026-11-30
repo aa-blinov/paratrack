@@ -6,10 +6,10 @@ import (
 )
 
 // WorkspaceExportFormat names the export file. WorkspaceExportVersion changes
-// when a field changes meaning; a reader refuses any other version.
+// when a field changes meaning; the reader also accepts the previous version.
 const (
 	WorkspaceExportFormat  = "paratrack-workspace"
-	WorkspaceExportVersion = 1
+	WorkspaceExportVersion = 2
 )
 
 // WorkspaceExportRequest asks for one workspace export on behalf of a caller. The
@@ -26,28 +26,29 @@ type WorkspaceExportRequest struct {
 // or integration secrets. Times stay as the database stores them, so a restore
 // writes back exactly what was exported.
 type WorkspaceExport struct {
-	Format             string
-	Version            int
-	ExportedAt         time.Time
-	Team               ExportTeam
-	Members            []ExportMember
-	Holidays           []ExportHoliday
-	Absences           []ExportAbsence
-	Clients            []ExportClient
-	Projects           []ExportProject
-	Activities         []ExportActivity
-	Tags               []ExportTag
-	Sessions           []ExportSession
-	Goals              []ExportGoal
-	Tasks              []ExportTask
-	Invoices           []ExportInvoice
-	PayrollRuns        []ExportPayrollRun
-	ScheduleEntries    []ExportSchedule
-	ScheduleLines      []ExportScheduleRow
-	TimesheetApprovals []ExportApproval
-	SavedReports       []ExportReport
-	Webhooks           []ExportWebhook
-	Integrations       []ExportIntegration
+	Format                string
+	Version               int
+	ExportedAt            time.Time
+	Team                  ExportTeam
+	Members               []ExportMember
+	Holidays              []ExportHoliday
+	Absences              []ExportAbsence
+	Clients               []ExportClient
+	Projects              []ExportProject
+	Activities            []ExportActivity
+	Tags                  []ExportTag
+	Sessions              []ExportSession
+	Goals                 []ExportGoal
+	Tasks                 []ExportTask
+	Invoices              []ExportInvoice
+	InvoicePaymentBatches []ExportInvoicePaymentBatch
+	PayrollRuns           []ExportPayrollRun
+	ScheduleEntries       []ExportSchedule
+	ScheduleLines         []ExportScheduleRow
+	TimesheetApprovals    []ExportApproval
+	SavedReports          []ExportReport
+	Webhooks              []ExportWebhook
+	Integrations          []ExportIntegration
 }
 
 // ExportTeam holds the workspace settings a new workspace starts from.
@@ -229,11 +230,31 @@ type ExportInvoice struct {
 
 // ExportInvoicePayment is one entry of an invoice's payment journal (FIN-08).
 type ExportInvoicePayment struct {
-	PaidOn      string
-	AmountCents int
-	Note        string
-	Source      string
-	CreatedAt   string
+	ID             int64
+	PaidOn         string
+	AmountCents    int
+	Note           string
+	Source         string
+	CreatedAt      string
+	BatchID        int64
+	Reverses       int64
+	CreatedByEmail string
+}
+
+// ExportInvoicePaymentBatch is one incoming payment, including a negative
+// whole-payment storno row when Reverses is non-zero.
+type ExportInvoicePaymentBatch struct {
+	ID             int64
+	ClientID       int64
+	ClientName     string
+	Currency       string
+	PaidOn         string
+	AmountCents    int
+	Note           string
+	Source         string
+	CreatedAt      string
+	CreatedByEmail string
+	Reverses       int64
 }
 
 type ExportInvoiceLine struct {
@@ -254,6 +275,17 @@ type ExportPayrollRun struct {
 	Currency    string
 	CreatedAt   string
 	Lines       []ExportPayrollLine
+	Weeks       []ExportPayrollWeek
+}
+
+// ExportPayrollWeek keeps the week-level duplicate-payment guard across a
+// workspace export and restore. UserEmail is empty for the marker of an
+// included week that priced no hours.
+type ExportPayrollWeek struct {
+	WeekStart   string
+	UserEmail   string
+	Seconds     int64
+	AmountCents int64
 }
 
 type ExportPayrollLine struct {
@@ -332,6 +364,7 @@ type WorkspaceSink interface {
 	Task(ExportTask) error
 	Activity(ExportActivity) error
 	Goal(ExportGoal) error
+	InvoicePaymentBatch(ExportInvoicePaymentBatch) error
 	Invoice(ExportInvoice) error
 	PayrollRun(ExportPayrollRun) error
 	Session(ExportSession) error

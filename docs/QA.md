@@ -12,6 +12,54 @@ GitHub Actions is the source of truth for pushes and pull requests targeting
 | Go tests | `go test -race -count=1 -timeout 30m -p 8 ./...` plus coverage for `internal/db`, `internal/web` and `internal/timeparse` |
 | Browser E2E | `test_dashboard`, `test_clients`, `test_tasks`, `test_revoke`, `test_invite_link_actions`, `test_workspace_move`, `qa_full`, `test_client_billing_period`, `test_invoice_form_submits`, `test_invoice_unapproved_weeks`, `test_mobile_navigation`, `test_screen_regressions`, `test_react_navigation`, `test_click_budget`, `a11y_check`, `test_reflow`, `test_keyboard_focus`, `test_a11y_tree` — the same list `make e2e` runs locally |
 
+## Project manager role
+
+The role has a focused automated gate:
+
+```bash
+RACE=0 scripts/test.sh -run 'ProjectManager|BuildHoursOnlyNeverReadsMoney|ExistingRoleCapabilities' \
+  ./internal/model ./internal/db ./internal/reports ./internal/reminders ./internal/web
+npm --prefix web run typecheck
+```
+
+It covers role capabilities, database authorization, operational project and
+schedule writes, timesheet approval, invitation assignment, team reads, money
+endpoint refusals, raw React/JSON money stripping, payroll self-read refusal,
+planner reminders and a report builder that fails the test if it calls a rate,
+currency or billing-rule read.
+
+Manual acceptance for the role:
+
+1. Assign `project_manager` to a member and open Stats, Schedule, Timesheet,
+   Projects, Tasks, Goals, Tags and Reports: team plan, fact, load and people are
+   present; rates, budgets, invoices, payroll, payments and own pay are not.
+2. Create a project and edit its name, colour, client, lead, deadline and hour
+   estimate. The form has no rate, budget, currency or billable control, and a
+   forged money field is refused without changing the project.
+3. Approve and reopen a finished week, decide a time-edit request, plan another
+   member and set a goal or tag. Direct edits of another member's session remain
+   refused.
+4. Run a billable report with `money=1`: HTML and CSV stay hours-only. API v1
+   members and MCP member/project answers carry no compensation or rate fields.
+5. Open `/invoices`, `/payroll`, `/accounting`, `/settings/money`,
+   `/settings/members`, `/settings/audit` and `/export/workspace.json`: each is
+   refused. The profile has no pay card, and CRM answers set
+   `amount_visible:false` without `amount_cents`.
+
+Payment and exchange acceptance:
+
+1. Record one receipt and allocate it to two sent invoices of the same client and
+   currency. The invoice statuses change only when allocations cover their totals.
+2. Leave a remainder, then allocate it later. The receipt total stays unchanged,
+   the remainder reaches zero, and the payment ledger contains one cash row.
+3. Reverse one allocation and then the whole batch. The journal keeps negative
+   rows, invoice statuses return to sent, and effective cash nets to zero.
+4. Download `exchange.zip?profile=all&accept_gates=1` from a sent invoice. Verify
+   every manifest hash offline with `paratrack documents verify`, then confirm
+   the package is marked unsigned. A draft, missing gate or missing INN is refused.
+5. Before production use, import the 1C XML into a real 1C configuration and pass
+   the UPD XML through an EDO operator test contour with a test certificate.
+
 The expanded QA suites below are manual acceptance runs. Their counts are the
 last recorded snapshot and do not prove the current working tree or a specific
 commit; use the CI run for commit-specific status.
@@ -52,7 +100,7 @@ Start the local service with `make e2e-up` before running them. Set
 | Block | Checks |
 |---|---|
 | A. Auth | register, login, logout, forgot-password reachable, lang switch on public pages |
-| B. Timer | start, pause, resume, stop, backfill, dashboard refresh |
+| B. Timer | start, pause, resume, stop, backfill, dashboard refresh, collapsed form, one-click task/project quick start, exact active sum/union/overlap, legacy union uncertainty |
 | C. Dashboard | active sessions, focus button, duration readout |
 | C2. React projects | project list cards/archive filter; create form submits through the existing handler; detail history and edit form submit through existing handlers |
 | C3. React goals | create and delete through existing API; progress refreshes from the progress endpoint |

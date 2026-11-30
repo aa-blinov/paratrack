@@ -215,7 +215,7 @@ func (s *Server) requireAuth(onFailure func(w http.ResponseWriter, r *http.Reque
 			} else if s.logger != nil {
 				s.logger.Printf("web: load preferences for user %d: %v", user.ID, err)
 			}
-			if !role.CanManage() {
+			if !role.CanReadTeam() {
 				ctx = requestctx.WithScope(ctx, user.ID)
 			}
 			// A viewer's seat is read-only (ADM-18): the whole workspace is
@@ -356,7 +356,12 @@ func RoleFrom(ctx context.Context) model.TeamRole {
 
 func canManage(r *http.Request) bool { return RoleFrom(r.Context()).CanManage() }
 
+func canReadTeam(r *http.Request) bool { return RoleFrom(r.Context()).CanReadTeam() }
+
+func canPlan(r *http.Request) bool { return RoleFrom(r.Context()).CanPlan() }
+
 // canReadFinance is canManage widened to the accountant, who reads the money.
+// A project manager is deliberately absent.
 func canReadFinance(r *http.Request) bool { return RoleFrom(r.Context()).CanReadFinance() }
 
 // readOnlySeatKeeps lists what a viewer may still send even though it changes
@@ -379,9 +384,10 @@ func readOnlySeatKeeps(r *http.Request) bool {
 var financeSections = map[string]bool{"invoices": true, "payroll": true, "reports": true}
 
 // mayOpen says whether a manager-only nav entry or section is open to the
-// request's role: every one for a manager, the finance ones for an accountant.
+// request's role: every one for a manager, the finance ones for an accountant,
+// and hours-only reports for a project manager.
 func mayOpen(r *http.Request, key string) bool {
-	return canManage(r) || (financeSections[key] && canReadFinance(r))
+	return canManage(r) || (financeSections[key] && canReadFinance(r)) || (key == "reports" && canPlan(r))
 }
 
 // finance guards what an accountant may do besides a manager: read the
@@ -417,6 +423,30 @@ func (s *Server) manage(h http.HandlerFunc) http.HandlerFunc {
 		}
 		s.toast(w, msg, "error")
 		http.Error(w, msg, http.StatusForbidden)
+	}
+}
+
+// plan guards non-money operational writes: schedules, hour norms, approvals
+// and project metadata. The database repeats the role check in the transaction.
+func (s *Server) plan(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if canPlan(r) {
+			h(w, r)
+			return
+		}
+		s.manage(h)(w, r)
+	}
+}
+
+// reports opens the report gallery to finance readers and project managers.
+// Project managers get hours only; the report handler enforces that contract.
+func (s *Server) reports(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if canPlan(r) || canReadFinance(r) {
+			h(w, r)
+			return
+		}
+		s.manage(h)(w, r)
 	}
 }
 

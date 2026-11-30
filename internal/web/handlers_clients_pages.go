@@ -7,6 +7,7 @@ import (
 	"net/mail"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/depcheck"
@@ -73,9 +74,8 @@ func (s *Server) handleClientsList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Roll the per-project numbers up to the client. Every figure here comes
-	// from the same budget read the project screen uses, so a client total and
-	// a project total cannot drift apart.
+	// Roll the per-project numbers up to the client. Managers read the same
+	// budget figures as the project screen; a project manager reads hours only.
 	projects, err := s.services.Projects.Queries.List(r.Context(), appmodel.ProjectCatalogQuery{
 		TeamID: tid, IncludeArchived: true,
 	})
@@ -83,10 +83,31 @@ func (s *Server) handleClientsList(w http.ResponseWriter, r *http.Request) {
 		s.writeInternalError(w, err)
 		return
 	}
-	budgets, err := s.services.Clients.Budgets(r.Context(), appmodel.ProjectBudgetQuery{TeamID: tid})
-	if err != nil {
-		s.writeInternalError(w, err)
-		return
+	manage := canManage(r)
+	readBudgets := manage || !canPlan(r)
+	var budgets map[int64]appmodel.ProjectBudget
+	trackedByProject := map[int64]int64{}
+	if readBudgets {
+		budgets, err = s.services.Clients.Budgets(r.Context(), appmodel.ProjectBudgetQuery{TeamID: tid})
+		if err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+	} else {
+		// The client directory needs hours, not prices. A project manager may
+		// read this screen, so the non-money path must not call the budget read.
+		now := userNow(r)
+		stats, err := s.services.ReportBuilder.BuildStats(r.Context(), appmodel.ReportStatsQuery{
+			TeamID: tid, From: time.Unix(0, 0).UTC(), To: now.Add(time.Second), Now: now,
+			SkipMoney: true, Uncategorized: i18n.T(lang, "dash.uncategorized"),
+		})
+		if err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+		for _, project := range stats.Summary.Projects {
+			trackedByProject[project.ID] = int64(project.Seconds)
+		}
 	}
 	rollup := map[int64]*clientRollup{}
 	for _, p := range projects {
@@ -99,24 +120,29 @@ func (s *Server) handleClientsList(w http.ResponseWriter, r *http.Request) {
 			rollup[p.ClientID] = agg
 		}
 		agg.projects++
-		if b, ok := budgets[p.ID]; ok {
-			agg.seconds += b.TrackedSeconds
-			// Per-currency sums. Adding cents of two currencies together is
-			// not a total, it is a number that means nothing: a card with one
-			// dollar project and one rouble project would be labelled by
-			// whichever project happened to be read first.
-			currency := b.Currency
-			if currency == "" {
-				currency = "RUB"
+		if readBudgets {
+			if b, ok := budgets[p.ID]; ok {
+				agg.seconds += b.TrackedSeconds
+				if manage {
+					// Per-currency sums. Adding cents of two currencies together is
+					// not a total, it is a number that means nothing: a card with one
+					// dollar project and one rouble project would be labelled by
+					// whichever project happened to be read first.
+					currency := b.Currency
+					if currency == "" {
+						currency = "RUB"
+					}
+					agg.spent[currency] += b.SpentCents
+					agg.unbilled[currency] += b.UnbilledCents
+				}
 			}
-			agg.spent[currency] += b.SpentCents
-			agg.unbilled[currency] += b.UnbilledCents
+		} else {
+			agg.seconds += trackedByProject[p.ID]
 		}
 	}
 
 	// Contacts and money are for the people who bill (D-2). A member sees the
 	// client's name, its projects and the time on them.
-	manage := canManage(r)
 	rows := make([]clientRow, 0, len(cards))
 	for _, c := range cards {
 		row := clientRow{
@@ -453,7 +479,7 @@ func (s *Server) buildProjectExtras(r *http.Request, project model.Project) (pro
 			extras.Client = &clientRef{ID: card.ID, Name: card.Name}
 		}
 	}
-	if canManage(r) {
+	if canPlan(r) {
 		cards, err := s.services.Clients.List(r.Context(), appmodel.ClientCatalogQuery{TeamID: team})
 		if err != nil {
 			return extras, err
@@ -645,24 +671,41 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	manage := canManage(r)
+	readBudgets := manage || !canPlan(r)
 	projects, err := s.services.Clients.Projects(r.Context(), scope)
 	if err != nil {
 		s.writeInternalError(w, err)
 		return
 	}
-	invoices, err := s.services.Clients.Invoices(r.Context(), scope, card.Name)
-	if err != nil {
-		s.writeInternalError(w, err)
-		return
+	var invoices []appmodel.ClientInvoice
+	if manage {
+		invoices, err = s.services.Clients.Invoices(r.Context(), scope, card.Name)
+		if err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
 	}
-	// Invoices are money and the documents behind it, which the people who bill see (D-2).
-	if !manage {
-		invoices = nil
-	}
-	budgets, err := s.services.Clients.Budgets(r.Context(), appmodel.ProjectBudgetQuery{TeamID: scope.TeamID})
-	if err != nil {
-		s.writeInternalError(w, err)
-		return
+	var budgets map[int64]appmodel.ProjectBudget
+	trackedByProject := map[int64]int64{}
+	if readBudgets {
+		budgets, err = s.services.Clients.Budgets(r.Context(), appmodel.ProjectBudgetQuery{TeamID: scope.TeamID})
+		if err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+	} else {
+		now := userNow(r)
+		stats, err := s.services.ReportBuilder.BuildStats(r.Context(), appmodel.ReportStatsQuery{
+			TeamID: scope.TeamID, From: time.Unix(0, 0).UTC(), To: now.Add(time.Second), Now: now,
+			SkipMoney: true, Uncategorized: i18n.T(lang, "dash.uncategorized"),
+		})
+		if err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+		for _, project := range stats.Summary.Projects {
+			trackedByProject[project.ID] = int64(project.Seconds)
+		}
 	}
 	tags, err := s.services.Clients.Tags(r.Context(), scope)
 	if err != nil {
@@ -678,23 +721,32 @@ func (s *Server) handleClientDetail(w http.ResponseWriter, r *http.Request) {
 	unbilledByCurrency := map[string]int{}
 	invoicedByCurrency := map[string]int{}
 	for _, p := range projects {
-		b := budgets[p.ID]
-		currency := b.Currency
-		if currency == "" {
-			currency = "RUB"
+		var tracked int64
+		if readBudgets {
+			b := budgets[p.ID]
+			tracked = b.TrackedSeconds
+			if manage {
+				currency := b.Currency
+				if currency == "" {
+					currency = "RUB"
+				}
+				spentByCurrency[currency] += b.SpentCents
+				unbilledByCurrency[currency] += b.UnbilledCents
+			}
+		} else {
+			tracked = trackedByProject[p.ID]
 		}
-		seconds += b.TrackedSeconds
-		spentByCurrency[currency] += b.SpentCents
-		unbilledByCurrency[currency] += b.UnbilledCents
+		seconds += int64(tracked)
 		row := clientProjectRow{
 			Slug: p.Slug, Name: p.Name, Color: p.Color, Archived: p.Archived,
-			TrackedLabel: fmtDur(r, int(b.TrackedSeconds)),
+			TrackedLabel: fmtDur(r, int(tracked)),
 		}
 		// A project's budget and spend are money (D-2), so only the people who bill see them.
 		if manage {
+			b := budgets[p.ID]
 			row.SpentLabel = moneyL(lang, b.SpentCents, b.Currency)
-			if p.BudgetCents != nil && *p.BudgetCents > 0 {
-				row.BudgetLabel = moneyL(lang, *p.BudgetCents, b.Currency)
+			if b.BudgetCents != nil && *b.BudgetCents > 0 {
+				row.BudgetLabel = moneyL(lang, *b.BudgetCents, b.Currency)
 				row.Over = b.OverBudget
 			}
 		}

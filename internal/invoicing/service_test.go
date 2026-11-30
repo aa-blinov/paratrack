@@ -33,6 +33,14 @@ func (s *draftReaderStub) ListInvoiceDetails(context.Context, int64) ([]appmodel
 	return s.listDetails, nil
 }
 
+func (s *draftReaderStub) ListInvoicePaymentBatches(context.Context, int64) ([]appmodel.InvoicePaymentBatchView, error) {
+	return nil, nil
+}
+
+func (s *draftReaderStub) ListPaymentLedger(context.Context, appmodel.InvoiceExportQuery) ([]appmodel.PaymentLedgerRow, error) {
+	return nil, nil
+}
+
 func (s *draftReaderStub) Unbilled(_ context.Context, query appmodel.UnbilledProjectQuery) ([]appmodel.UnbilledProject, error) {
 	s.unbilledQuery = query
 	return s.unbilled, nil

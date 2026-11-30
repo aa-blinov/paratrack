@@ -121,7 +121,7 @@ func (d *DB) DecideTimeEditRequest(ctx context.Context, decision appmodel.TimeEd
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, decision.TeamID, decision.CallerID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, decision.TeamID, decision.CallerID); err != nil {
 		return err
 	}
 	next := "rejected"

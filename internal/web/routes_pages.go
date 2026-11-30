@@ -18,15 +18,15 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("GET /access-denied", s.handleAccessDenied)
 
 	// Timesheet and saved reports.
-	pages.HandleFunc("GET /timesheet", s.mine(s.handleTimesheet))
+	pages.HandleFunc("GET /timesheet", s.handleTimesheet)
 	pages.HandleFunc("POST /api/timesheet/cell", s.mine(s.idempotent(s.handleTimesheetCell)))
 	pages.HandleFunc("POST /api/timesheet/row/clear", s.mine(s.handleTimesheetRowClear))
-	pages.HandleFunc("POST /api/timesheet/approve", s.manage(s.handleTimesheetApprove))
-	pages.HandleFunc("POST /api/timesheet/approve-on-track", s.manage(s.handleTimesheetApproveOnTrack))
-	pages.HandleFunc("POST /api/absences", s.manage(s.handleAbsence))
-	pages.HandleFunc("POST /api/holidays", s.manage(s.handleHoliday))
-	pages.HandleFunc("POST /api/holidays/preset", s.manage(s.handleHolidaysPreset))
-	pages.HandleFunc("POST /api/timesheet/reopen", s.manage(s.handleTimesheetReopen))
+	pages.HandleFunc("POST /api/timesheet/approve", s.plan(s.handleTimesheetApprove))
+	pages.HandleFunc("POST /api/timesheet/approve-on-track", s.plan(s.handleTimesheetApproveOnTrack))
+	pages.HandleFunc("POST /api/absences", s.plan(s.handleAbsence))
+	pages.HandleFunc("POST /api/holidays", s.plan(s.handleHoliday))
+	pages.HandleFunc("POST /api/holidays/preset", s.plan(s.handleHolidaysPreset))
+	pages.HandleFunc("POST /api/timesheet/reopen", s.plan(s.handleTimesheetReopen))
 	// Whole-month closures live with the payouts: the accountant closes there,
 	// the guard reads on every write the month touches (FIN-25).
 	pages.HandleFunc("POST /api/period/close", s.finance(s.handlePeriodClose))
@@ -51,10 +51,10 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 
 	// Project billing rates and invoices.
 	pages.HandleFunc("POST /projects/{slug}/rate", s.manage(s.handleProjectRate))
-	pages.HandleFunc("POST /projects/{slug}/norm", s.manage(s.handleProjectWeeklyNorm))
+	pages.HandleFunc("POST /projects/{slug}/norm", s.plan(s.handleProjectWeeklyNorm))
 	pages.HandleFunc("GET /invoices", s.module("invoices", s.finance(s.handleInvoices)))
 	// The accountant's desk: every workspace they keep books in (FIN-43).
-	pages.HandleFunc("GET /accounting", s.module("invoices", s.handleAccountingDesk))
+	pages.HandleFunc("GET /accounting", s.module("invoices", s.finance(s.handleAccountingDesk)))
 	pages.HandleFunc("GET /invoices/unapproved", s.module("invoices", s.manage(s.handleInvoiceUnapproved)))
 	pages.HandleFunc("GET /invoices/preview", s.module("invoices", s.manage(s.handleInvoicePreview)))
 	pages.HandleFunc("GET /invoices/export.csv", s.module("invoices", s.finance(s.handleInvoicesExportCSV)))
@@ -67,6 +67,7 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("POST /invoices/{id}/resend", s.module("invoices", s.manage(s.handleInvoiceResend)))
 	pages.HandleFunc("POST /invoices/{id}/delete", s.module("invoices", s.manage(s.handleInvoiceDelete)))
 	pages.HandleFunc("GET /invoices/{id}/pdf", s.module("invoices", s.finance(s.handleInvoicePDF)))
+	pages.HandleFunc("GET /invoices/{id}/exchange.zip", s.module("invoices", s.finance(s.handleInvoiceExchange)))
 	pages.HandleFunc("GET /invoices/{id}/sessions.csv", s.module("invoices", s.finance(s.handleInvoiceSessionsCSV)))
 	pages.HandleFunc("GET /invoices/{id}/act", s.module("invoices", s.finance(s.handleInvoiceAct)))
 	pages.HandleFunc("POST /invoices/{id}/edit", s.module("invoices", s.manage(s.handleInvoiceEdit)))
@@ -82,6 +83,9 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("POST /invoices/{id}/paid", s.module("invoices", s.manage(s.handleInvoiceMarkPaid)))
 	pages.HandleFunc("POST /invoices/{id}/payments", s.module("invoices", s.finance(s.handleInvoicePayment)))
 	pages.HandleFunc("POST /invoices/{id}/payments/{payment}/reverse", s.module("invoices", s.finance(s.handleInvoicePaymentReverse)))
+	pages.HandleFunc("POST /invoices/payments", s.module("invoices", s.finance(s.handleInvoicePaymentBatch)))
+	pages.HandleFunc("POST /invoices/payments/{batch}/allocate", s.module("invoices", s.finance(s.handleInvoicePaymentBatchAllocate)))
+	pages.HandleFunc("POST /invoices/payments/{batch}/reverse", s.module("invoices", s.finance(s.handleInvoicePaymentBatchReverse)))
 	pages.HandleFunc("POST /api/team/stripe", s.owner(s.handleTeamStripe))
 
 	// Payroll and resource scheduling.
@@ -103,12 +107,12 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("POST /api/schedule/cell", s.module("schedule", s.idempotent(s.handleScheduleCell)))
 	pages.HandleFunc("POST /api/schedule/line", s.module("schedule", s.handleScheduleLine))
 	pages.HandleFunc("POST /api/schedule/line/remove", s.module("schedule", s.handleScheduleLineRemove))
-	pages.HandleFunc("POST /api/schedule/copy", s.module("schedule", s.manage(s.handleScheduleCopy)))
-	pages.HandleFunc("POST /api/schedule/admin", s.module("schedule", s.manage(s.handleScheduleAdmin)))
+	pages.HandleFunc("POST /api/schedule/copy", s.module("schedule", s.plan(s.handleScheduleCopy)))
+	pages.HandleFunc("POST /api/schedule/admin", s.module("schedule", s.plan(s.handleScheduleAdmin)))
 
 	// Integration marketplace and saved report execution.
 	pages.HandleFunc("GET /integrations/marketplace", s.module("integrations", s.handleMarketplace))
-	pages.HandleFunc("GET /reports", s.module("reports", s.finance(s.handleReports)))
+	pages.HandleFunc("GET /reports", s.module("reports", s.reports(s.handleReports)))
 	pages.HandleFunc("GET /reports/run", s.module("reports", s.reportAccess(s.handleReportRun)))
 
 	// Imports from other trackers.
@@ -128,10 +132,10 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 
 	// Projects.
 	pages.HandleFunc("GET /projects", s.handleProjectsList)
-	pages.HandleFunc("GET /projects/new", s.manage(s.handleProjectNew))
-	pages.HandleFunc("POST /projects/new", s.manage(s.handleProjectCreateForm))
+	pages.HandleFunc("GET /projects/new", s.plan(s.handleProjectNew))
+	pages.HandleFunc("POST /projects/new", s.plan(s.handleProjectCreateForm))
 	pages.HandleFunc("GET /projects/{slug}", s.handleProjectDetail)
-	pages.HandleFunc("POST /projects/{slug}", s.manage(s.handleProjectUpdateForm))
+	pages.HandleFunc("POST /projects/{slug}", s.plan(s.handleProjectUpdateForm))
 	pages.HandleFunc("POST /projects/{slug}/delete", s.manage(s.handleProjectDeleteForm))
 	// The estimate stages of a project and the invoice for one of them (FIN-40).
 	pages.HandleFunc("POST /projects/{slug}/stages", s.manage(s.handleProjectStageCreate))
@@ -182,10 +186,10 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	pages.HandleFunc("GET /settings/audit.csv", s.manage(s.handleAuditExportCSV))
 
 	// The confirmation queue. A confirmation is the person's act: personOnly refuses an
-	// API token, which the agent holds, before the manager check runs.
-	pages.HandleFunc("GET /settings/agent-actions", s.manage(s.handleAgentActionsPage))
-	pages.HandleFunc("POST /api/agent-actions/{id}/confirm", personOnly(s.manage(s.handleAgentActionConfirm)))
-	pages.HandleFunc("POST /api/agent-actions/{id}/reject", personOnly(s.manage(s.handleAgentActionReject)))
+	// API token, which the agent holds, before the planner check runs.
+	pages.HandleFunc("GET /settings/agent-actions", s.plan(s.handleAgentActionsPage))
+	pages.HandleFunc("POST /api/agent-actions/{id}/confirm", personOnly(s.plan(s.handleAgentActionConfirm)))
+	pages.HandleFunc("POST /api/agent-actions/{id}/reject", personOnly(s.plan(s.handleAgentActionReject)))
 
 	// Page routes are mounted behind pageAuth by routes().
 }

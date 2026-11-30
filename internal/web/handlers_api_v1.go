@@ -165,7 +165,7 @@ func (s *Server) handleAPIv1Report(w http.ResponseWriter, r *http.Request) {
 	from, to := rangeFromQuery(r)
 	result, err := s.services.ReportBuilder.Build(r.Context(), appmodel.ReportBuildQuery{
 		TeamID: teamID(r), From: from, To: to, Now: userNow(r),
-		GroupBy: appmodel.ReportGroupActivity, Labels: appmodel.ReportLabels{
+		GroupBy: appmodel.ReportGroupActivity, SkipMoney: true, Labels: appmodel.ReportLabels{
 			Uncategorized: i18n.T(resolveLang(r), "dash.uncategorized"),
 		},
 	})
@@ -222,26 +222,30 @@ func decodeSessionCursor(s string) (*appmodel.SessionCursor, bool) {
 	return &appmodel.SessionCursor{Start: start, ID: id}, true
 }
 
-// sessionEmails maps the members to the email the API names on their sessions. A manager
-// sees everyone's, former members included; anyone else sees only their own, because a
-// member's token reads only their own sessions (ADM-12).
+// sessionEmails maps the members to the email the API names on their sessions. A team
+// reader sees everyone's, former members included; anyone else sees only their own,
+// because a member's token reads only their own sessions (ADM-12).
 func (s *Server) sessionEmails(r *http.Request) (map[int64]string, error) {
 	emails := map[int64]string{}
 	if user, ok := UserFrom(r.Context()); ok {
 		emails[user.ID] = user.Email
 	}
-	if !canManage(r) {
+	if !canReadTeam(r) {
 		return emails, nil
 	}
-	snapshot, err := s.services.MemberAdmin.Management(r.Context(), teamID(r))
+	members, err := s.services.Teams.Directory.Members(r.Context(), teamID(r))
 	if err != nil {
 		return nil, err
 	}
-	for _, member := range snapshot.Members {
+	for _, member := range members {
 		emails[member.UserID] = member.Email
 	}
-	for _, former := range snapshot.Former {
-		emails[former.UserID] = former.Email
+	former, err := s.services.Teams.Directory.FormerMembers(r.Context(), teamID(r))
+	if err != nil {
+		return nil, err
+	}
+	for _, member := range former {
+		emails[member.UserID] = member.Email
 	}
 	return emails, nil
 }
@@ -280,20 +284,20 @@ type apiV1MembersResponse struct {
 
 func (apiV1MembersResponse) isJSONResponse() {}
 
-// handleAPIv1Members lists the workspace members with their roles. Only a manager gets the
-// list: the emails are the team's, not every member's to read (ADM-12).
+// handleAPIv1Members lists the workspace members with their roles for people
+// who read the team's work. The answer never carries compensation fields.
 func (s *Server) handleAPIv1Members(w http.ResponseWriter, r *http.Request) {
-	if !canManage(r) {
+	if !canReadTeam(r) {
 		s.writeJSONStatus(w, http.StatusForbidden, apiErrorResponse{Error: i18n.T(resolveLang(r), "err.managersOnly")})
 		return
 	}
-	snapshot, err := s.services.MemberAdmin.Management(r.Context(), teamID(r))
+	members, err := s.services.Teams.Directory.Members(r.Context(), teamID(r))
 	if err != nil {
 		s.writeInternalJSONError(w, err)
 		return
 	}
-	out := make([]apiV1Member, 0, len(snapshot.Members))
-	for _, member := range snapshot.Members {
+	out := make([]apiV1Member, 0, len(members))
+	for _, member := range members {
 		out = append(out, apiV1Member{ID: member.UserID, Name: member.Name, Email: member.Email, Role: string(member.Role)})
 	}
 	s.writeJSON(w, apiV1MembersResponse{Members: out})

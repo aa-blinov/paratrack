@@ -41,7 +41,7 @@ func (timeEditOKResponse) isJSONResponse() {}
 
 // timeEditViews builds the requests the viewer may see, for the timesheet page.
 func (s *Server) timeEditViews(r *http.Request) ([]timeEditView, error) {
-	requests, err := s.services.Tracking.Queries.TimeEditRequests(r.Context(), teamID(r), authenticatedUserID(r), canManage(r))
+	requests, err := s.services.Tracking.Queries.TimeEditRequests(r.Context(), teamID(r), authenticatedUserID(r), canPlan(r))
 	if err != nil {
 		return nil, err
 	}

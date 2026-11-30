@@ -1,0 +1,174 @@
+{
+  "id": "IV-2026-12-01-enterprise-buyer",
+  "persona": "enterprise-buyer",
+  "synthetic": true,
+  "model": "stepfun-plan/step-5",
+  "generated_at": "2026-12-01",
+  "answers": {
+    "too_cheap": {
+      "status": "stated",
+      "quote": "Если говорить только о гипотетической шкале, 600000 ₽ в год за подписку показались бы слишком дёшево для self-host с поддержкой."
+    },
+    "cheap": {
+      "status": "stated",
+      "quote": "Гипотетически выгодной я считал бы 1200000 ₽ в год за ту же подписку; это ориентир для разговора, а не согласованная цена."
+    },
+    "expensive": {
+      "status": "stated",
+      "quote": "Гипотетически 2400000 ₽ в год были бы дорого, но ещё обсуждаемы; это тоже не подтверждённая цена."
+    },
+    "too_expensive": {
+      "status": "stated",
+      "quote": "Отказался бы от рассмотрения при 3000000 ₽ в год и выше за подписку; порог гипотетический и не означает наличие бюджета."
+    }
+  },
+  "claims": [
+    {
+      "id": "enterprise-buyer-wtp-too-cheap",
+      "kind": "wtp",
+      "value": 600000,
+      "unit": "RUB",
+      "period": "year",
+      "scope": "Гипотетическая годовая подписка для 18 активных авторов времени и до 40 пользователей-наблюдателей; self-host и поддержка; не подтверждённая цена",
+      "quote": "Если говорить только о гипотетической шкале, 600000 ₽ в год за подписку показались бы слишком дёшево для self-host с поддержкой.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-wtp-good-value",
+      "kind": "wtp",
+      "value": 1200000,
+      "unit": "RUB",
+      "period": "year",
+      "scope": "Гипотетическая годовая подписка для 18 активных авторов времени и до 40 пользователей-наблюдателей; self-host и поддержка; не подтверждённая цена",
+      "quote": "Гипотетически выгодной я считал бы 1200000 ₽ в год за ту же подписку; это ориентир для разговора, а не согласованная цена.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-wtp-expensive",
+      "kind": "wtp",
+      "value": 2400000,
+      "unit": "RUB",
+      "period": "year",
+      "scope": "Гипотетическая годовая подписка для 18 активных авторов времени и до 40 пользователей-наблюдателей; self-host и поддержка; не подтверждённая цена",
+      "quote": "Гипотетически 2400000 ₽ в год были бы дорого, но ещё обсуждаемы; это тоже не подтверждённая цена.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-wtp-refuse",
+      "kind": "wtp",
+      "value": 3000000,
+      "unit": "RUB",
+      "period": "year",
+      "scope": "Гипотетический порог отказа от рассмотрения годовой подписки; не наличие бюджета",
+      "quote": "Отказался бы от рассмотрения при 3000000 ₽ в год и выше за подписку; порог гипотетический и не означает наличие бюджета.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-wtp-comfortable-month",
+      "kind": "wtp",
+      "value": 100000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "Гипотетическая подписка для 18 активных авторов времени и до 40 пользователей-наблюдателей; self-host и поддержка",
+      "quote": "В гипотетическом расчёте комфортная сумма — 100000 ₽ в месяц за подписку.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-wtp-monthly-limit",
+      "kind": "wtp",
+      "value": 250000,
+      "unit": "RUB",
+      "period": "month",
+      "scope": "Гипотетический месячный предел годовой подписки; не наличие бюджета",
+      "quote": "Гипотетический предел — 250000 ₽ в месяц за подписку.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-wtp-annual",
+      "kind": "wtp",
+      "value": 1200000,
+      "unit": "RUB",
+      "period": "year",
+      "scope": "Гипотетическая комфортная годовая подписка для 18 активных авторов времени и до 40 пользователей-наблюдателей; self-host и поддержка",
+      "quote": "В гипотетическом расчёте комфортная сумма за год — 1200000 ₽ за подписку.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-requirement-saml-scim",
+      "kind": "requirement",
+      "value": "SAML и SCIM",
+      "quote": "Нужны SAML и SCIM.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Доступ, аудит и закрытый период"
+    },
+    {
+      "id": "enterprise-buyer-requirement-readonly-and-audit",
+      "kind": "requirement",
+      "value": "Read-only роли, выгрузка аудита и журнал аудита",
+      "quote": "Нужны read-only роли, выгрузка аудита и журнал аудита.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Доступ, аудит и закрытый период"
+    },
+    {
+      "id": "enterprise-buyer-requirement-self-host-support-sla",
+      "kind": "requirement",
+      "value": "Self-host, поддержка и договор с SLA",
+      "quote": "Нужны self-host, поддержка и договор с SLA.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Доступ, аудит и закрытый период"
+    },
+    {
+      "id": "enterprise-buyer-objection-cloud-without-self-host",
+      "kind": "objection",
+      "value": "Облако без self-host и поддержки не принимается даже при подходящей цене",
+      "quote": "Облако без self-host и поддержки я не приму даже при подходящей цене.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-condition-vendor-and-documents",
+      "kind": "condition",
+      "value": "Ответственный вендор, УПД или ЭДО, журнал аудита и SBOM до покупки",
+      "quote": "До покупки нужны ответственный вендор, УПД или ЭДО, журнал аудита и SBOM.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-condition-cashless",
+      "kind": "condition",
+      "value": "Оплата только безналичная",
+      "quote": "Оплата только безналичная.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-condition-implementation-and-pilot",
+      "kind": "condition",
+      "value": "До закупки отдельно согласовать цену внедрения и срок пилота; подтверждённой цены и решения о сроке нет",
+      "quote": "До закупки нужно отдельно согласовать цену внедрения и срок пилота; подтверждённой цены и решения о сроке у нас нет.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "enterprise-buyer-current-spend",
+      "kind": "current_spend",
+      "value": null,
+      "unit": null,
+      "period": null,
+      "scope": "Текущие расходы на корпоративный софт для учёта времени",
+      "quote": "Текущую сумму расходов на этот класс софта я не могу назвать.",
+      "speaker": "persona",
+      "status": "unknown"
+    }
+  ]
+}

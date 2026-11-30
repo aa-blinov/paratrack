@@ -133,7 +133,7 @@ func (d *DB) DeleteTaskAttachment(ctx context.Context, request appmodel.TaskAtta
 		}
 		return err
 	}
-	if author != request.CallerID && !role.CanManage() {
+	if author != request.CallerID && !role.CanPlan() {
 		return model.ErrForbidden
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM task_attachments WHERE id = ? AND team_id = ?`, request.AttachmentID, request.TeamID); err != nil {

@@ -91,6 +91,10 @@ func (f *fileWriter) Goal(g appmodel.ExportGoal) error {
 	return f.item("goals", encodeExportGoal(g))
 }
 
+func (f *fileWriter) InvoicePaymentBatch(batch appmodel.ExportInvoicePaymentBatch) error {
+	return f.item("invoice_payment_batches", encodeExportInvoicePaymentBatch(batch))
+}
+
 func (f *fileWriter) Invoice(inv appmodel.ExportInvoice) error {
 	return f.item("invoices", encodeExportInvoice(inv))
 }

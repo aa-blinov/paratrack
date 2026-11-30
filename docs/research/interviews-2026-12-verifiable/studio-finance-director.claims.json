@@ -1,0 +1,219 @@
+{
+  "id": "studio-finance-director",
+  "persona": "studio-finance-director",
+  "synthetic": true,
+  "model": "stepfun-plan/step-5",
+  "generated_at": "2026-12-01",
+  "answers": {
+    "too_cheap": "Сумму, при которой покупка показалась бы слишком дешёвой, я не могу назвать: данных для такой оценки нет.",
+    "bargain": "Выгодную цену я не могу назвать: данных для такой оценки нет.",
+    "expensive": "Цену, которая была бы дорогой, но ещё обсуждаемой, я не могу назвать: данных для такой оценки нет.",
+    "too_expensive": "Цену, при которой я отказался бы, я не могу назвать: данных для такой оценки нет."
+  },
+  "claims": [
+    {
+      "id": "current-tools-spend",
+      "kind": "current_spend",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "current tools",
+      "quote": "Текущую стоимость этих инструментов я не знаю.",
+      "speaker": "persona",
+      "status": "unknown"
+    },
+    {
+      "id": "wtp-too-cheap",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "unknown",
+      "quote": "Сумму, при которой покупка показалась бы слишком дешёвой, я не могу назвать: данных для такой оценки нет.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-bargain",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "unknown",
+      "quote": "Выгодную цену я не могу назвать: данных для такой оценки нет.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-expensive",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "unknown",
+      "quote": "Цену, которая была бы дорогой, но ещё обсуждаемой, я не могу назвать: данных для такой оценки нет.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-too-expensive",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "unknown",
+      "quote": "Цену, при которой я отказался бы, я не могу назвать: данных для такой оценки нет.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-monthly-comfortable",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "month",
+      "scope": "unknown",
+      "quote": "Комфортную сумму в месяц я не могу назвать.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-monthly-limit",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "month",
+      "scope": "unknown",
+      "quote": "Предельную сумму в месяц я не могу назвать.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-yearly",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "year",
+      "scope": "unknown",
+      "quote": "Сумму за год я не могу назвать.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-currency-and-model",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "unknown",
+      "quote": "Валюту и модель оплаты я не могу назвать.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "wtp-budget-unknown",
+      "kind": "wtp",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "purchase budget",
+      "quote": "Подтверждённого бюджета у меня нет.",
+      "speaker": "persona",
+      "status": "unknown"
+    },
+    {
+      "id": "requirement-payment-allocation-audit",
+      "kind": "requirement",
+      "value": "Распределение одного платежа на несколько счетов с проверяемой историей",
+      "quote": "Первое требование — один платёж можно распределить на несколько счетов и проверить историю распределения; это опирается на случай с платежом на три счёта.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Платежи и распределение поступления"
+    },
+    {
+      "id": "requirement-closed-month-reconciliation",
+      "kind": "requirement",
+      "value": "Неизменяемый закрытый месяц и проверяемая сверка",
+      "quote": "Второе требование — закрытый месяц нельзя изменять, а сверка должна быть проверяемой; это ожидание из условий покупки, а не вывод из последнего случая.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Доступ, аудит и закрытый период"
+    },
+    {
+      "id": "requirement-1c-cloud-governance",
+      "kind": "requirement",
+      "value": "Документы для 1С, понятный облачный контур и ответственный вендор",
+      "quote": "Третье требование — документы для 1С и понятный облачный контур с ответственным вендором; это ожидание из условий покупки, а не вывод из последнего случая.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Документы и совместимость с 1С/ЭДО"
+    },
+    {
+      "id": "objection-cloud-governance",
+      "kind": "objection",
+      "value": "Облако без понятного контура и ответственного вендора неприемлемо",
+      "quote": "Главное возражение: облако без понятного контура и ответственного вендора для нас неприемлемо.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-signature",
+      "kind": "condition",
+      "value": "Покупку не подписывает финансовый директор",
+      "quote": "Сама не подписываю покупку.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-signature-limit-unknown",
+      "kind": "condition",
+      "value": null,
+      "unit": "unknown",
+      "period": "unknown",
+      "scope": "signature limit",
+      "quote": "Лимит подписи я не знаю.",
+      "speaker": "persona",
+      "status": "unknown"
+    },
+    {
+      "id": "condition-pre-purchase-checks",
+      "kind": "condition",
+      "value": "Подтвердить аудит, неизменяемость закрытого месяца, сверку, документы для 1С, облачный контур и ответственного вендора",
+      "quote": "До покупки нужно подтвердить аудит изменений, неизменяемость закрытого месяца, сверку, документы для 1С, а также облачный контур и ответственного вендора.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-no-single-invoice-payment",
+      "kind": "condition",
+      "value": "Не покупает решение без распределения одного платежа на несколько счетов",
+      "quote": "Не покупаю решение, где один платёж нельзя распределить на несколько счетов.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-refusal",
+      "kind": "condition",
+      "value": "Отказ при изменяемом закрытом месяце, отсутствии аудита и сверки либо неопределённом облачном контуре и вендоре",
+      "quote": "Откажусь, если закрытый месяц можно изменить, если нет аудита изменений и сверки либо если облачный контур и ответственный вендор не определены.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "condition-budget-owner",
+      "kind": "condition",
+      "value": "Бюджет принадлежит студии; конкретное уполномоченное лицо не названо",
+      "quote": "Бюджет принадлежит студии; конкретное уполномоченное лицо, которое его распределяет, в моих данных не названо.",
+      "speaker": "persona",
+      "status": "unknown"
+    },
+    {
+      "id": "condition-purchase-request-result",
+      "kind": "condition",
+      "value": "Запрос на покупку оправдан распределением платежа на несколько счетов с аудитом, неизменяемым закрытым месяцем, сверкой и документами для 1С без ручного исправления статусов",
+      "quote": "Запрос на покупку мог бы быть оправдан, если один платёж будет распределяться на несколько счетов с аудитом, закрытый месяц останется неизменным, а сверка и документы для 1С не потребуют ручного исправления статусов.",
+      "speaker": "persona",
+      "status": "stated"
+    }
+  ]
+}

@@ -311,9 +311,6 @@ func recalculatePayrollTx(ctx context.Context, tx *Tx, request appmodel.PayrollR
 	if run.Status != "draft" {
 		return result, model.ErrPayrollNotDraft
 	}
-	if err := requireApprovedPayrollTime(ctx, tx, request.TeamID, run.PeriodStart, run.PeriodEnd); err != nil {
-		return result, err
-	}
 	if err := lockClosedPeriodSpan(ctx, tx, request.TeamID, run.PeriodStart, run.PeriodEnd); err != nil {
 		return result, err
 	}
@@ -341,14 +338,45 @@ func recalculatePayrollTx(ctx context.Context, tx *Tx, request appmodel.PayrollR
 	if err := lockPayrollMembers(ctx, tx, request.TeamID); err != nil {
 		return result, err
 	}
-	lines, err := buildPayrollLines(ctx, tx, request.TeamID, run.PeriodStart, run.PeriodEnd, true, request.At)
+	loc, weekStart, err := payrollWeekCalendar(ctx, tx, request.TeamID)
 	if err != nil {
-		return result, fmt.Errorf("build payroll lines: %w", err)
+		return result, err
 	}
+	included, stored, err := storedPayrollIncludedWeeks(ctx, tx, run.ID, run.PeriodStart, run.PeriodEnd)
+	if err != nil {
+		return result, err
+	}
+	excluded := make([]time.Time, 0)
+	if stored {
+		keep := map[time.Time]bool{}
+		for _, week := range included {
+			keep[week] = true
+		}
+		_, weeks := payrollWeeks(run.PeriodStart, run.PeriodEnd, nil, loc, weekStart)
+		for _, week := range weeks {
+			if !keep[week.Start] {
+				excluded = append(excluded, week.Start)
+			}
+		}
+	}
+	computed, err := computePayrollSelection(ctx, tx, appmodel.PayrollPreviewRequest{
+		TeamID: request.TeamID, Start: run.PeriodStart, End: run.PeriodEnd,
+		ExcludedWeeks: excluded, Now: request.At,
+	}, true)
+	if err != nil {
+		return result, err
+	}
+	for _, window := range computed.windows {
+		if err := requireApprovedPayrollTime(ctx, tx, request.TeamID, window.start, window.end); err != nil {
+			return result, err
+		}
+	}
+	lines := computed.lines
 	if _, err := tx.ExecContext(ctx, `DELETE FROM payroll_lines WHERE run_id = ? AND kind <> ?`, run.ID, model.PayrollLineAdjustment); err != nil {
 		return result, err
 	}
 	base := map[int64]int{}
+	pricedLines := make([]PayrollLine, 0, len(lines))
 	for _, l := range lines {
 		if !members[l.UserID] {
 			continue
@@ -358,7 +386,14 @@ func recalculatePayrollTx(ctx context.Context, tx *Tx, request appmodel.PayrollR
 			run.ID, l.UserID, l.Label, l.Seconds, l.RateCents, l.AmountCents); err != nil {
 			return result, err
 		}
+		pricedLines = append(pricedLines, l)
 		base[l.UserID] += l.AmountCents
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM payroll_run_weeks WHERE run_id = ?`, run.ID); err != nil {
+		return result, err
+	}
+	if err := storePayrollWeeksTx(ctx, tx, run.ID, computed.included, pricedLines, computed.weekly); err != nil {
+		return result, err
 	}
 	// The percent is applied in Go, like when it was added, so both round the
 	// same way.

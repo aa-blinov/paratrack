@@ -39,6 +39,7 @@ type Store interface {
 	UnapprovedPayrollSessions(context.Context, int64, time.Time, time.Time) ([]appmodel.UnapprovedPayrollSession, error)
 	PreviewPayrollLines(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollLine, error)
 	PreviewPayrollOverlaps(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollRun, error)
+	PreviewPayrollSelection(context.Context, appmodel.PayrollPreviewRequest) (appmodel.PayrollPreview, error)
 }
 
 type AuditRecorder interface {
@@ -146,6 +147,19 @@ func (s *Service) PreviewOverlaps(ctx context.Context, teamID int64, start, end 
 	return runs, nil
 }
 
+// PreviewSelection prices the exact week and member selection a draft would use.
+func (s *Service) PreviewSelection(ctx context.Context, request appmodel.PayrollPreviewRequest) (appmodel.PayrollPreview, error) {
+	if request.TeamID <= 0 || request.Start.IsZero() || !request.End.After(request.Start) {
+		return appmodel.PayrollPreview{}, ErrInvalidPeriod
+	}
+	request.Now = s.now()
+	preview, err := s.store.PreviewPayrollSelection(ctx, request)
+	if err != nil {
+		return appmodel.PayrollPreview{}, fmt.Errorf("preview payroll selection: %w", err)
+	}
+	return preview, nil
+}
+
 // MemberLines returns one person's own pay lines in the workspace, read-only (FIN-11).
 func (s *Service) MemberLines(ctx context.Context, query appmodel.MemberPayrollQuery) ([]appmodel.MemberPayrollLine, error) {
 	if query.TeamID <= 0 || query.UserID <= 0 {
@@ -207,7 +221,7 @@ func (s *Service) GetRun(ctx context.Context, teamID, runID int64) (appmodel.Pay
 		return appmodel.PayrollRunDetail{}, fmt.Errorf("summarize payroll run %d: %w", details.Run.ID, err)
 	}
 	return appmodel.PayrollRunDetail{
-		Run: details.Run, Lines: details.Lines,
+		Run: details.Run, Lines: details.Lines, IncludedWeeks: details.IncludedWeeks,
 		TotalCents: totalCents, TotalHoursHundredths: totalHours,
 	}, nil
 }

@@ -63,7 +63,7 @@ var mcpQueueTools = []mcpTool{
 		Name: "week_reopen_request",
 		Description: "Asks for an approved timesheet week to be reopened, as the timesheet's reopen button does. Nothing reopens by " +
 			"this call: a person confirms the request in the app. A pay run that covers the week stops the reopening when it is " +
-			"confirmed. Managers only.",
+			"confirmed. Planners only.",
 		Write: true,
 		Schema: objectSchema(map[string]any{
 			"week_start": dateProp("First day of the approved week"),
@@ -77,7 +77,7 @@ var mcpQueueTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			day, err := mcpLocalDate("week_start", in.WeekStart, c.now.Location())

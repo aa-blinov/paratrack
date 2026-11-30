@@ -97,10 +97,46 @@ type InvoiceSummaryResult struct {
 // InvoiceIndexSnapshot contains the workflow data needed by the invoice list
 // and draft form.
 type InvoiceIndexSnapshot struct {
-	Invoices     []InvoiceSummaryResult
-	DraftOptions InvoiceDraftOptions
-	Unbilled     []UnbilledProject
-	Unassigned   []UnassignedActivity
+	Invoices       []InvoiceSummaryResult
+	DraftOptions   InvoiceDraftOptions
+	Unbilled       []UnbilledProject
+	Unassigned     []UnassignedActivity
+	PaymentBatches []InvoicePaymentBatchView
+}
+
+// InvoicePaymentAllocationView is one signed allocation or storno in a batch.
+type InvoicePaymentAllocationView struct {
+	InvoiceID     int64
+	InvoiceNumber string
+	PaidOn        string
+	AmountCents   int
+	CreatedAt     time.Time
+	Reverses      int64
+}
+
+// InvoicePaymentBatchView is the current state of one incoming payment. A zero
+// ID denotes a legacy journal entry synthesized as a one-invoice batch.
+type InvoicePaymentBatchView struct {
+	ID               int64
+	ClientID         int64
+	ClientName       string
+	Currency         string
+	PaidOn           string
+	AmountCents      int
+	AllocatedCents   int
+	UnallocatedCents int
+	Note             string
+	Source           string
+	CreatedAt        time.Time
+	Reversed         bool
+	Allocations      []InvoicePaymentAllocationView
+}
+
+// InvoicePaymentBatchResult reports the committed batch and the invoices that
+// became paid in this operation.
+type InvoicePaymentBatchResult struct {
+	Batch             InvoicePaymentBatchView
+	SettledInvoiceIDs []int64
 }
 
 // InvoiceSessionRow is one tracked session billed on an invoice, as the invoice's
@@ -133,14 +169,17 @@ type SessionEditRow struct {
 // (FIN-05). A zero From or To leaves that side open; To is exclusive.
 // PaymentLedgerRow is one received payment for the accountant's ledger.
 type PaymentLedgerRow struct {
-	PaidOn        string
-	InvoiceNumber string
-	Client        string
-	ClientINN     string
-	AmountCents   int
-	Currency      string
-	Source        string
-	Note          string
+	PaidOn           string
+	InvoiceNumber    string
+	Client           string
+	ClientINN        string
+	AmountCents      int
+	Currency         string
+	Source           string
+	Note             string
+	PaymentID        int64
+	AllocatedCents   int
+	UnallocatedCents int
 }
 
 // InvoiceSnapshotSaveRequest stores what an invoice looked like when it was issued.

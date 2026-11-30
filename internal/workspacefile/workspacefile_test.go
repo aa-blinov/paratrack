@@ -85,6 +85,10 @@ func (s *memorySink) Goal(v appmodel.ExportGoal) error {
 	s.export.Goals = append(s.export.Goals, v)
 	return nil
 }
+func (s *memorySink) InvoicePaymentBatch(v appmodel.ExportInvoicePaymentBatch) error {
+	s.export.InvoicePaymentBatches = append(s.export.InvoicePaymentBatches, v)
+	return nil
+}
 func (s *memorySink) Invoice(v appmodel.ExportInvoice) error {
 	s.export.Invoices = append(s.export.Invoices, v)
 	return nil
@@ -158,6 +162,17 @@ func TestExportWritesAFileThatReadsBack(t *testing.T) {
 	}
 }
 
+// Version 1 files remain readable; they simply have no payment-batch list.
+func TestReadAcceptsLegacyVersionOne(t *testing.T) {
+	var sink memorySink
+	if err := Decode(strings.NewReader(`{"format":"paratrack-workspace","version":1,"team":{"slug":"old"}}`), &sink); err != nil {
+		t.Fatal(err)
+	}
+	if sink.export.Team.Slug != "old" || len(sink.export.InvoicePaymentBatches) != 0 {
+		t.Fatalf("legacy file = %+v", sink.export)
+	}
+}
+
 // A refused export writes nothing and does not start a download.
 func TestRefusedExportWritesNothing(t *testing.T) {
 	service, err := New(stubStore{refuse: true})
@@ -181,7 +196,7 @@ func TestRefusedExportWritesNothing(t *testing.T) {
 func TestReadRefusesOtherFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"another format":  `{"format":"something-else","version":1}`,
-		"another version": `{"format":"paratrack-workspace","version":2}`,
+		"another version": `{"format":"paratrack-workspace","version":3}`,
 		"not json":        `not json`,
 		"no header":       `{"team":{"slug":"x"}}`,
 		"header late":     `{"team":{"slug":"x"},"format":"paratrack-workspace","version":1}`,

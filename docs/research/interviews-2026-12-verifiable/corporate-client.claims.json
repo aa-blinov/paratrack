@@ -1,0 +1,174 @@
+{
+  "id": "IV-2026-12-01-corporate-client",
+  "persona": "corporate-client",
+  "synthetic": true,
+  "model": "stepfun-plan/step-5",
+  "generated_at": "2026-12-01",
+  "answers": {
+    "too_cheap": {
+      "status": "refused",
+      "quote": "Я не могу назвать цену: я не покупаю трекер для студии, поэтому оценка «слишком дёшево» ко мне не относится."
+    },
+    "cheap": {
+      "status": "refused",
+      "quote": "Не могу назвать: готовности платить за этот инструмент у меня нет."
+    },
+    "expensive": {
+      "status": "refused",
+      "quote": "Не могу назвать: у меня нет личного бюджета на такое ПО."
+    },
+    "too_expensive": {
+      "status": "refused",
+      "quote": "Цену, при которой я откажусь, не называю: покупка трекера для студии вообще не входит в мои задачи."
+    }
+  },
+  "claims": [
+    {
+      "id": "corporate-client-wtp-too-cheap",
+      "kind": "wtp",
+      "value": null,
+      "unit": null,
+      "period": null,
+      "scope": "ПО для внешней студии; корпоративный клиент не является покупателем",
+      "quote": "Я не могу назвать цену: я не покупаю трекер для студии, поэтому оценка «слишком дёшево» ко мне не относится.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "corporate-client-wtp-good-value",
+      "kind": "wtp",
+      "value": null,
+      "unit": null,
+      "period": null,
+      "scope": "ПО для внешней студии; готовность платить отсутствует",
+      "quote": "Не могу назвать: готовности платить за этот инструмент у меня нет.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "corporate-client-wtp-expensive",
+      "kind": "wtp",
+      "value": null,
+      "unit": null,
+      "period": null,
+      "scope": "ПО для внешней студии; личный бюджет отсутствует",
+      "quote": "Не могу назвать: у меня нет личного бюджета на такое ПО.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "corporate-client-wtp-refuse",
+      "kind": "wtp",
+      "value": null,
+      "unit": null,
+      "period": null,
+      "scope": "Покупка трекера для внешней студии не входит в задачи корпоративного клиента",
+      "quote": "Цену, при которой я откажусь, не называю: покупка трекера для студии вообще не входит в мои задачи.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "corporate-client-wtp-comfortable-month",
+      "kind": "wtp",
+      "value": null,
+      "unit": null,
+      "period": "month",
+      "scope": "ПО для внешней студии; корпоративный клиент не является покупателем",
+      "quote": "Комфортной суммы в месяц нет: я не покупаю этот инструмент.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "corporate-client-wtp-monthly-limit",
+      "kind": "wtp",
+      "value": null,
+      "unit": null,
+      "period": "month",
+      "scope": "ПО для внешней студии; готовность платить отсутствует",
+      "quote": "Месячного предела нет по той же причине.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "corporate-client-wtp-annual",
+      "kind": "wtp",
+      "value": null,
+      "unit": null,
+      "period": "year",
+      "scope": "ПО для внешней студии; корпоративный клиент не является покупателем",
+      "quote": "Годовой суммы за инструмент я не называю.",
+      "speaker": "persona",
+      "status": "refused"
+    },
+    {
+      "id": "corporate-client-requirement-application-and-split",
+      "kind": "requirement",
+      "value": "Счёт или акт должен содержать номер заявки и разделение новой работы и переделок",
+      "quote": "Счёт или акт должен содержать номер заявки и разделение новой работы и переделок.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Документы и совместимость с 1С/ЭДО"
+    },
+    {
+      "id": "corporate-client-requirement-no-account-link",
+      "kind": "requirement",
+      "value": "Нужна ссылка без аккаунта",
+      "quote": "Нужна ссылка без аккаунта.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Клиентская ссылка и прозрачность документа"
+    },
+    {
+      "id": "corporate-client-requirement-renewal-and-documents",
+      "kind": "requirement",
+      "value": "Понятный порядок продления договора и состав документов к определённому числу",
+      "quote": "Должен быть понятен порядок продления договора и состав документов к определённому числу.",
+      "speaker": "persona",
+      "status": "stated",
+      "category": "Документы и совместимость с 1С/ЭДО"
+    },
+    {
+      "id": "corporate-client-objection-not-buyer",
+      "kind": "objection",
+      "value": "Корпоративный клиент принимает счета и акты студии, но не покупает трекер для студии",
+      "quote": "Я не покупаю трекер для студии: моя задача — принимать и проверять счета и акты, а не закупать софт для студии.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "corporate-client-condition-no-account",
+      "kind": "condition",
+      "value": "Отказ, если для просмотра счёта потребуется аккаунт",
+      "quote": "Если для просмотра счёта потребуется аккаунт, я такой вариант не приму.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "corporate-client-condition-documents-on-renewal",
+      "kind": "condition",
+      "value": "Остановка вопроса, если при продлении договора документы нельзя привязать к определённому числу",
+      "quote": "Если при продлении договора документы нельзя привязать к определённому числу, вопрос останавливается.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "corporate-client-condition-outside-role",
+      "kind": "condition",
+      "value": "Корпоративный клиент не подписывает покупку ПО для студии, потому что она не входит в его роль",
+      "quote": "Покупку ПО для студии я не подписываю: она не входит в мою роль.",
+      "speaker": "persona",
+      "status": "stated"
+    },
+    {
+      "id": "corporate-client-current-spend-studio",
+      "kind": "current_spend",
+      "value": null,
+      "unit": null,
+      "period": null,
+      "scope": "Текущие счета и акты внешней студии; не готовность платить за ПО",
+      "quote": "Сумма по счетам внешней студии — текущий расход, а не готовность платить за ПО. Конкретную цифру я не называю.",
+      "speaker": "persona",
+      "status": "unknown"
+    }
+  ]
+}

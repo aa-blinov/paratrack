@@ -16,6 +16,7 @@ type openSession struct {
 	id, activityID, accumulated int64
 	startAt                     time.Time
 	lastResume                  *time.Time
+	pausedAt                    *time.Time
 	paused                      bool
 }
 
@@ -37,7 +38,7 @@ func addSessionSeconds(accumulated, elapsed int64) (int64, error) {
 // lockOpenSessions reads the current actor/workspace's sessions in stable
 // order while holding their row locks for a transition transaction.
 func lockOpenSessions(ctx context.Context, tx *Tx, teamID, userID int64, runningOnly bool) ([]openSession, error) {
-	query := `SELECT id, activity_id, start_at, last_resume_at, paused, accumulated_seconds FROM sessions WHERE end_at IS NULL`
+	query := `SELECT id, activity_id, start_at, last_resume_at, paused_at, paused, accumulated_seconds FROM sessions WHERE end_at IS NULL`
 	if runningOnly {
 		query += ` AND paused = 0`
 	}
@@ -67,9 +68,9 @@ func lockOpenSessions(ctx context.Context, tx *Tx, teamID, userID int64, running
 	for rows.Next() {
 		var session openSession
 		var start string
-		var lastResume sql.NullString
+		var lastResume, pausedAt sql.NullString
 		var paused int64
-		if err := rows.Scan(&session.id, &session.activityID, &start, &lastResume, &paused, &session.accumulated); err != nil {
+		if err := rows.Scan(&session.id, &session.activityID, &start, &lastResume, &pausedAt, &paused, &session.accumulated); err != nil {
 			_ = rows.Close()
 			return nil, err
 		}
@@ -85,6 +86,14 @@ func lockOpenSessions(ctx context.Context, tx *Tx, teamID, userID int64, running
 				return nil, err
 			}
 			session.lastResume = &parsed
+		}
+		if pausedAt.Valid {
+			parsed, err := ScanTime(pausedAt.String)
+			if err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			session.pausedAt = &parsed
 		}
 		session.paused = paused != 0
 		sessions = append(sessions, session)
@@ -157,12 +166,23 @@ func (d *DB) FocusActivity(ctx context.Context, request appmodel.TimerFocusReque
 		if session.activityID == activityID {
 			targetExists = true
 			if session.paused {
+				if err := resumeSessionPause(ctx, tx, session.id, session.pausedAt, now); err != nil {
+					return result, err
+				}
 				if _, err := tx.ExecContext(ctx,
 					`UPDATE sessions SET paused = 0, paused_at = NULL, last_resume_at = ?, updated_at = ? WHERE id = ?`,
 					nowValue, updatedValue, session.id); err != nil {
 					return result, err
 				}
 				result.Resumed++
+			} else {
+				anchor := session.lastResume
+				if anchor == nil {
+					anchor = &session.startAt
+				}
+				if err := reconcileRunningPause(ctx, tx, session.id, *anchor); err != nil {
+					return result, err
+				}
 			}
 			continue
 		}
@@ -172,6 +192,12 @@ func (d *DB) FocusActivity(ctx context.Context, request appmodel.TimerFocusReque
 		anchor := session.lastResume
 		if anchor == nil {
 			anchor = &session.startAt
+		}
+		if err := reconcileRunningPause(ctx, tx, session.id, *anchor); err != nil {
+			return result, err
+		}
+		if err := startSessionPause(ctx, tx, session.id, now); err != nil {
+			return result, err
 		}
 		elapsed := int64(now.Sub(*anchor).Seconds())
 		if elapsed < 0 {
@@ -290,6 +316,12 @@ func (d *DB) PauseActiveSessions(ctx context.Context, request appmodel.TimerStop
 		anchor := session.lastResume
 		if anchor == nil {
 			anchor = &session.startAt
+		}
+		if err := reconcileRunningPause(ctx, tx, session.id, *anchor); err != nil {
+			return nil, err
+		}
+		if err := startSessionPause(ctx, tx, session.id, pausedAt); err != nil {
+			return nil, err
 		}
 		elapsed := int64(pausedAt.Sub(*anchor).Seconds())
 		if elapsed < 0 {

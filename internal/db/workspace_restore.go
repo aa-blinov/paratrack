@@ -60,6 +60,7 @@ func (d *DB) RestoreWorkspace(ctx context.Context, request appmodel.WorkspaceRes
 		ctx: ctx, tx: tx, callerID: request.CallerID, users: request.Users, now: FormatTime(d.currentTime().UTC()), seal: d.sealSecret,
 		clients: map[int64]int64{}, projects: map[int64]int64{}, tags: map[int64]int64{},
 		activities: map[int64]int64{}, tasks: map[int64]int64{}, invoices: map[int64]int64{},
+		paymentBatches: map[int64]int64{}, payments: map[int64]int64{},
 	}
 	if err := request.Write(r); err != nil {
 		return appmodel.WorkspaceRestoreResult{}, err
@@ -101,23 +102,25 @@ func (d *DB) RestoreWorkspace(ctx context.Context, request appmodel.WorkspaceRes
 // restorer writes one export as its records arrive. Each record refers only to
 // records that came before it, so every id resolves at once.
 type restorer struct {
-	integrations int
-	ctx          context.Context
-	tx           *Tx
-	seal         func(string) (string, error)
-	teamID       int64
-	slug         string
-	callerID     int64
-	ownerSet     bool
-	now          string
-	users        map[string]int64
-	clients      map[int64]int64
-	projects     map[int64]int64
-	tags         map[int64]int64
-	activities   map[int64]int64
-	tasks        map[int64]int64
-	invoices     map[int64]int64
-	webhooks     []appmodel.RestoredWebhook
+	integrations   int
+	ctx            context.Context
+	tx             *Tx
+	seal           func(string) (string, error)
+	teamID         int64
+	slug           string
+	callerID       int64
+	ownerSet       bool
+	now            string
+	users          map[string]int64
+	clients        map[int64]int64
+	projects       map[int64]int64
+	tags           map[int64]int64
+	activities     map[int64]int64
+	tasks          map[int64]int64
+	invoices       map[int64]int64
+	paymentBatches map[int64]int64
+	payments       map[int64]int64
+	webhooks       []appmodel.RestoredWebhook
 }
 
 // mapped turns an id from the file into the restored id. Zero means none.
@@ -372,6 +375,37 @@ func (r *restorer) Goal(g appmodel.ExportGoal) error {
 		VALUES (?, ?, ?, ?, ?, ?, ?)`, activityID, r.teamID, g.Period, g.TargetMinutes, kind, r.now, r.now)
 }
 
+func (r *restorer) InvoicePaymentBatch(batch appmodel.ExportInvoicePaymentBatch) error {
+	clientID, err := mapped(r.clients, batch.ClientID, "client")
+	if err != nil {
+		return err
+	}
+	createdBy, err := r.person(batch.CreatedByEmail)
+	if err != nil {
+		return err
+	}
+	if createdBy == nil {
+		createdBy = int64(0)
+	}
+	var reverses any = int64(0)
+	if batch.Reverses > 0 {
+		reverses, err = mapped(r.paymentBatches, batch.Reverses, "invoice payment batch")
+		if err != nil {
+			return err
+		}
+	}
+	id, err := r.insertID("invoice payment batch",
+		`INSERT INTO invoice_payment_batches (team_id, client_id, client_name, currency, paid_on, amount_cents, note, source, created_at, created_by, reverses)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		r.teamID, clientID, batch.ClientName, batch.Currency, batch.PaidOn, batch.AmountCents,
+		batch.Note, batch.Source, batch.CreatedAt, createdBy, reverses)
+	if err != nil {
+		return err
+	}
+	r.paymentBatches[batch.ID] = id
+	return nil
+}
+
 func (r *restorer) Invoice(inv appmodel.ExportInvoice) error {
 	projectID, err := mapped(r.projects, inv.ProjectID, "project")
 	if err != nil {
@@ -396,10 +430,37 @@ func (r *restorer) Invoice(inv appmodel.ExportInvoice) error {
 		}
 	}
 	for _, payment := range inv.Payments {
-		if err := r.exec("payment of "+inv.Number,
-			`INSERT INTO invoice_payments (team_id, invoice_id, paid_on, amount_cents, note, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			r.teamID, id, payment.PaidOn, payment.AmountCents, payment.Note, payment.Source, payment.CreatedAt); err != nil {
+		var batchID any
+		if payment.BatchID > 0 {
+			batchID, err = mapped(r.paymentBatches, payment.BatchID, "invoice payment batch")
+			if err != nil {
+				return err
+			}
+		}
+		createdBy, err := r.person(payment.CreatedByEmail)
+		if err != nil {
 			return err
+		}
+		if createdBy == nil {
+			createdBy = int64(0)
+		}
+		var reverses any = int64(0)
+		if payment.Reverses > 0 {
+			reverses, err = mapped(r.payments, payment.Reverses, "invoice payment")
+			if err != nil {
+				return err
+			}
+		}
+		paymentID, err := r.insertID("payment of "+inv.Number,
+			`INSERT INTO invoice_payments (team_id, invoice_id, paid_on, amount_cents, note, source, created_at, reverses, batch_id, created_by)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+			r.teamID, id, payment.PaidOn, payment.AmountCents, payment.Note, payment.Source, payment.CreatedAt,
+			reverses, batchID, createdBy)
+		if err != nil {
+			return err
+		}
+		if payment.ID > 0 {
+			r.payments[payment.ID] = paymentID
 		}
 	}
 	return nil
@@ -412,6 +473,20 @@ func (r *restorer) PayrollRun(run appmodel.ExportPayrollRun) error {
 		r.teamID, run.Number, run.PeriodStart, run.PeriodEnd, run.Status, run.Notes, run.CreatedAt, run.Currency)
 	if err != nil {
 		return err
+	}
+	for _, week := range run.Weeks {
+		var userID any = int64(0)
+		if week.UserEmail != "" {
+			userID, err = r.person(week.UserEmail)
+			if err != nil {
+				return err
+			}
+		}
+		if err := r.exec("payroll week of "+run.Number,
+			`INSERT INTO payroll_run_weeks (run_id, week_start, user_id, seconds, amount_cents) VALUES (?, ?, ?, ?, ?)`,
+			id, week.WeekStart, userID, week.Seconds, week.AmountCents); err != nil {
+			return err
+		}
 	}
 	for _, line := range run.Lines {
 		userID, err := r.person(line.UserEmail)

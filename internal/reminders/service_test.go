@@ -22,6 +22,8 @@ type fakeStore struct {
 	claimed        map[string]bool
 	managers       []int64
 	managersByTeam map[int64][]int64
+	planners       []int64
+	plannersByTeam map[int64][]int64
 	teams          []int64
 	// members are the people with no time on the day asked about; dayClaims keys team:user:day.
 	members   []int64
@@ -120,6 +122,15 @@ func (f *fakeStore) MarkDeadlineReminded(_ context.Context, request appmodel.Dea
 func (f *fakeStore) ManagerIDs(_ context.Context, teamID int64) ([]int64, error) {
 	if byTeam, ok := f.managersByTeam[teamID]; ok {
 		return byTeam, nil
+	}
+	return f.managers, nil
+}
+func (f *fakeStore) PlannerIDs(_ context.Context, teamID int64) ([]int64, error) {
+	if byTeam, ok := f.plannersByTeam[teamID]; ok {
+		return byTeam, nil
+	}
+	if f.planners != nil {
+		return f.planners, nil
 	}
 	return f.managers, nil
 }
@@ -236,6 +247,41 @@ func (f *fakeStore) UserTimeZones(_ context.Context, userIDs []int64) (map[int64
 type funcLogger struct{ logf func(string, ...any) }
 
 func (l funcLogger) Printf(format string, args ...any) { l.logf(format, args...) }
+
+func TestProjectManagersReceivePlanningReminders(t *testing.T) {
+	now := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
+	store := &fakeStore{
+		due:      []appmodel.DueProject{{TeamID: 1, ProjectID: 7, Name: "Сайт", Slug: "site", Deadline: "2026-11-04"}},
+		planners: []int64{1, 2},
+		managers: []int64{1},
+		teams:    []int64{1},
+		claimed:  map[string]bool{},
+		zone:     time.UTC,
+	}
+	planner := fakePlanner{snapshot: appmodel.ScheduleSnapshot{Rows: []appmodel.ScheduleViewRow{{
+		ScheduleRow: appmodel.ScheduleRow{UserID: 5, UserName: "Маша", Total: 600}, AvailableMinutes: 480,
+	}}}}
+	rec := &recorder{}
+	service, err := New(Dependencies{Store: store, Planner: planner, Sender: rec, Now: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Pass(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var deadline, overload bool
+	for _, notification := range rec.sent {
+		if notification.Topic == TopicDeadline {
+			deadline = contains(notification.UserIDs, 2)
+		}
+		if notification.Topic == TopicOverload {
+			overload = contains(notification.UserIDs, 2)
+		}
+	}
+	if !deadline || !overload {
+		t.Fatalf("project manager missed a planning reminder: deadline=%t overload=%t notifications=%+v", deadline, overload, rec.sent)
+	}
+}
 
 // failingDeadlinesStore breaks only the deadlines read; the task, overload and
 // day sections still answer.

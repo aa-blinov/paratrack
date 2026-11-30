@@ -22,7 +22,7 @@ func (d *DB) SetProjectWeeklyNorm(ctx context.Context, request appmodel.ProjectW
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID); err != nil {
 		return err
 	}
 	if err := requireProjectInTeam(ctx, tx, request.ProjectID, request.TeamID); err != nil {

@@ -270,7 +270,7 @@ fi
 # Payroll aggregates sessions through the shared windowed helpers (see
 # windowed_sessions.go): the workspace constraint lives there, and the rule
 # follows both bodies so it still proves the sessions are team-scoped.
-payroll_line_builder=$(sed -n '/^func buildPayrollLines(/,/^}/p' internal/db/payroll_calculation.go; sed -n '/^func windowedSessionsClosed(/,/^}/p' internal/db/windowed_sessions.go; sed -n '/^func windowedSessionsOpen(/,/^}/p' internal/db/windowed_sessions.go)
+payroll_line_builder=$(sed -n '/^func buildPayrollLines(/,/^}/p' internal/db/payroll_calculation.go; sed -n '/^func buildPayrollLinesSelected(/,/^}/p' internal/db/payroll_calculation.go; sed -n '/^func windowedSessionsClosed(/,/^}/p' internal/db/windowed_sessions.go; sed -n '/^func windowedSessionsOpen(/,/^}/p' internal/db/windowed_sessions.go)
 if ! printf '%s\n' "$payroll_line_builder" | grep -Fq 'teamID <= 0' ||
 	! printf '%s\n' "$payroll_line_builder" | grep -Fq 's.team_id = ?'; then
 	echo "architecture check: payroll aggregation must reject missing scope and constrain sessions to the payroll workspace" >&2

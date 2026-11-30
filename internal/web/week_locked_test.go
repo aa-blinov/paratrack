@@ -14,7 +14,7 @@ import (
 	"github.com/aa-blinov/paratrack/internal/model"
 )
 
-const weekLockedRu = "Неделя с 2 мар по 8 мар утверждена, правки закрыты. Попросите владельца или администратора снять утверждение."
+const weekLockedRu = "Неделя с 2 мар по 8 мар утверждена, правки закрыты. Попросите владельца, администратора или руководителя проекта снять утверждение."
 
 // The store keeps the approved span as instants and its end is exclusive. The
 // message has to name the first and the last day in the person's zone, not the
@@ -26,11 +26,11 @@ func TestWeekLockedMessageNamesTheFirstAndLastDayInThePersonsZone(t *testing.T) 
 		To:   time.Date(2026, 10, 11, 21, 0, 0, 0, time.UTC), // 12 October 00:00 in Moscow, exclusive
 	}
 
-	ru := "Неделя с 5 окт по 11 окт утверждена, правки закрыты. Попросите владельца или администратора снять утверждение."
+	ru := "Неделя с 5 окт по 11 окт утверждена, правки закрыты. Попросите владельца, администратора или руководителя проекта снять утверждение."
 	if got := weekLockedMessage(i18n.Ru, msk, lock); got != ru {
 		t.Fatalf("ru message = %q\nwant       %q", got, ru)
 	}
-	en := "The week from Oct 5 to Oct 11 is approved and locked. Ask the owner or an admin to reopen it."
+	en := "The week from Oct 5 to Oct 11 is approved and locked. Ask the owner, an admin or a project manager to reopen it."
 	if got := weekLockedMessage(i18n.En, msk, lock); got != en {
 		t.Fatalf("en message = %q\nwant       %q", got, en)
 	}

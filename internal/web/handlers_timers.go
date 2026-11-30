@@ -60,21 +60,60 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.TrimSpace(r.FormValue("activity"))
-	if name == "" {
-		http.Error(w, i18n.T(resolveLang(r), "err.activityRequired"), 400)
+	rawID := strings.TrimSpace(r.FormValue("activity_id"))
+	if name == "" && rawID == "" {
+		http.Error(w, i18n.T(resolveLang(r), "err.activityRequired"), http.StatusBadRequest)
 		return
+	}
+	if name != "" && rawID != "" {
+		http.Error(w, i18n.T(resolveLang(r), "err.invalidInput"), http.StatusBadRequest)
+		return
+	}
+	var activityID int64
+	if rawID != "" {
+		parsed, err := parseID(rawID)
+		if err != nil || parsed <= 0 || strings.TrimSpace(r.FormValue("project_id")) != "" {
+			http.Error(w, i18n.T(resolveLang(r), "err.invalidInput"), http.StatusBadRequest)
+			return
+		}
+		activityID = parsed
 	}
 	note := strings.TrimSpace(r.FormValue("note"))
-	// The dashboard form asks once before a timer that would have no project (TIME-12).
-	// The confirmed start goes through; API clients are not asked.
-	if r.FormValue("ask_no_project") == "1" && projectIDFromForm(r) == 0 && r.FormValue("confirm_no_project") != "1" && !s.activityHasProject(r, name) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Header().Set("X-Start-Confirm", "no-project")
-		w.WriteHeader(http.StatusConflict)
-		fmt.Fprint(w, i18n.T(resolveLang(r), "dash.startNoProjectConfirm"))
-		return
+
+	var act model.Activity
+	var err error
+	if activityID > 0 {
+		act, err = s.services.Tracking.Queries.Activity(r.Context(), teamID(r), activityID)
+		if err == nil && r.FormValue("ask_no_project") == "1" && r.FormValue("confirm_no_project") != "1" && act.ProjectID == 0 {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("X-Start-Confirm", "no-project")
+			w.WriteHeader(http.StatusConflict)
+			fmt.Fprint(w, i18n.T(resolveLang(r), "dash.startNoProjectConfirm"))
+			return
+		}
+		if err == nil {
+			started, _, startErr := s.services.TrackingOps.StartActivity(operationContext(r), appmodel.TimerStartByNameRequest{
+				TeamID: teamID(r), CallerID: authenticatedUserID(r), ActivityID: act.ID,
+				ProjectID: act.ProjectID, At: actionTime(r), Note: note,
+			})
+			err = startErr
+			if err == nil {
+				act = started
+				s.markTaskStarted(r, act.ID)
+			}
+		}
+	} else {
+		// The dashboard form asks once before a timer that would have no project (TIME-12).
+		// The confirmed start goes through; API clients are not asked.
+		if r.FormValue("ask_no_project") == "1" && projectIDFromForm(r) == 0 && r.FormValue("confirm_no_project") != "1" && !s.activityHasProject(r, name) {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("X-Start-Confirm", "no-project")
+			w.WriteHeader(http.StatusConflict)
+			fmt.Fprint(w, i18n.T(resolveLang(r), "dash.startNoProjectConfirm"))
+			return
+		}
+		act, err = s.startTimer(r, name, note)
 	}
-	act, err := s.startTimer(r, name, note)
 	if err != nil {
 		s.writeTimerStartError(w, r, act.Name, err)
 		return
@@ -123,6 +162,10 @@ func projectIDFromForm(r *http.Request) int64 {
 }
 
 func (s *Server) writeTimerStartError(w http.ResponseWriter, r *http.Request, activityName string, err error) {
+	if errors.Is(err, model.ErrNotFound) {
+		http.Error(w, i18n.T(resolveLang(r), "err.activityNotFound"), http.StatusNotFound)
+		return
+	}
 	// Surface explicit project selections and duplicate timers as client errors.
 	if errors.Is(err, model.ErrProjectRebindForbidden) {
 		message := i18n.T(resolveLang(r), "act.rebindForbidden")

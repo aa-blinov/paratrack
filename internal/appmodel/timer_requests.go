@@ -15,8 +15,11 @@ type TimerStartRequest struct {
 // TimerStartByNameRequest is the transport-neutral timer start action that
 // resolves a workspace activity and optionally assigns it to a project first.
 type TimerStartByNameRequest struct {
-	TeamID       int64
-	CallerID     int64
+	TeamID   int64
+	CallerID int64
+	// ActivityID starts an already resolved activity without a name lookup.
+	// Empty keeps the named-activity path used by the dashboard and CLI.
+	ActivityID   int64
 	ActivityName string
 	ProjectID    int64
 	At           time.Time

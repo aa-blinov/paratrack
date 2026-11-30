@@ -80,7 +80,9 @@ Against Toggl, Clockify and Harvest, four things hold together (confirmed):
   compose stack, the app beside a Postgres, or as a single binary next to any
   Postgres. The data can stay with the person who tracked it.
 - **Parallel timers.** Several activities run at once, and "Only this" pauses
-  the rest. Most trackers allow one.
+  the rest. The dashboard shows both the sum of open-timer durations and the
+  unique tracked time without overlaps; reports and invoices keep counting each
+  session. Most trackers allow one timer.
 - **The whole job in one place.** Tracking, invoices, payouts, the schedule and
   the reports are built in, rather than sold as upsells or left to add-on
   integrations.
@@ -146,8 +148,14 @@ Confirmed by the code:
   workspace's own is ignored.
 - The accountant's export downloads either the invoice lines or the ledger
   of received payments (`/invoices/payments.csv`: date paid, invoice, client,
-  the client's ИНН from the invoice's details, amount, source) for a period
-  and optionally one client, plain or in the 1С/Excel dialect.
+  the client's ИНН from the invoice's details, amount, source, payment id,
+  allocated and unallocated) for a period and optionally one client, plain or
+  in the 1С/Excel dialect. One receipt allocated across invoices is one cash row.
+- One incoming payment can cover several sent invoices of the same client and
+  currency, leave an unallocated remainder and allocate it later. Allocations
+  and stornos stay append-only; a full batch reversal negates the receipt and
+  its remaining allocations. Legacy single-invoice payments remain one-invoice
+  batches, and cash reports count the receipt once while debt counts allocations.
 - An emailed invoice carries its act and the breakdown by session (CSV)
   besides the invoice PDF (the act can be left out for a client who signs it
   after paying). With the executors' names hidden on invoices, the
@@ -160,6 +168,12 @@ Confirmed by the code:
   on each page and leaving the executor column out when the invoice hides the
   names. The CSV appendix stays the file for a spreadsheet; the breakdown is
   what the client's accountant reads in the document itself.
+- A sent or paid invoice downloads a deterministic exchange ZIP with invoice
+  and act PDFs, a formula-safe session CSV, EnterpriseData 1.21 object XML,
+  unsigned UPD 5.03 XML, a manifest and SHA-256 for every entry. The CLI verifies
+  it offline with `paratrack documents verify`. The package is prepared for
+  import; real 1C import and EDO operator/signature checks remain explicit
+  external gates (`docs/DOCUMENT_EXCHANGE.md`).
 - A client link also opens the history of the hours on its own invoice
   (`/share/invoices/{token}/edits.pdf`): one row per change to the sessions
   the invoice bills, with the day of the change, the day of the hour, the
@@ -187,6 +201,16 @@ Confirmed by the code:
   reports with their exports, recording payments and closing a month, never
   editing a document, a rate or the time. A month an accountant closed is
   reopened only by them or the owner.
+- A project manager plans the team's work and reads its time and people without
+  money access. They may create and edit the operational parts of projects,
+  plan schedules, approve and reopen timesheet weeks, decide time-edit requests,
+  organise tasks, goals and tags, and run hours-only reports. They never read or
+  change rates, budgets, billing flags, invoices, payroll, payments, their own
+  pay or CRM amounts, and they do not manage members or workspace settings.
+  Direct edits and deletes of another person's sessions stay member-scoped.
+  Client directory and card reads stay hours-only for this role. The HTTP guard
+  is repeated in the database transaction; report builders skip pricing reads
+  rather than calculating money and hiding it afterwards.
 - A manager repeats the week on screen in up to 12 weeks ahead; a week that
   already has a plan is skipped and named, never merged.
 - A sent invoice reads as it went out: the seller, the logo, the line labels,
@@ -498,9 +522,11 @@ Deliberately not true, and worth knowing before a change:
   count, tracked hours and the amount those hours come to at current hourly
   rates; monthly pay is not estimated there. The new-run preview excludes that
   unapproved time from its total and shows it separately as waiting for approval,
-  and links existing runs that overlap the period or salary months. A paid run
-  wholly inside the period is excluded from the new total and shown separately.
-  At a month
+  and links draft overlaps and paid runs separately. Weeks are selected with
+  checkboxes; an unchecked week is excluded for every selected member, and a
+  member's already paid member-week is excluded even when its week stays included.
+  The form submits the preview fingerprint, so changed time, rates or overlaps
+  refuse creation instead of writing different money. At a month
   boundary with no finished week in the new month, the default is the last
   completed week, never the current unapproved one. A pay run can cover a chosen set of members, or only the
   hourly or only the salaried ones, and the overlap check compares only the

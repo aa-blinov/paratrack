@@ -173,7 +173,7 @@ func (d *DB) DeleteSavedReportForActor(ctx context.Context, request appmodel.Sav
 	}
 	q := `DELETE FROM saved_reports WHERE id = ? AND team_id = ?`
 	args := []any{id, teamID}
-	if !role.CanManage() {
+	if !role.CanPlan() {
 		q += ` AND created_by = ?`
 		args = append(args, actorID)
 	}

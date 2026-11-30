@@ -1,0 +1,41 @@
+{
+  "series": "interviews-2026-12-verifiable",
+  "synthetic": true,
+  "generated_at": "2026-12-01",
+  "model": "stepfun-plan/step-5",
+  "personas": [
+    "solo-designer",
+    "branding-studio-owner",
+    "agency-operations",
+    "studio-finance-director",
+    "outsourced-accountant",
+    "project-manager",
+    "corporate-client",
+    "enterprise-buyer"
+  ],
+  "sha256": {
+    "PROTOCOL.md": "9ca08944086e4a56670d061efb4aa3037331de1933a8362a15fcc799ee675119",
+    "personas.json": "84be9ad4655e2d2971943090d270aa6678158371353b5d4714d625e2e9c50397",
+    "README.md": "adcf89c8370adaa4cfef9ec1501fb8ba7f265a89748e417d4259cb67170ac4f1",
+    "SUMMARY.md": "3616377337171fa105c7071cefe691804f5ebca59e2273854b0120da656d2778",
+    "AUDIT.md": "0ed8a7117599fb3d2f7bb164eaba8723b716cd4800cd27a5fcf228800213b91d",
+    "scripts/validate.py": "d848ea70b1776052fd26ce61cee81e5ef9cc6da827d4d3bc7f51d268bcd5ea07",
+    "scripts/summarize.py": "0db9f5c4fa9905687aa5352bd002baacfab2762238100127e6c43cd90469a1aa",
+    "solo-designer.md": "7fc86d4adf22d618fd8f07d044a7a240dcf7d2b6d45f701d39ea306edd911729",
+    "solo-designer.claims.json": "b8c116939ee9af3c607a5b24ab3a11d7ddcf19fab4dc49822771d9564ce1e018",
+    "branding-studio-owner.md": "7589dd4c4485e43e01469bd2261030c50361ac2354bb55bb842e9afc00b45b0b",
+    "branding-studio-owner.claims.json": "aeac9c5037cd808be1ee0a5528032ebcd40de1e0d48cba2c19e2a2fb5305bcd1",
+    "agency-operations.md": "8106148905a0eb9b0fc3e16cae6168778d2d28e74c571d92f15c553aa99ed9ba",
+    "agency-operations.claims.json": "b072a996fe2f77e1600383f344093917924e094b019ee791735084cdc8969a1e",
+    "studio-finance-director.md": "dd82c05252e6ee7fcc4621e44583b88a86ec097713e7e5ca6bb50503e474edeb",
+    "studio-finance-director.claims.json": "bcb529cbda78df1cb9c14f230c3ef49e6b6ceea8fec39f751b938064f80a891a",
+    "outsourced-accountant.md": "df2219caa1c51eec018041c1353fd1d159ea2392293fd9b20c791d6fb497ef30",
+    "outsourced-accountant.claims.json": "896cfe591ac81e265b670e099a12e4a48ddc1b447ac57ccbbc78fbedffb893d6",
+    "project-manager.md": "dbca95368c42080c3acd571777357a5d7ffb62ef84fc5e2350b7abf3a181b5af",
+    "project-manager.claims.json": "9e5612eb023faec4f0ef5d0e68e481fe0fc1579d1a28e2f3e16ce1531c919489",
+    "corporate-client.md": "af8949889bcf0b45cf3ca58cc25e701b401277fc0a56b31b5a466d9f0a91ccee",
+    "corporate-client.claims.json": "6d9fd9ab5207184f0f7e3f9eeae043f1f738f38f2a0a48f8069bf1b6d5dd43a6",
+    "enterprise-buyer.md": "eb4474be5595883a82251cf9de7b16cd5d787eca657d7e93ae926e8bd4f57847",
+    "enterprise-buyer.claims.json": "810e868c23dbdad10256dee0f46d2996e32655773fbd00e92b5cca3fb382814a"
+  }
+}

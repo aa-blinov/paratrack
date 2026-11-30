@@ -17,6 +17,9 @@ const (
 	// the payments that came in and closes a month. They never edit time,
 	// rates, documents or settings.
 	TeamRoleAccountant TeamRole = "accountant"
+	// TeamRoleProjectManager plans the team's work and reads its time, but never
+	// sees or changes money: no rates, budgets, invoices, payroll or payments.
+	TeamRoleProjectManager TeamRole = "project_manager"
 	// TeamRoleViewer reads the workspace and never writes to it: a client who
 	// is shown the time on their own work, an observer, a contractor who
 	// appears once a month. It does not track time, so a hosted plan counts it
@@ -25,6 +28,18 @@ const (
 )
 
 func (r TeamRole) CanManage() bool { return r == TeamRoleOwner || r == TeamRoleAdmin }
+
+// CanReadTeam reports whether the role reads time and people across the workspace.
+// It deliberately does not imply access to money.
+func (r TeamRole) CanReadTeam() bool { return r.CanManage() || r == TeamRoleProjectManager }
+
+// CanPlan reports whether the role may manage non-money operational work:
+// schedules, project hours, timesheet approvals and task organisation.
+func (r TeamRole) CanPlan() bool { return r.CanManage() || r == TeamRoleProjectManager }
+
+// CanReadOwnPay is false for a project manager: the role has no payroll reach,
+// including their own pay lines.
+func (r TeamRole) CanReadOwnPay() bool { return r != TeamRoleProjectManager }
 
 // ReadOnly reports a role that may not write to the workspace at all: every
 // request of its own that changes something is refused, and only the person's
@@ -66,6 +81,15 @@ type TeamMember struct {
 	Name     string
 	Role     TeamRole
 	JoinedAt time.Time
+}
+
+// MemberPlanningSettings is the non-money part of a member's capacity. It is
+// safe to show a project manager without exposing compensation or client rates.
+type MemberPlanningSettings struct {
+	UserID          int64
+	CapacityMinutes int
+	AdminMinutes    int
+	WorkDays        string
 }
 
 // FormerMember is someone who left the workspace and can be brought back: their

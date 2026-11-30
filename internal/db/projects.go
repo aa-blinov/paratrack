@@ -61,8 +61,12 @@ func (d *DB) CreateProjectWithBilling(ctx context.Context, request appmodel.Proj
 		return model.Project{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, teamID, callerID); err != nil {
+	_, role, err := lockTeamPlanner(ctx, tx, teamID, callerID)
+	if err != nil {
 		return model.Project{}, err
+	}
+	if !role.CanManage() && (rateCents != nil || currency != "" || budgetCents != nil) {
+		return model.Project{}, model.ErrForbidden
 	}
 	now := FormatTime(d.currentTime().UTC())
 	var id int64
@@ -303,8 +307,12 @@ func (d *DB) UpdateProjectWithOptions(ctx context.Context, request appmodel.Proj
 		return model.Project{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+	_, role, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID)
+	if err != nil {
 		return model.Project{}, err
+	}
+	if !role.CanManage() && (request.Update.RateCents != nil || request.Update.BudgetCents != nil || request.Update.Currency != nil || request.Update.Billable != nil) {
+		return model.Project{}, model.ErrForbidden
 	}
 	current, err := scanProject(tx.QueryRowContext(ctx,
 		`SELECT `+projectColumns+`

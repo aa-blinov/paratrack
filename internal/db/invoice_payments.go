@@ -124,7 +124,7 @@ func (d *DB) MarkInvoicePaidOnce(ctx context.Context, request appmodel.InvoiceMu
 	// lands on the calendar day the person pressed the button, not on the
 	// UTC day the instant converts to. paid_at stays an instant in UTC.
 	transitionTime := d.currentTime()
-	if err := recordRemainingPaymentTx(ctx, tx, teamID, id, "manual", transitionTime); err != nil {
+	if err := recordRemainingPaymentTx(ctx, tx, teamID, id, "manual", transitionTime, callerID); err != nil {
 		return "", false, err
 	}
 	_, err = tx.ExecContext(ctx,
@@ -188,7 +188,7 @@ func (d *DB) MarkInvoicePaidFromStripe(ctx context.Context, request appmodel.Inv
 	// clock's own zone, the calendar day the payment happened for the
 	// workspace.
 	transitionTime := d.currentTime()
-	if err := recordRemainingPaymentTx(ctx, tx, teamID, id, "stripe", transitionTime); err != nil {
+	if err := recordRemainingPaymentTx(ctx, tx, teamID, id, "stripe", transitionTime, 0); err != nil {
 		return false, err
 	}
 	if _, err := tx.ExecContext(ctx,

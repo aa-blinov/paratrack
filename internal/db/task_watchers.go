@@ -33,7 +33,7 @@ func (d *DB) SetTaskWatcher(ctx context.Context, request appmodel.TaskWatchReque
 		return err
 	}
 	if request.UserID != request.CallerID || request.Role == taskRoleCoAssignee {
-		if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+		if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID); err != nil {
 			return err
 		}
 	}

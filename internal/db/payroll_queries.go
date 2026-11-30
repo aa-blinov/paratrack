@@ -116,7 +116,24 @@ func (d *DB) GetPayrollRunDetails(ctx context.Context, query appmodel.PayrollRun
 	if len(details) == 0 {
 		return appmodel.PayrollRunDetails{}, ErrNotFound
 	}
-	return details[0], nil
+	detail := details[0]
+	loc, weekStart, err := payrollWeekCalendar(ctx, d.sql, query.TeamID)
+	if err != nil {
+		return appmodel.PayrollRunDetails{}, err
+	}
+	included, stored, err := storedPayrollIncludedWeeks(ctx, d.sql, detail.Run.ID, detail.Run.PeriodStart, detail.Run.PeriodEnd)
+	if err != nil {
+		return appmodel.PayrollRunDetails{}, err
+	}
+	if stored {
+		detail.IncludedWeeks = included
+	} else {
+		_, weeks := payrollWeeks(detail.Run.PeriodStart, detail.Run.PeriodEnd, nil, loc, weekStart)
+		for _, week := range weeks {
+			detail.IncludedWeeks = append(detail.IncludedWeeks, week.Start)
+		}
+	}
+	return detail, nil
 }
 
 // GetPayrollRun fetches one run.
@@ -167,6 +184,13 @@ func scanPayrollRun(r interface{ Scan(...any) error }) (PayrollRun, error) {
 func (d *DB) ListMemberPayrollLines(ctx context.Context, query appmodel.MemberPayrollQuery) ([]appmodel.MemberPayrollLine, error) {
 	if query.TeamID <= 0 || query.UserID <= 0 {
 		return nil, ErrNotFound
+	}
+	role, err := readTeamRole(ctx, d.sql, query.TeamID, query.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if !role.CanReadOwnPay() {
+		return nil, model.ErrForbidden
 	}
 	rows, err := d.sql.QueryContext(ctx,
 		`SELECT r.number, r.status, r.period_start, r.period_end,

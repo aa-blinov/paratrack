@@ -73,6 +73,27 @@ type InvoicePayment struct {
 	CreatedAt   time.Time
 	// Reverses is the entry a storno reverses, 0 on an ordinary payment.
 	Reverses int64
+	// BatchID groups allocations of one incoming payment. Zero is a legacy
+	// journal entry written before payment batches existed.
+	BatchID   int64
+	CreatedBy int64
+}
+
+// InvoicePaymentBatch is one incoming payment. Positive rows are receipts;
+// negative rows reverse a whole receipt. Allocations live in InvoicePayment.
+type InvoicePaymentBatch struct {
+	ID          int64
+	TeamID      int64
+	ClientID    int64
+	ClientName  string
+	Currency    string
+	PaidOn      string
+	AmountCents int
+	Note        string
+	Source      string
+	CreatedAt   time.Time
+	CreatedBy   int64
+	Reverses    int64
 }
 
 type Invoice struct {

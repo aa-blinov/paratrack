@@ -30,7 +30,7 @@ func (s *Service) AssignActivity(ctx context.Context, request appmodel.AssignAct
 	if !member {
 		return model.ErrForbidden
 	}
-	if role.CanManage() {
+	if role.CanPlan() {
 		return s.writes.AssignActivityProject(ctx, request)
 	}
 	activity, err := s.catalog.GetActivity(ctx, appmodel.ActivityLookupQuery{TeamID: request.TeamID, ActivityID: request.ActivityID})

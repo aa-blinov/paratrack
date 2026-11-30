@@ -119,13 +119,19 @@ func New(deps Dependencies) (*Service, error) {
 // callers. Keeping this sequence here gives HTTP and CLI one use-case path.
 func (s *Service) StartActivity(ctx context.Context, request appmodel.TimerStartByNameRequest) (model.Activity, model.Session, error) {
 	name := strings.TrimSpace(request.ActivityName)
-	if request.TeamID <= 0 || name == "" || request.At.IsZero() {
+	if request.TeamID <= 0 || request.ActivityID <= 0 && name == "" || request.At.IsZero() {
 		return model.Activity{}, model.Session{}, appmodel.ErrInvalidSessionStart
 	}
 	if request.CallerID <= 0 || request.CallerID != requestctx.ActorID(ctx) {
 		return model.Activity{}, model.Session{}, model.ErrForbidden
 	}
-	activity, err := s.resolveActivity(ctx, request.TeamID, request.CallerID, name)
+	var activity model.Activity
+	var err error
+	if request.ActivityID > 0 {
+		activity, err = s.activities.Activity(ctx, request.TeamID, request.ActivityID)
+	} else {
+		activity, err = s.resolveActivity(ctx, request.TeamID, request.CallerID, name)
+	}
 	if err != nil {
 		return model.Activity{}, model.Session{}, err
 	}

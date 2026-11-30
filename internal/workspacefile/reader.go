@@ -87,6 +87,10 @@ func (r *reader) field(key string) error {
 		return each(r, func(v ExportActivity) error { return r.sink.Activity(decodeExportActivity(v)) })
 	case "goals":
 		return each(r, func(v ExportGoal) error { return r.sink.Goal(decodeExportGoal(v)) })
+	case "invoice_payment_batches":
+		return each(r, func(v ExportInvoicePaymentBatch) error {
+			return r.sink.InvoicePaymentBatch(decodeExportInvoicePaymentBatch(v))
+		})
 	case "invoices":
 		return each(r, func(v ExportInvoice) error { return r.sink.Invoice(decodeExportInvoice(v)) })
 	case "payroll_runs":
@@ -125,7 +129,7 @@ func (r *reader) check() error {
 		return nil
 	}
 	r.checked = true
-	if r.format != appmodel.WorkspaceExportFormat || r.version != appmodel.WorkspaceExportVersion {
+	if r.format != appmodel.WorkspaceExportFormat || (r.version != 1 && r.version != appmodel.WorkspaceExportVersion) {
 		return fmt.Errorf("%w: format %q version %d", ErrUnsupportedFile, r.format, r.version)
 	}
 	return r.sink.Header(r.exportedAt)
@@ -223,8 +227,17 @@ func (c *emailCollector) Absence(a appmodel.ExportAbsence) error {
 func (c *emailCollector) Tag(appmodel.ExportTag) error           { return nil }
 func (c *emailCollector) Goal(appmodel.ExportGoal) error         { return nil }
 func (c *emailCollector) Activity(appmodel.ExportActivity) error { return nil }
-func (c *emailCollector) Invoice(appmodel.ExportInvoice) error   { return nil }
-func (c *emailCollector) Webhook(appmodel.ExportWebhook) error   { return nil }
+func (c *emailCollector) Invoice(inv appmodel.ExportInvoice) error {
+	for _, payment := range inv.Payments {
+		c.add(payment.CreatedByEmail)
+	}
+	return nil
+}
+func (c *emailCollector) InvoicePaymentBatch(batch appmodel.ExportInvoicePaymentBatch) error {
+	c.add(batch.CreatedByEmail)
+	return nil
+}
+func (c *emailCollector) Webhook(appmodel.ExportWebhook) error { return nil }
 func (c *emailCollector) Integration(appmodel.ExportIntegration) error {
 	return nil
 }

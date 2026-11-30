@@ -12,8 +12,8 @@ import (
 const clientTagNames = `COALESCE((SELECT string_agg(t.name, ',' ORDER BY t.name) FROM client_tags t WHERE t.team_id = c.team_id AND t.client_id = c.id), '')`
 
 // SearchWorkspace finds the matches of one text in a workspace (UI-01, CRM-18): projects,
-// clients, contacts, tasks and tags by name, people by name or, for managers, email, and
-// the viewer's own sessions by the activity they were logged to. A client also matches by
+// clients, contacts, tasks and tags by name, people by name or, for team readers, email, and
+// team sessions for team readers (the viewer's own for everyone else). A client also matches by
 // its tags; for managers, by its billing email and details. A contact matches by name,
 // role, email or phone, and a phone also matches with spaces, dashes and brackets left out
 // of the text or the number. Archived projects, clients and tasks are left out, and so are
@@ -28,6 +28,7 @@ func (d *DB) SearchWorkspace(ctx context.Context, query appmodel.SearchQuery) (a
 		return appmodel.SearchResults{}, err
 	}
 	manager := role.CanManage()
+	teamReader := role.CanReadTeam()
 	pattern := "%" + likeEscape(query.Text) + "%"
 	tag := strings.ToLower(strings.TrimSpace(query.Tag))
 	var out appmodel.SearchResults
@@ -100,7 +101,7 @@ func (d *DB) SearchWorkspace(ctx context.Context, query appmodel.SearchQuery) (a
 		}); err != nil {
 		return out, err
 	}
-	if manager {
+	if teamReader {
 		if out.People, err = searchHits(ctx, d, `SELECT u.id, u.name, u.email FROM memberships m JOIN users u ON u.id = m.user_id
 			WHERE m.team_id = ? AND (u.name ILIKE ? OR u.email ILIKE ?) ORDER BY u.name LIMIT ?`,
 			[]any{query.TeamID, pattern, pattern, query.Limit}, func(h *appmodel.SearchHit, scan func(...any) error) error {
@@ -109,9 +110,17 @@ func (d *DB) SearchWorkspace(ctx context.Context, query appmodel.SearchQuery) (a
 			return out, err
 		}
 	}
-	if out.Sessions, err = searchHits(ctx, d, `SELECT s.id, a.name, s.start_at FROM sessions s JOIN activities a ON a.id = s.activity_id AND a.team_id = s.team_id
-		WHERE s.team_id = ? AND s.user_id = ? AND a.name ILIKE ? ORDER BY s.start_at DESC LIMIT ?`,
-		[]any{query.TeamID, query.UserID, pattern, query.Limit}, func(h *appmodel.SearchHit, scan func(...any) error) error {
+	sessionQuery := `SELECT s.id, a.name, s.start_at FROM sessions s JOIN activities a ON a.id = s.activity_id AND a.team_id = s.team_id
+		WHERE s.team_id = ? AND a.name ILIKE ?`
+	sessionArgs := []any{query.TeamID, pattern}
+	if !teamReader {
+		sessionQuery += ` AND s.user_id = ?`
+		sessionArgs = append(sessionArgs, query.UserID)
+	}
+	sessionQuery += ` ORDER BY s.start_at DESC LIMIT ?`
+	sessionArgs = append(sessionArgs, query.Limit)
+	if out.Sessions, err = searchHits(ctx, d, sessionQuery,
+		sessionArgs, func(h *appmodel.SearchHit, scan func(...any) error) error {
 			var startAt string
 			if err := scan(&h.ID, &h.Title, &startAt); err != nil {
 				return err

@@ -80,7 +80,7 @@ func lockApprovedSpan(ctx context.Context, tx *Tx, teamID int64, from, to time.T
 	return &model.SessionApprovalLockError{From: approvedFrom, To: approvedTo}
 }
 
-// ApproveTimesheetWeek closes one week. Only a manager may do it, and only for a
+// ApproveTimesheetWeek closes one week. Only a planner may do it, and only for a
 // week that has ended and holds no running timer: a timer still running would
 // change the week's totals after the approval. A positive UserID closes the
 // week for that member alone; 0 closes it for the whole workspace.
@@ -98,7 +98,7 @@ func (d *DB) ApproveTimesheetWeek(ctx context.Context, request appmodel.Timeshee
 	if err != nil {
 		return err
 	}
-	if !role.CanManage() {
+	if !role.CanPlan() {
 		return model.ErrForbidden
 	}
 	if request.UserID > 0 {
@@ -156,7 +156,7 @@ func (d *DB) ReopenTimesheetWeek(ctx context.Context, request appmodel.Timesheet
 	if err != nil {
 		return err
 	}
-	if !role.CanManage() {
+	if !role.CanPlan() {
 		return model.ErrForbidden
 	}
 	var covered int64

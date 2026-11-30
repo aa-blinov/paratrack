@@ -40,7 +40,7 @@ export function ProfilePage({ data }: { data: ProfileData }) {
     </CardContent></Card>
     <TwoFactorCard data={data} />
     {/* Read-only: what the workspace has accrued to the viewer, and what has been paid out. */}
-    {data.Team && data.Team.ID > 0 && <Card><CardHeader><CardTitle>{t(lang, "profile.payTitle")}</CardTitle><CardDescription>{t(lang, "profile.payBlurb")}</CardDescription></CardHeader><CardContent className="grid gap-3">
+    {data.ShowPay !== false && data.Team && data.Team.ID > 0 && <Card><CardHeader><CardTitle>{t(lang, "profile.payTitle")}</CardTitle><CardDescription>{t(lang, "profile.payBlurb")}</CardDescription></CardHeader><CardContent className="grid gap-3">
       {data.Pay?.length ? <>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <p><span className="text-muted-foreground">{t(lang, "profile.payOpen")}: </span><span className="font-medium tabular-nums">{data.PayOpen}</span></p>

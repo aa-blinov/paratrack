@@ -61,7 +61,8 @@ func (d *DB) ExportWorkspace(ctx context.Context, request appmodel.WorkspaceExpo
 		func() error { return exportTasks(ctx, tx, teamID, emails, sink) },
 		func() error { return exportActivities(ctx, tx, teamID, sink) },
 		func() error { return exportGoals(ctx, tx, teamID, sink) },
-		func() error { return exportInvoices(ctx, tx, teamID, sink) },
+		func() error { return exportInvoicePaymentBatches(ctx, tx, teamID, emails, sink) },
+		func() error { return exportInvoices(ctx, tx, teamID, emails, sink) },
 		func() error { return exportPayrollRuns(ctx, tx, teamID, emails, sink) },
 		func() error { return exportSessions(ctx, tx, teamID, emails, sink) },
 		func() error { return exportSchedule(ctx, tx, teamID, emails, sink) },
@@ -137,6 +138,8 @@ func userEmailsOf(ctx context.Context, tx *Tx, teamID int64) (map[int64]string, 
 		UNION SELECT approved_by FROM timesheet_approvals WHERE team_id = ?
 		UNION SELECT created_by FROM saved_reports WHERE team_id = ?
 		UNION SELECT user_id FROM payroll_lines WHERE run_id IN (SELECT id FROM payroll_runs WHERE team_id = ?)
+		UNION SELECT created_by FROM invoice_payment_batches WHERE team_id = ? AND created_by <> 0
+		UNION SELECT created_by FROM invoice_payments WHERE team_id = ? AND created_by <> 0
 	)`, func(rows *sql.Rows) error {
 		var id int64
 		var email string
@@ -145,7 +148,7 @@ func userEmailsOf(ctx context.Context, tx *Tx, teamID int64) (map[int64]string, 
 		}
 		emails[id] = email
 		return nil
-	}, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID)
+	}, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID, teamID)
 	return emails, err
 }
 
@@ -301,18 +304,38 @@ func exportGoals(ctx context.Context, tx *Tx, teamID int64, sink appmodel.Worksp
 		}, teamID)
 }
 
-// exportInvoices reads the invoice lines first, then each invoice with its lines.
-// Session ids and payment-provider links are not part of an invoice.
-func exportInvoices(ctx context.Context, tx *Tx, teamID int64, sink appmodel.WorkspaceSink) error {
-	payments := map[int64][]appmodel.ExportInvoicePayment{}
-	if err := queryRows(ctx, tx, "export invoice payments",
-		`SELECT invoice_id, paid_on, amount_cents, note, source, created_at FROM invoice_payments WHERE team_id = ? ORDER BY id`,
+// exportInvoicePaymentBatches writes incoming payments before invoices, so a
+// restore can resolve every allocation's batch id.
+func exportInvoicePaymentBatches(ctx context.Context, tx *Tx, teamID int64, emails map[int64]string, sink appmodel.WorkspaceSink) error {
+	return queryRows(ctx, tx, "export invoice payment batches",
+		`SELECT id, COALESCE(client_id, 0), client_name, currency, paid_on, amount_cents, note, source, created_at, created_by, reverses
+		 FROM invoice_payment_batches WHERE team_id = ? ORDER BY id`,
 		func(rows *sql.Rows) error {
-			var invoice int64
-			var payment appmodel.ExportInvoicePayment
-			if err := rows.Scan(&invoice, &payment.PaidOn, &payment.AmountCents, &payment.Note, &payment.Source, &payment.CreatedAt); err != nil {
+			var batch appmodel.ExportInvoicePaymentBatch
+			var createdBy int64
+			if err := rows.Scan(&batch.ID, &batch.ClientID, &batch.ClientName, &batch.Currency, &batch.PaidOn,
+				&batch.AmountCents, &batch.Note, &batch.Source, &batch.CreatedAt, &createdBy, &batch.Reverses); err != nil {
 				return err
 			}
+			batch.CreatedByEmail = emails[createdBy]
+			return sink.InvoicePaymentBatch(batch)
+		}, teamID)
+}
+
+// exportInvoices reads the invoice lines first, then each invoice with its lines.
+// Session ids and payment-provider links are not part of an invoice.
+func exportInvoices(ctx context.Context, tx *Tx, teamID int64, emails map[int64]string, sink appmodel.WorkspaceSink) error {
+	payments := map[int64][]appmodel.ExportInvoicePayment{}
+	if err := queryRows(ctx, tx, "export invoice payments",
+		`SELECT id, invoice_id, paid_on, amount_cents, note, source, created_at, COALESCE(batch_id, 0), reverses, created_by
+		 FROM invoice_payments WHERE team_id = ? ORDER BY id`,
+		func(rows *sql.Rows) error {
+			var invoice, createdBy int64
+			var payment appmodel.ExportInvoicePayment
+			if err := rows.Scan(&payment.ID, &invoice, &payment.PaidOn, &payment.AmountCents, &payment.Note, &payment.Source, &payment.CreatedAt, &payment.BatchID, &payment.Reverses, &createdBy); err != nil {
+				return err
+			}
+			payment.CreatedByEmail = emails[createdBy]
 			payments[invoice] = append(payments[invoice], payment)
 			return nil
 		}, teamID); err != nil {
@@ -362,7 +385,24 @@ func exportInvoices(ctx context.Context, tx *Tx, teamID int64, sink appmodel.Wor
 
 func exportPayrollRuns(ctx context.Context, tx *Tx, teamID int64, emails map[int64]string, sink appmodel.WorkspaceSink) error {
 	lines := map[int64][]appmodel.ExportPayrollLine{}
-	err := queryRows(ctx, tx, "export payroll lines",
+	weeks := map[int64][]appmodel.ExportPayrollWeek{}
+	err := queryRows(ctx, tx, "export payroll weeks",
+		`SELECT w.run_id, w.week_start, COALESCE(w.user_id, 0), COALESCE(w.seconds, 0), COALESCE(w.amount_cents, 0)
+		 FROM payroll_run_weeks w WHERE w.run_id IN (SELECT id FROM payroll_runs WHERE team_id = ?) ORDER BY w.run_id, w.week_start, w.user_id`,
+		func(rows *sql.Rows) error {
+			var run, user int64
+			var week appmodel.ExportPayrollWeek
+			if err := rows.Scan(&run, &week.WeekStart, &user, &week.Seconds, &week.AmountCents); err != nil {
+				return err
+			}
+			week.UserEmail = emails[user]
+			weeks[run] = append(weeks[run], week)
+			return nil
+		}, teamID)
+	if err != nil {
+		return err
+	}
+	err = queryRows(ctx, tx, "export payroll lines",
 		`SELECT run_id, COALESCE(user_id, 0), label, COALESCE(seconds, 0), COALESCE(rate_cents, 0), COALESCE(amount_cents, 0), kind, percent_bps
 		 FROM payroll_lines WHERE run_id IN (SELECT id FROM payroll_runs WHERE team_id = ?) ORDER BY id`,
 		func(rows *sql.Rows) error {
@@ -395,6 +435,10 @@ func exportPayrollRuns(ctx context.Context, tx *Tx, teamID int64, emails map[int
 			run.Lines = lines[run.ID]
 			if run.Lines == nil {
 				run.Lines = []appmodel.ExportPayrollLine{}
+			}
+			run.Weeks = weeks[run.ID]
+			if run.Weeks == nil {
+				run.Weeks = []appmodel.ExportPayrollWeek{}
 			}
 			return sink.PayrollRun(run)
 		}, teamID)

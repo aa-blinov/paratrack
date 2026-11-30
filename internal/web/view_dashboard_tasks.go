@@ -14,6 +14,7 @@ type dashboardTask struct {
 	Title       string
 	ProjectID   int64
 	ProjectName string
+	ActivityID  int64
 }
 
 // openTaskOptions lists the workspace's open tasks for the start form. A failure to
@@ -26,10 +27,13 @@ func (s *Server) openTaskOptions(r *http.Request) []dashboardTask {
 	}
 	out := make([]dashboardTask, 0, len(rows))
 	for _, row := range rows {
-		if row.Task.Archived || row.Task.Status == model.TaskStatusDone {
+		if row.Task.Archived || row.Task.Status == model.TaskStatusDone || len(row.Activities) == 0 {
 			continue
 		}
-		out = append(out, dashboardTask{ID: row.Task.ID, Title: row.Task.Title, ProjectID: row.Task.ProjectID, ProjectName: row.ProjectName})
+		out = append(out, dashboardTask{
+			ID: row.Task.ID, Title: row.Task.Title, ProjectID: row.Task.ProjectID,
+			ProjectName: row.ProjectName, ActivityID: row.Activities[0].ID,
+		})
 	}
 	return out
 }

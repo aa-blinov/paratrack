@@ -121,7 +121,7 @@ export function ProjectList({ data }: { data: ProjectListData }) {
           <Button asChild variant="outline" size="sm">
             <a href={archivedURL}>{t(lang, data.ShowArchived ? "projects.hideArchived" : "projects.showArchived")}</a>
           </Button>
-          {data.CanManage && (
+          {data.CanPlan && (
             <Button asChild size="sm">
               <a href="/projects/new"><Plus aria-hidden="true" />{t(lang, "projects.new")}</a>
             </Button>
@@ -174,8 +174,8 @@ export function ProjectList({ data }: { data: ProjectListData }) {
             <EmptyState
               icon={FolderKanban}
               title={t(lang, data.ShowArchived ? "projects.emptyArchived" : "projects.empty")}
-              text={data.ShowArchived ? undefined : t(lang, data.CanManage ? "projects.emptyHint" : "projects.emptyMember")}
-              action={data.CanManage ? <Button asChild size="sm"><a href="/projects/new"><Plus aria-hidden="true" />{t(lang, "projects.createNew")}</a></Button> : undefined}
+              text={data.ShowArchived ? undefined : t(lang, data.CanPlan ? "projects.emptyHint" : "projects.emptyMember")}
+              action={data.CanPlan ? <Button asChild size="sm"><a href="/projects/new"><Plus aria-hidden="true" />{t(lang, "projects.createNew")}</a></Button> : undefined}
             />
           </CardContent>
         </Card>

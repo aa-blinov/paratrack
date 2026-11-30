@@ -27,19 +27,20 @@ func (s *downloadSink) Project(p appmodel.ExportProject) error {
 	s.projects = append(s.projects, p.Name)
 	return nil
 }
-func (s *downloadSink) Tag(appmodel.ExportTag) error                 { return nil }
-func (s *downloadSink) Task(appmodel.ExportTask) error               { return nil }
-func (s *downloadSink) Activity(appmodel.ExportActivity) error       { return nil }
-func (s *downloadSink) Goal(appmodel.ExportGoal) error               { return nil }
-func (s *downloadSink) Invoice(appmodel.ExportInvoice) error         { return nil }
-func (s *downloadSink) PayrollRun(appmodel.ExportPayrollRun) error   { return nil }
-func (s *downloadSink) Session(appmodel.ExportSession) error         { return nil }
-func (s *downloadSink) Schedule(appmodel.ExportSchedule) error       { return nil }
-func (s *downloadSink) ScheduleRow(appmodel.ExportScheduleRow) error { return nil }
-func (s *downloadSink) Approval(appmodel.ExportApproval) error       { return nil }
-func (s *downloadSink) Report(appmodel.ExportReport) error           { return nil }
-func (s *downloadSink) Webhook(appmodel.ExportWebhook) error         { return nil }
-func (s *downloadSink) Integration(appmodel.ExportIntegration) error { return nil }
+func (s *downloadSink) Tag(appmodel.ExportTag) error                                 { return nil }
+func (s *downloadSink) Task(appmodel.ExportTask) error                               { return nil }
+func (s *downloadSink) Activity(appmodel.ExportActivity) error                       { return nil }
+func (s *downloadSink) Goal(appmodel.ExportGoal) error                               { return nil }
+func (s *downloadSink) InvoicePaymentBatch(appmodel.ExportInvoicePaymentBatch) error { return nil }
+func (s *downloadSink) Invoice(appmodel.ExportInvoice) error                         { return nil }
+func (s *downloadSink) PayrollRun(appmodel.ExportPayrollRun) error                   { return nil }
+func (s *downloadSink) Session(appmodel.ExportSession) error                         { return nil }
+func (s *downloadSink) Schedule(appmodel.ExportSchedule) error                       { return nil }
+func (s *downloadSink) ScheduleRow(appmodel.ExportScheduleRow) error                 { return nil }
+func (s *downloadSink) Approval(appmodel.ExportApproval) error                       { return nil }
+func (s *downloadSink) Report(appmodel.ExportReport) error                           { return nil }
+func (s *downloadSink) Webhook(appmodel.ExportWebhook) error                         { return nil }
+func (s *downloadSink) Integration(appmodel.ExportIntegration) error                 { return nil }
 
 // An owner downloads the whole workspace as one named JSON file, and the file
 // reads back in the export format. It names no password.

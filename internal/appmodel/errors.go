@@ -23,6 +23,7 @@ var (
 	ErrInvalidGoalTarget         = errors.New("goal target minutes must be positive")
 	ErrInvalidPayrollTeam        = errors.New("payroll team id must be positive")
 	ErrInvalidPayrollPeriod      = errors.New("payroll period must end after it starts")
+	ErrInvalidPayrollWeek        = errors.New("excluded payroll week is outside the period")
 	ErrNoPayableTime             = model.ErrNoPayableTime
 	ErrNoPayRates                = model.ErrNoPayRates
 	ErrInvalidPushSubscription   = errors.New("invalid push subscription")

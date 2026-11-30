@@ -201,7 +201,7 @@ func (s *Server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	personID := int64(0)
-	if canManage(r) {
+	if canReadTeam(r) {
 		if v := r.URL.Query().Get("person"); v != "" {
 			if id, err := strconv.ParseInt(v, 10, 64); err == nil && id > 0 {
 				for _, candidate := range s.taskPeople(r) {
@@ -319,10 +319,10 @@ func (s *Server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
 		s.writeInternalError(w, err)
 		return
 	}
-	// The manager's selector of whose sheet is on screen. A member gets none:
+	// The team reader's selector of whose sheet is on screen. A member gets none:
 	// their sheet is always their own.
 	var people []personOption
-	if canManage(r) {
+	if canReadTeam(r) {
 		people = s.taskPeople(r)
 	}
 	data := timesheetData{
@@ -332,7 +332,7 @@ func (s *Server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
 		TimesheetReact:   true,
 		EditRequests:     edits,
 		AutoLockNotice:   autoLockNotice,
-		CanDecide:        canManage(r),
+		CanDecide:        canPlan(r),
 		WeekStart:        weekStart,
 		WeekEnd:          weekEnd,
 		WeekLabel:        periodSpan(resolveLang(r), fmtDay(resolveLang(r), weekStart), fmtDay(resolveLang(r), weekEnd)),
@@ -358,7 +358,7 @@ func (s *Server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
 	}
 	data.Approval = approval
 	data.TeamSummary = s.timesheetTeamSummary(r, weekStart, now, approval)
-	if canManage(r) {
+	if canPlan(r) {
 		data.MonthNorm = s.monthNormLabel(r, weekStart)
 		if hol, err := s.services.Scheduling.TeamHolidays(r.Context(), teamID(r), weekStart.Format("2006-01-02"), weekStart.AddDate(0, 0, 7).Format("2006-01-02")); err == nil {
 			for _, d := range sortedKeys(hol) {
@@ -622,7 +622,7 @@ func (s *Server) timesheetApprovalFor(r *http.Request, weekStart, now time.Time)
 	end := weekStart.AddDate(0, 0, 7)
 	view := timesheetApproval{
 		Finished:  !end.After(now),
-		CanManage: canManage(r),
+		CanManage: canPlan(r),
 		StartISO:  weekStart.Format("2006-01-02"),
 		EndISO:    end.AddDate(0, 0, -1).Format("2006-01-02"),
 	}
@@ -654,16 +654,20 @@ func (s *Server) timesheetApprovalFor(r *http.Request, weekStart, now time.Time)
 }
 
 func (s *Server) timesheetTeamSummary(r *http.Request, weekStart, now time.Time, approval timesheetApproval) []timesheetTeamMemberStatus {
-	if !canManage(r) {
+	if !canReadTeam(r) {
 		return nil
 	}
-	snapshot, err := s.services.MemberAdmin.Management(r.Context(), teamID(r))
-	if err != nil || len(snapshot.Members) <= 1 {
+	settings, err := s.services.MemberAdmin.Planning(r.Context(), teamID(r))
+	if err != nil || len(settings) <= 1 {
 		return nil
 	}
-	capByID := make(map[int64]int, len(snapshot.PaySettings))
-	workDaysByID := make(map[int64]string, len(snapshot.PaySettings))
-	for _, ps := range snapshot.PaySettings {
+	members, err := s.services.Teams.Directory.Members(r.Context(), teamID(r))
+	if err != nil {
+		return nil
+	}
+	capByID := make(map[int64]int, len(settings))
+	workDaysByID := make(map[int64]string, len(settings))
+	for _, ps := range settings {
 		if ps.CapacityMinutes > 0 {
 			capByID[ps.UserID] = ps.CapacityMinutes
 		}
@@ -711,8 +715,8 @@ func (s *Server) timesheetTeamSummary(r *http.Request, weekStart, now time.Time,
 	}
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	lang := resolveLang(r)
-	out := make([]timesheetTeamMemberStatus, 0, len(snapshot.Members))
-	for _, m := range snapshot.Members {
+	out := make([]timesheetTeamMemberStatus, 0, len(members))
+	for _, m := range members {
 		name := m.Name
 		if name == "" {
 			name = m.Email

@@ -46,6 +46,10 @@ func (s *trackingStub) ActiveSessions(context.Context, int64) ([]appmodel.Active
 	return []appmodel.ActiveSession{{Session: model.Session{ID: 3}, Activity: model.Activity{ProjectID: 9}}}, nil
 }
 
+func (trackingStub) SessionPauses(context.Context, int64, []int64) (map[int64][]model.TimeInterval, error) {
+	return nil, nil
+}
+
 func (s *trackingStub) ClosedSessions(_ context.Context, query appmodel.ClosedSessionsQuery) ([]appmodel.ActiveSession, error) {
 	s.closedRanges = append(s.closedRanges, [2]time.Time{query.Start, query.End})
 	if !s.withSessions {

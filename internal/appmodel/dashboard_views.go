@@ -37,7 +37,13 @@ type DashboardSnapshot struct {
 	RecentEnd         time.Time
 	TodayTotalSeconds int
 	TopActivityName   string
-	HasSession        bool
+	// Active timer totals are exact only when every open timer has enough
+	// pause history to reconstruct its tracked intervals.
+	ActiveSumSeconds     int
+	ActiveUnionSeconds   int
+	ActiveOverlapSeconds int
+	ActiveUnionExact     bool
+	HasSession           bool
 }
 
 // ActiveListSnapshot combines the tracking and workspace data needed to

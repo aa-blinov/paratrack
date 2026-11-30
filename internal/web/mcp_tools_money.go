@@ -346,7 +346,7 @@ var mcpMoneyTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			first, err := mcpLocalDate("week_start", in.WeekStart, c.now.Location())

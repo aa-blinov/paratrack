@@ -32,6 +32,7 @@ type Store interface {
 	ProjectsDueBetween(ctx context.Context, from, to string) ([]appmodel.DueProject, error)
 	MarkDeadlineReminded(ctx context.Context, request appmodel.DeadlineReminderRequest) error
 	ManagerIDs(ctx context.Context, teamID int64) ([]int64, error)
+	PlannerIDs(ctx context.Context, teamID int64) ([]int64, error)
 	TeamIDs(ctx context.Context) ([]int64, error)
 	ClaimOverloadNotice(ctx context.Context, request appmodel.OverloadNoticeRequest) (bool, error)
 	TasksDueOn(ctx context.Context, through string) ([]appmodel.DueTask, error)
@@ -272,7 +273,7 @@ func (s *Service) Pass(ctx context.Context) error {
 }
 
 // deadlines warns about projects whose deadline is within three days, once per
-// deadline. The lead and the managers hear about it.
+// deadline. The lead and the people who plan work hear about it.
 func (s *Service) deadlines(ctx context.Context, now time.Time) error {
 	from := now.Format("2006-01-02")
 	to := now.AddDate(0, 0, 3).Format("2006-01-02")
@@ -281,11 +282,11 @@ func (s *Service) deadlines(ctx context.Context, now time.Time) error {
 		return err
 	}
 	for _, project := range due {
-		managers, err := s.store.ManagerIDs(ctx, project.TeamID)
+		planners, err := s.store.PlannerIDs(ctx, project.TeamID)
 		if err != nil {
 			return err
 		}
-		recipients := managers
+		recipients := planners
 		if project.LeadUserID > 0 && !contains(recipients, project.LeadUserID) {
 			recipients = append(recipients, project.LeadUserID)
 		}
@@ -314,7 +315,7 @@ func (s *Service) deadlines(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-// overloads tells the managers, once per person per week, when someone is
+// overloads tells the planners, once per person per week, when someone is
 // planned past what they have this week.
 func (s *Service) overloads(ctx context.Context, now time.Time) error {
 	teams, err := s.store.TeamIDs(ctx)
@@ -330,7 +331,7 @@ func (s *Service) overloads(ctx context.Context, now time.Time) error {
 			if err != nil {
 				return err
 			}
-			managers, err := s.store.ManagerIDs(ctx, teamID)
+			planners, err := s.store.PlannerIDs(ctx, teamID)
 			if err != nil {
 				return err
 			}
@@ -346,7 +347,7 @@ func (s *Service) overloads(ctx context.Context, now time.Time) error {
 				}
 				// The leads of the projects the person is planned on hear of
 				// it too: they are the ones who move the plan.
-				recipients := append([]int64(nil), managers...)
+				recipients := append([]int64(nil), planners...)
 				for projectID, minutes := range row.ByProject {
 					total := 0
 					for _, m := range minutes {

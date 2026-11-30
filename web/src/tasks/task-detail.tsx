@@ -34,6 +34,7 @@ async function post(url: string, csrf: string, fields: Record<string, string>): 
 
 export function TaskDetailPage({ data }: { data: TaskDetailData }) {
   const lang = data.Lang
+  const canPlan = data.CanPlan ?? data.CanManage
   const task = data.Task
   const [title, setTitle] = React.useState(task.Title)
   const [assignee, setAssignee] = React.useState(task.AssigneeID ? String(task.AssigneeID) : noPerson)
@@ -377,11 +378,11 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
           <span className="min-w-0 [overflow-wrap:anywhere]">{item.Name}</span>
           <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
             {item.RoleLabel}
-            {data.CanManage && <Button type="button" variant="ghost" size="sm" onClick={() => void setWatch(false, String(item.UserID))}>{t(lang, "tasks.fileDelete")}</Button>}
+            {canPlan && <Button type="button" variant="ghost" size="sm" onClick={() => void setWatch(false, String(item.UserID))}>{t(lang, "tasks.fileDelete")}</Button>}
           </span>
         </li>)}</ul> : <p className="text-sm text-muted-foreground">{t(lang, "tasks.watchersEmpty")}</p>}
         <div><Button type="button" size="sm" variant={data.Watching ? "outline" : "default"} onClick={() => void setWatch(!data.Watching)}>{data.Watching ? t(lang, "tasks.unwatch") : t(lang, "tasks.watch")}</Button></div>
-        {data.CanManage && <form onSubmit={event => { event.preventDefault(); if (watchPerson) void setWatch(true, watchPerson, watchRole) }} className="flex flex-wrap gap-2">
+        {canPlan && <form onSubmit={event => { event.preventDefault(); if (watchPerson) void setWatch(true, watchPerson, watchRole) }} className="flex flex-wrap gap-2">
           <Select value={watchPerson} onValueChange={setWatchPerson}>
             <SelectTrigger id="task-watch-person" className="min-w-0 flex-1"><SelectValue placeholder={t(lang, "tasks.watcherAdd")} /></SelectTrigger>
             <SelectContent>{data.People.map(person => <SelectItem key={person.ID} value={String(person.ID)}>{person.Name}</SelectItem>)}</SelectContent>

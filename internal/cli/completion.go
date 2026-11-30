@@ -16,7 +16,7 @@ import (
 // completionCommands are the words the shell completes after "paratrack".
 var completionCommands = []string{
 	"status", "start", "stop", "pause", "resume", "focus", "add", "log", "stats",
-	"goal", "tag", "project", "auth", "hook", "completion", "web", "help",
+	"goal", "tag", "project", "auth", "hook", "documents", "completion", "web", "help",
 }
 
 // runCompletion prints a completion script. Commands are completed from a

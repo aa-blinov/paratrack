@@ -175,6 +175,7 @@ def main() -> int:
         check("start timer", "reading" in pg.locator("#active-list").inner_text())
         shot(pg, "b1-started")
 
+        pg.locator('[data-new-timer]').click()
         pg.fill('#activity', "writing")
         pg.click('button[type="submit"]:has-text("Start")')
         confirm_no_project_start(pg)

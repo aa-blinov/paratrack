@@ -19,8 +19,8 @@ export function ProjectStages({ data, slug }: { data: ProjectDetailData; slug: s
   // A phone cannot hold six columns; each stage then reads as a card.
   const facts = (row: (typeof rows)[number]) => [t(lang, "stages.actual", row.ActualLabel, row.EstimateLabel),
     t(lang, "stages.left", row.LeftLabel),
-    row.AmountLabel ? t(lang, "stages.amount", row.AmountLabel) : "",
-    row.ActualAmountLabel ? t(lang, "stages.actualAmount", row.ActualAmountLabel) : ""].filter(Boolean)
+    canManage && row.AmountLabel ? t(lang, "stages.amount", row.AmountLabel) : "",
+    canManage && row.ActualAmountLabel ? t(lang, "stages.actualAmount", row.ActualAmountLabel) : ""].filter(Boolean)
   return <Card>
     <CardHeader><CardTitle>{t(lang, "stages.title")} ({rows.length})</CardTitle></CardHeader>
     <CardContent className="grid gap-4">
@@ -34,8 +34,8 @@ export function ProjectStages({ data, slug }: { data: ProjectDetailData; slug: s
               <TableHead className="text-right">{t(lang, "stages.hours")}</TableHead>
               <TableHead className="text-right">{t(lang, "stages.actualHours")}</TableHead>
               <TableHead className="text-right">{t(lang, "stages.leftHours")}</TableHead>
-              <TableHead className="text-right">{t(lang, "stages.money")}</TableHead>
-              <TableHead className="text-right">{t(lang, "stages.actualMoney")}</TableHead>
+              {canManage && <TableHead className="text-right">{t(lang, "stages.money")}</TableHead>}
+              {canManage && <TableHead className="text-right">{t(lang, "stages.actualMoney")}</TableHead>}
               {canManage && <TableHead><span className="sr-only">{t(lang, "stages.actions")}</span></TableHead>}
             </TableRow></TableHeader>
             <TableBody>
@@ -51,8 +51,8 @@ export function ProjectStages({ data, slug }: { data: ProjectDetailData; slug: s
                 <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{row.EstimateLabel}</TableCell>
                 <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{row.ActualLabel}</TableCell>
                 <TableCell className={`whitespace-nowrap text-right font-mono tabular-nums ${row.Over ? "font-medium text-warning-ink" : ""}`}>{row.LeftLabel}</TableCell>
-                <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{row.AmountLabel || "—"}</TableCell>
-                <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{row.ActualAmountLabel || "—"}</TableCell>
+                {canManage && <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{row.AmountLabel || "—"}</TableCell>}
+                {canManage && <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{row.ActualAmountLabel || "—"}</TableCell>}
                 {canManage && <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">
                     <form method="POST" action={`/projects/${encodeURIComponent(slug)}/stages/${row.ID}/invoice`}>

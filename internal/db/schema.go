@@ -43,18 +43,18 @@ func (d *DB) applySchemaContext(ctx context.Context) error {
 		     ALTER TABLE teams ALTER COLUMN slug TYPE CITEXT;
 		   END IF;
 		 END $$`,
-		// Roles grew an admin, then an accountant, then a viewer. Replace an
-		// older CHECK once, then leave the current constraint alone on later
-		// process starts: the newest role in it is the marker.
+		// Roles grew an admin, an accountant, a viewer and a project manager.
+		// Replace an older CHECK once, then leave the current constraint alone
+		// on later process starts: the newest role in it is the marker.
 		`DO $$ BEGIN
 		   IF NOT EXISTS (
 		     SELECT 1 FROM pg_constraint
 		     WHERE conrelid = 'memberships'::regclass
 		       AND conname = 'memberships_role_check'
-		       AND position('viewer' in pg_get_constraintdef(oid)) > 0
+		       AND position('project_manager' in pg_get_constraintdef(oid)) > 0
 		   ) THEN
 		     ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
-		     ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('owner', 'admin', 'member', 'accountant', 'viewer'));
+		     ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('owner', 'admin', 'member', 'accountant', 'viewer', 'project_manager'));
 		   END IF;
 		 END $$`,
 		// An invitation hands out a seat of its own, so the same list arrives
@@ -64,10 +64,10 @@ func (d *DB) applySchemaContext(ctx context.Context) error {
 		     SELECT 1 FROM pg_constraint
 		     WHERE conrelid = 'invites'::regclass
 		       AND conname = 'invites_role_check'
-		       AND position('viewer' in pg_get_constraintdef(oid)) > 0
+		       AND position('project_manager' in pg_get_constraintdef(oid)) > 0
 		   ) THEN
 		     ALTER TABLE invites DROP CONSTRAINT IF EXISTS invites_role_check;
-		     ALTER TABLE invites ADD CONSTRAINT invites_role_check CHECK (role IN ('owner', 'member', 'accountant', 'viewer'));
+		     ALTER TABLE invites ADD CONSTRAINT invites_role_check CHECK (role IN ('owner', 'member', 'accountant', 'viewer', 'project_manager'));
 		   END IF;
 		 END $$`,
 	}
@@ -81,6 +81,24 @@ func (d *DB) applySchemaContext(ctx context.Context) error {
 	cols()
 	stmts = append(stmts, compatibilityStatements...)
 	cols()
+	// Payment batches are additive: legacy journal rows keep a NULL batch_id.
+	// The composite key prevents an allocation from borrowing another
+	// workspace's incoming payment even if a caller forgets the team predicate.
+	stmts = append(stmts, `DO $$ BEGIN
+	   IF NOT EXISTS (
+	     SELECT 1 FROM pg_constraint
+	     WHERE conrelid = 'invoice_payments'::regclass
+	       AND conname = 'invoice_payments_team_batch_fkey'
+	   ) THEN
+	     ALTER TABLE invoice_payments
+	       ADD CONSTRAINT invoice_payments_team_batch_fkey
+	       FOREIGN KEY (team_id, batch_id)
+	       REFERENCES invoice_payment_batches(team_id, id)
+	       ON DELETE CASCADE;
+	   END IF;
+	 END $$`,
+		`CREATE INDEX IF NOT EXISTS idx_invoice_payments_batch ON invoice_payments(team_id, batch_id)`,
+	)
 	// A week can be approved for one member (TIME-23), so the uniqueness of
 	// an approval row grew a user: (team, week, user). Older databases carry
 	// the two-column constraint from CREATE TABLE; replace it once and cover

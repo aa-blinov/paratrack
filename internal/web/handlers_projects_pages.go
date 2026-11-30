@@ -26,9 +26,10 @@ type projectsPageData struct {
 	FlashOK      bool
 	CSRFToken    string
 	Lang         string
-	// Creating a project is a manager's action, so the screen that offers it
+	// Creating a project is a planner's action, so the screen that offers it
 	// must know the role; otherwise a member gets a button that answers 403.
 	CanManage bool
+	CanPlan   bool
 	// TotalLines are the list's own totals over the last 30 days: the hours
 	// and, for managers, the money they come to. The money is empty when the
 	// projects are billed in more than one currency, because those sums are
@@ -152,6 +153,7 @@ func (s *Server) handleProjectsList(w http.ResponseWriter, r *http.Request) {
 		Projects:     rows,
 		ShowArchived: showArchived,
 		CanManage:    canManage(r),
+		CanPlan:      canPlan(r),
 		MonthTotal:   fmtDur(r, monthSecs),
 	}
 	if len(monthCents) == 1 {
@@ -218,28 +220,32 @@ func (s *Server) handleProjectDetail(w http.ResponseWriter, r *http.Request) {
 	if stages, err := s.services.Projects.Commands.Stages(r.Context(), appmodel.ProjectStageListQuery{
 		TeamID: tid, ProjectID: snapshot.Detail.Project.ID,
 	}); err == nil {
-		data.Stages = projectStageRows(resolveLang(r), snapshot.Detail.Project, stages, data.Currency)
+		data.Stages = projectStageRows(resolveLang(r), snapshot.Detail.Project, stages, data.Currency, canReadFinance(r))
 		totalCents, totalSeconds := 0, 0
 		for _, stage := range stages {
 			if stage.Archived {
 				continue
 			}
-			if totalCents, err = money.AddCents(totalCents, stage.AmountCents); err != nil {
-				s.writeInternalError(w, err)
-				return
+			if canReadFinance(r) {
+				if totalCents, err = money.AddCents(totalCents, stage.AmountCents); err != nil {
+					s.writeInternalError(w, err)
+					return
+				}
 			}
 			if totalSeconds, err = money.AddInt(totalSeconds, stage.Seconds); err != nil {
 				s.writeInternalError(w, err)
 				return
 			}
 		}
-		if totalCents > 0 || totalSeconds > 0 {
+		if totalSeconds > 0 {
+			data.StagesHoursLabel = packageHoursLabel(resolveLang(r), totalSeconds)
+		}
+		if canReadFinance(r) && totalCents > 0 {
 			currency := data.Currency
 			if strings.TrimSpace(currency) == "" {
 				currency = "RUB"
 			}
 			data.StagesAmountLabel = moneyL(resolveLang(r), totalCents, currency)
-			data.StagesHoursLabel = packageHoursLabel(resolveLang(r), totalSeconds)
 		}
 	}
 	// This page never read a flash before. Creating redirects here, so the
@@ -269,6 +275,8 @@ type projectNewPage struct {
 	MemberOptions []memberOption
 	// ClientOptions are the clients a new project can be billed to.
 	ClientOptions []clientRef
+	CanManage     bool
+	CanPlan       bool
 }
 
 func (projectNewPage) isTemplateData()    {}
@@ -283,7 +291,8 @@ func (p *projectNewPage) setLang(lang string)  { p.Lang = lang }
 func (s *Server) handleProjectNew(w http.ResponseWriter, r *http.Request) {
 	lang := string(resolveLang(r))
 	data := projectNewPage{Title: "New project", Active: "projects", ReactApp: true, NewProject: true, CSRFToken: ensureCSRF(w, r), Lang: lang,
-		Currencies: currencyOptions(), MemberOptions: s.memberOptions(r), ClientOptions: s.clientOptions(r)}
+		Currencies: currencyOptions(), MemberOptions: s.memberOptions(r), ClientOptions: s.clientOptions(r),
+		CanManage: canManage(r), CanPlan: canPlan(r)}
 	var err error
 	data.TeamCurrency, err = s.services.Teams.Settings.Currency(r.Context(), teamID(r))
 	if err != nil {
@@ -412,7 +421,11 @@ func (s *Server) handleProjectUpdateForm(w http.ResponseWriter, r *http.Request)
 		update.RateCents = &rate
 	}
 	billable := r.Form.Get("billable") == "1" || r.Form.Get("billable") == "on" || r.Form.Get("billable") == "true"
-	update.Billable = &billable
+	// A manager's unchecked checkbox is a real change to false. A project
+	// manager never sees the field, so its absence must leave billing untouched.
+	if canManage(r) {
+		update.Billable = &billable
+	}
 	// The client picker is always present in the project form, so an empty
 	// value means "detach" rather than "leave as is". It used to be read with
 	// ParseInt straight, which refused the empty value as a broken id: a
@@ -586,7 +599,7 @@ func (s *Server) handleProjectRate(w http.ResponseWriter, r *http.Request) {
 // clientOptions lists the clients a project can be billed to; empty for anyone
 // who may not change a project.
 func (s *Server) clientOptions(r *http.Request) []clientRef {
-	if !canManage(r) {
+	if !canPlan(r) {
 		return nil
 	}
 	cards, err := s.services.Clients.List(r.Context(), appmodel.ClientCatalogQuery{TeamID: teamID(r)})

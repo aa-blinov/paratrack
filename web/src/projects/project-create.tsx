@@ -35,6 +35,7 @@ export function ProjectCreate({ data }: { data: ProjectCreateData }) {
       <form method="POST" action="/projects/new" className="grid max-w-3xl gap-5 sm:grid-cols-2">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <div className="space-y-2 sm:col-span-2"><Label htmlFor="new-project-name">{t(lang, "projects.name")}</Label><Input id="new-project-name" name="name" required minLength={1} placeholder={t(lang, "ph.project")} autoFocus /></div>
+        {data.CanManage && <>
         <div className="space-y-2">
           <Label htmlFor="new-project-rate">{t(lang, "bill.rate")} {t(lang, "bill.cents")} <span className="font-normal text-muted-foreground">({t(lang, "projects.optional")})</span></Label>
           <Input id="new-project-rate" name="rate" inputMode="decimal" autoComplete="off" placeholder={t(lang, "bill.ratePh")} />
@@ -45,6 +46,7 @@ export function ProjectCreate({ data }: { data: ProjectCreateData }) {
           <Input id="new-project-budget" name="budget" inputMode="decimal" autoComplete="off" placeholder={t(lang, "budget.amountPlaceholder")} />
           <p className="text-xs text-muted-foreground">{t(lang, "budget.hint")}</p>
         </div>
+        </>}
         <Disclosure open={optionalOpen || Boolean(data.Mods?.invoices)} onOpenChange={setOptionalOpen} className="sm:col-span-2">
           <DisclosureTrigger className="group inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm text-muted-foreground sm:min-h-0">{t(lang, "projects.options")}<ChevronDown aria-hidden="true" className="size-4 transition-transform group-data-[state=open]:rotate-180" /></DisclosureTrigger>
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -56,7 +58,7 @@ export function ProjectCreate({ data }: { data: ProjectCreateData }) {
             <Input name="color" aria-label={t(lang, "projects.colorHex")} value={color} onChange={event => setColor(event.target.value)} pattern="^#[0-9a-fA-F]{6}$" className="font-mono" required />
           </div>
         </fieldset>
-        <div className="space-y-2 sm:col-span-2">
+        {data.CanManage && <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="new-project-currency">{t(lang, "proj.currency")}</Label>
           <input type="hidden" name="currency" value={currency === "__workspace_currency__" ? "" : currency} />
           <Select value={currency} onValueChange={setCurrency}>
@@ -66,7 +68,7 @@ export function ProjectCreate({ data }: { data: ProjectCreateData }) {
               {data.Currencies.map(option => <SelectItem key={option.Code} value={option.Code}>{option.Label}</SelectItem>)}
             </SelectContent>
           </Select>
-        </div>
+        </div>}
         <div className="space-y-2">
           <Label htmlFor="new-project-deadline">{t(lang, "proj.deadlineField")}</Label>
           <DateField id="new-project-deadline" name="deadline" />
@@ -82,7 +84,7 @@ export function ProjectCreate({ data }: { data: ProjectCreateData }) {
                 {data.ClientOptions.map(option => <SelectItem key={option.ID} value={String(option.ID)}>{option.Name}</SelectItem>)}
               </SelectContent>
             </Select>
-          </> : <p className="text-sm text-muted-foreground">{t(lang, "project.noClientsYet")} <a href="/clients" className="font-medium text-foreground underline underline-offset-4">{t(lang, "clients.new")}</a></p>}
+          </> : <p className="text-sm text-muted-foreground">{t(lang, "project.noClientsYet")} <a href="/clients" className="font-medium text-foreground underline underline-offset-4">{t(lang, data.CanManage ? "clients.new" : "clients.heading")}</a></p>}
         </div>
         {!!data.MemberOptions?.length && <div className="space-y-2">
           <Label htmlFor="new-project-lead">{t(lang, "proj.leadField")}</Label>

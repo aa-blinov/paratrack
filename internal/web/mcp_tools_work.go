@@ -52,7 +52,7 @@ var mcpWorkTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			if in.Deadline != "" {
@@ -66,6 +66,9 @@ var mcpWorkTools = []mcpTool{
 			if err := mcpNotBelowZero("lead_user_id", in.LeadUserID); err != nil {
 				return nil, err
 			}
+			if !c.manage && (in.BillableRateCents != nil || in.BudgetCents != nil || in.Currency != "") {
+				return nil, model.ErrForbidden
+			}
 			if in.BudgetCents != nil {
 				if err := mcpNotBelowZero("budget_cents", int64(*in.BudgetCents)); err != nil {
 					return nil, err
@@ -78,7 +81,7 @@ var mcpWorkTools = []mcpTool{
 			if err != nil {
 				return nil, mcpProjectError(err)
 			}
-			return mcpProjectViewOf(p), nil
+			return mcpProjectViewOf(p, c.manage), nil
 		},
 	},
 	{
@@ -114,7 +117,7 @@ var mcpWorkTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			if in.ProjectID <= 0 {
@@ -152,6 +155,9 @@ var mcpWorkTools = []mcpTool{
 					return nil, err
 				}
 			}
+			if !c.manage && (in.BillableRateCents != nil || in.BudgetCents != nil || in.Currency != nil || in.Billable != nil) {
+				return nil, model.ErrForbidden
+			}
 			if in.BudgetCents != nil {
 				if err := mcpNotBelowZero("budget_cents", int64(*in.BudgetCents)); err != nil {
 					return nil, err
@@ -163,7 +169,7 @@ var mcpWorkTools = []mcpTool{
 			if err != nil {
 				return nil, mcpProjectError(err)
 			}
-			return mcpProjectViewOf(p), nil
+			return mcpProjectViewOf(p, c.manage), nil
 		},
 	},
 	{
@@ -182,7 +188,7 @@ var mcpWorkTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			if in.ProjectID <= 0 {
@@ -197,7 +203,7 @@ var mcpWorkTools = []mcpTool{
 			if err != nil {
 				return nil, mcpProjectError(err)
 			}
-			return mcpProjectViewOf(p), nil
+			return mcpProjectViewOf(p, c.manage), nil
 		},
 	},
 	{
@@ -801,7 +807,7 @@ var mcpWorkTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			if in.RequestID <= 0 {
@@ -979,11 +985,15 @@ func (s *Server) mcpSessionOf(c mcpCall, session model.Session, activity model.A
 	return view, nil
 }
 
-func mcpProjectViewOf(p model.Project) mcpProjectView {
-	return mcpProjectView{
+func mcpProjectViewOf(p model.Project, manage bool) mcpProjectView {
+	view := mcpProjectView{
 		ID: p.ID, Slug: p.Slug, Name: p.Name, Color: p.Color, Archived: p.Archived,
-		Billable: p.Billable, ClientID: p.ClientID, BillableRateCents: p.BillableRateCents,
+		Billable: p.Billable, ClientID: p.ClientID,
 	}
+	if manage {
+		view.BillableRateCents = p.BillableRateCents
+	}
+	return view
 }
 
 // mcpDependencyView is the link a dependency call changed: the waiting task and the one it waits for.

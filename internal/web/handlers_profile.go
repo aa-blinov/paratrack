@@ -26,6 +26,8 @@ type profilePageData struct {
 	CSRFToken    string
 	Lang         string
 	ProfileReact bool
+	// ShowPay is false for a project manager, whose role has no payroll reach.
+	ShowPay bool
 	// The viewer's own pay in this workspace, read-only (FIN-11): the lines, and the
 	// sums still to be paid and already paid.
 	Pay     []profilePayRow
@@ -74,12 +76,15 @@ func (s *Server) handleSettingsProfile(w http.ResponseWriter, r *http.Request) {
 		data.Team = teamView{ID: team.ID, Name: team.Name, CreatedAt: team.CreatedAt}
 		data.Role = string(role)
 		data.CanLeave = role != model.TeamRoleOwner
-		lines, err := s.services.Payroll.MemberLines(r.Context(), appmodel.MemberPayrollQuery{TeamID: team.ID, UserID: user.ID})
-		if err != nil {
-			s.writeInternalError(w, err)
-			return
+		data.ShowPay = role.CanReadOwnPay()
+		if data.ShowPay {
+			lines, err := s.services.Payroll.MemberLines(r.Context(), appmodel.MemberPayrollQuery{TeamID: team.ID, UserID: user.ID})
+			if err != nil {
+				s.writeInternalError(w, err)
+				return
+			}
+			data.Pay, data.PayOpen, data.PayPaid = profilePay(r, lines)
 		}
-		data.Pay, data.PayOpen, data.PayPaid = profilePay(r, lines)
 	}
 	if flash := r.URL.Query().Get("flash"); flash != "" {
 		data.Flash, data.FlashOK = decodeFlash(flash, resolveLang(r))

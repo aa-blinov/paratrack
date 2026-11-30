@@ -129,6 +129,7 @@ cmd_check() {
 	# Makefile: `make qa` is the one command that runs what CI runs.
 	for suite in \
 		test_dashboard \
+		test_timer_dashboard \
 		test_clients \
 		test_tasks \
 		test_revoke \
@@ -137,6 +138,7 @@ cmd_check() {
 		qa_full \
 		test_invoice_form_submits \
 		test_invoice_unapproved_weeks \
+		test_invoice_payment_batch \
 		test_mobile_navigation \
 		test_screen_regressions \
 		test_react_navigation \

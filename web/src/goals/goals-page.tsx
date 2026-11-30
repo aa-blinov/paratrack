@@ -35,6 +35,7 @@ export function GoalsPage({ data }: { data: GoalsData }) {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState("")
   const lang = data.Lang
+  const canPlan = data.CanPlan ?? data.CanManage
 
   // Offline, the action is queued and the progress list refreshes when the
   // connection is back, so a failed refresh is not the person's failure.
@@ -101,9 +102,9 @@ export function GoalsPage({ data }: { data: GoalsData }) {
   }, [])
 
   return <main className="mx-auto w-full max-w-6xl space-y-5">
-    <header><h1 className="type-page">{t(lang, "nav.goals")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "goals.blurbFull")}{!data.CanManage && ` ${t(lang, "goals.managersSet")}`}</p></header>
+    <header><h1 className="type-page">{t(lang, "nav.goals")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "goals.blurbFull")}{!canPlan && ` ${t(lang, "goals.managersSet")}`}</p></header>
     {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
-    {data.CanManage && <DisclosureSection title={t(lang, "goals.new")} defaultOpen={!goals.length}>
+    {canPlan && <DisclosureSection title={t(lang, "goals.new")} defaultOpen={!goals.length}>
       <form onSubmit={submit} className="goal-form" aria-busy={busy}>
         <datalist id="goal-activities">{data.Activities.map(activity => <option key={activity.ID} value={activity.Name} />)}</datalist>
         <div className="grid gap-2"><Label htmlFor="goal-activity">{t(lang, "dash.activity")}</Label><Input id="goal-activity" name="activity" list="goal-activities" placeholder={t(lang, "ph.activity")} required /></div>
@@ -117,10 +118,10 @@ export function GoalsPage({ data }: { data: GoalsData }) {
       {goals.map(goal => <div key={`${goal.ActivityName}:${goal.Period}`} className="grid gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2"><strong className="inline-flex items-start gap-2"><ColorMark color={goal.Color} />{goal.ActivityName}</strong><span className="text-muted-foreground">{goal.PeriodRangeLabel} ({goal.PeriodStartLabel} – {goal.PeriodEndLabel})</span></div>
-          <div className="flex items-center gap-2"><span className={`whitespace-nowrap font-mono tabular-nums${goal.Kind === "max" && goal.Percent >= 100 ? " text-destructive" : ""}`}>{goal.AchievedLabel}<span className="text-muted-foreground"> / {goal.Kind === "max" ? t(lang, "goals.limitOf", goal.TargetLabel) : goal.TargetLabel}</span></span>{data.CanManage && <Button variant="ghost" size="icon" disabled={busy} title={t(lang, "goals.delete")} aria-label={t(lang, "goals.delete")} onClick={() => void remove(goal)}><Trash2 aria-hidden="true" /></Button>}</div>
+          <div className="flex items-center gap-2"><span className={`whitespace-nowrap font-mono tabular-nums${goal.Kind === "max" && goal.Percent >= 100 ? " text-destructive" : ""}`}>{goal.AchievedLabel}<span className="text-muted-foreground"> / {goal.Kind === "max" ? t(lang, "goals.limitOf", goal.TargetLabel) : goal.TargetLabel}</span></span>{canPlan && <Button variant="ghost" size="icon" disabled={busy} title={t(lang, "goals.delete")} aria-label={t(lang, "goals.delete")} onClick={() => void remove(goal)}><Trash2 aria-hidden="true" /></Button>}</div>
         </div>
         <Progress value={Math.min(goal.Percent, 100)} className={goal.Kind === "max" && goal.Percent >= 100 ? "[&>*]:bg-destructive" : goal.Kind === "max" && goal.Percent >= 80 ? "[&>*]:bg-pending" : undefined} aria-label={`${goal.ActivityName}: ${goal.AchievedLabel} / ${goal.TargetLabel}`} />
       </div>)}
-    </CardContent></Card> : <div className="py-8 text-center text-sm text-muted-foreground"><p className="font-medium">{t(lang, "goals.noGoals")}</p><p>{data.CanManage ? t(lang, "goals.noGoalsHint") : t(lang, "goals.noGoalsMember")}</p></div>}
+    </CardContent></Card> : <div className="py-8 text-center text-sm text-muted-foreground"><p className="font-medium">{t(lang, "goals.noGoals")}</p><p>{canPlan ? t(lang, "goals.noGoalsHint") : t(lang, "goals.noGoalsMember")}</p></div>}
   </main>
 }

@@ -147,16 +147,11 @@ type ClientListItem struct {
 // ClientProject is one project attached to a client, as shown on the
 // client's own page.
 type ClientProject struct {
-	ID       int64
-	Slug     string
-	Name     string
-	Color    string
-	Archived bool
-	// BudgetCents and SpentCents repeat the project's own figures so the
-	// client page does not have to walk into every project to answer
-	// "how much of this customer's work is done".
-	BudgetCents  *int
-	SpentCents   int
+	ID           int64
+	Slug         string
+	Name         string
+	Color        string
+	Archived     bool
 	TrackedLabel string
 }
 

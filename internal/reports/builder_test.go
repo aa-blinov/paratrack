@@ -94,6 +94,83 @@ func (s graphProjectsStub) Summaries(_ context.Context, query appmodel.ProjectSu
 	return result, nil
 }
 
+type reportTasksStub struct{}
+
+func (reportTasksStub) LinkedActivityTasks(context.Context, int64) (map[int64]appmodel.ActivityTask, error) {
+	return nil, nil
+}
+
+type reportUsersStub struct{}
+
+func (reportUsersStub) FindIdentitiesByID(context.Context, []int64) (map[int64]appmodel.UserIdentity, error) {
+	return nil, nil
+}
+
+type moneyReadTeamsStub struct {
+	currencyCalls int
+	ratesCalls    int
+	rulesCalls    int
+}
+
+func (*moneyReadTeamsStub) Members(context.Context, int64) ([]model.TeamMember, error) {
+	return nil, nil
+}
+func (s *moneyReadTeamsStub) Currency(context.Context, int64) (string, error) {
+	s.currencyCalls++
+	return "RUB", nil
+}
+func (s *moneyReadTeamsStub) Rates(context.Context, int64) (map[int64]int, error) {
+	s.ratesCalls++
+	return map[int64]int{1: 1000}, nil
+}
+func (s *moneyReadTeamsStub) BillingRules(context.Context, int64) (model.BillingRules, error) {
+	s.rulesCalls++
+	return model.BillingRules{}, nil
+}
+
+type moneyReadProjectsStub struct{ currencyCalls int }
+
+func (moneyReadProjectsStub) List(context.Context, appmodel.ProjectCatalogQuery) ([]model.Project, error) {
+	return []model.Project{{ID: 7, Name: "Project", Slug: "project"}}, nil
+}
+func (moneyReadProjectsStub) GetBySlug(context.Context, appmodel.ProjectSlugQuery) (model.Project, error) {
+	return model.Project{ID: 7, Name: "Project", Slug: "project"}, nil
+}
+func (s *moneyReadProjectsStub) Currencies(context.Context, int64) (map[int64]string, error) {
+	s.currencyCalls++
+	return map[int64]string{7: "RUB"}, nil
+}
+func (moneyReadProjectsStub) Summaries(context.Context, appmodel.ProjectSummariesQuery) (map[int64]appmodel.ProjectSummary, error) {
+	return nil, nil
+}
+
+func TestBuildHoursOnlyNeverReadsMoney(t *testing.T) {
+	from := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	end := from.Add(time.Hour)
+	reader := &graphSessionsStub{all: []appmodel.ActiveSession{{
+		Session:  model.Session{ID: 1, UserID: 1, StartAt: from, EndAt: &end, AccumulatedSeconds: 3600},
+		Activity: model.Activity{Name: "Design", ProjectID: 7},
+	}}}
+	teams := &moneyReadTeamsStub{}
+	projects := &moneyReadProjectsStub{}
+	builder := &Builder{sessions: reader, teams: teams, projects: projects, users: reportUsersStub{}, tasks: reportTasksStub{}}
+	result, err := builder.Build(context.Background(), BuildQuery{
+		TeamID: 4, From: from, To: end, Now: end, GroupBy: appmodel.ReportGroupActivity,
+		Billable: true, SkipMoney: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.TotalSeconds != 3600 || result.TotalCents != 0 || len(result.Rows) != 1 ||
+		result.Rows[0].RateCents != 0 || result.Rows[0].AmountCents != 0 {
+		t.Fatalf("hours-only result carries money: %+v", result)
+	}
+	if teams.currencyCalls != 0 || teams.ratesCalls != 0 || teams.rulesCalls != 0 || projects.currencyCalls != 0 {
+		t.Fatalf("hours-only report read money: currency=%d rates=%d rules=%d project currencies=%d",
+			teams.currencyCalls, teams.ratesCalls, teams.rulesCalls, projects.currencyCalls)
+	}
+}
+
 type reportLoggerStub struct{ messages []string }
 
 func (stub *reportLoggerStub) Printf(format string, args ...any) {

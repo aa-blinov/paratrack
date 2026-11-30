@@ -218,8 +218,10 @@ func (b *Builder) BuildStats(ctx context.Context, query StatsQuery) (StatsResult
 	if err != nil {
 		return StatsResult{}, fmt.Errorf("summarize stats: %w", err)
 	}
-	if err := b.priceStats(ctx, query.TeamID, &summary); err != nil {
-		return StatsResult{}, err
+	if !query.SkipMoney {
+		if err := b.priceStats(ctx, query.TeamID, &summary); err != nil {
+			return StatsResult{}, err
+		}
 	}
 	// The log lists stopped sessions only: a running one has no end to edit
 	// and is stopped from the dashboard. Its time is in the summary above.
@@ -333,12 +335,16 @@ func (b *Builder) Build(ctx context.Context, query BuildQuery) (AggregateResult,
 	if err != nil {
 		return AggregateResult{}, fmt.Errorf("load report task links: %w", err)
 	}
-	teamCurrency, err := b.teams.Currency(ctx, query.TeamID)
-	if err != nil {
-		return AggregateResult{}, fmt.Errorf("load report currency: %w", err)
+	billable := query.Billable && !query.SkipMoney
+	teamCurrency := ""
+	if !query.SkipMoney {
+		teamCurrency, err = b.teams.Currency(ctx, query.TeamID)
+		if err != nil {
+			return AggregateResult{}, fmt.Errorf("load report currency: %w", err)
+		}
 	}
 	var roundSeconds func(int) int
-	if query.Billable {
+	if billable {
 		// The same rounding rule the invoices use, so a billable report and an
 		// invoice for the same time agree.
 		rules, err := b.teams.BillingRules(ctx, query.TeamID)
@@ -377,12 +383,15 @@ func (b *Builder) Build(ctx context.Context, query BuildQuery) (AggregateResult,
 			unlinkedSeconds += session.Session.TrackedSecondsInWindow(query.From, query.To, query.Now)
 		}
 	}
-	projectCurrencies, err := b.projects.Currencies(ctx, query.TeamID)
-	if err != nil {
-		return AggregateResult{}, fmt.Errorf("load report project currencies: %w", err)
+	projectCurrencies := map[int64]string{}
+	if !query.SkipMoney {
+		projectCurrencies, err = b.projects.Currencies(ctx, query.TeamID)
+		if err != nil {
+			return AggregateResult{}, fmt.Errorf("load report project currencies: %w", err)
+		}
 	}
 	memberRates := map[int64]int{}
-	if query.Billable {
+	if billable {
 		memberRates, err = b.teams.Rates(ctx, query.TeamID)
 		if err != nil {
 			return AggregateResult{}, fmt.Errorf("load report member rates: %w", err)
@@ -428,7 +437,7 @@ func (b *Builder) Build(ctx context.Context, query BuildQuery) (AggregateResult,
 		Sessions: sessions, Projects: projectByID, ProjectCurrencies: projectCurrencies, ActivityTasks: titles,
 		UserNames: userNames, TeamCurrency: teamCurrency, MemberRates: memberRates,
 		Uncategorized: query.Labels.Uncategorized, UnassignedUser: query.Labels.Unassigned,
-		GroupBy: query.GroupBy, Billable: query.Billable, RoundSeconds: roundSeconds,
+		GroupBy: query.GroupBy, Billable: billable, RoundSeconds: roundSeconds,
 		From: query.From, To: query.To, Now: query.Now, Location: query.Location,
 	})
 	if err != nil {

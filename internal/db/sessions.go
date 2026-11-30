@@ -165,6 +165,11 @@ func (d *DB) UpdateSessionFields(ctx context.Context, request appmodel.SessionUp
 	if err != nil {
 		return err
 	}
+	if request.DurationSeconds != nil || request.RecomputeDuration || request.Update.AccumulatedSeconds != nil {
+		if err := deleteSessionPauses(ctx, tx, id); err != nil {
+			return err
+		}
+	}
 	if update.StartAt != nil {
 		if err := lockApprovedWeek(ctx, tx, teamID, *update.StartAt, lockedSession.userID); err != nil {
 			return err

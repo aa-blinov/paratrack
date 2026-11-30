@@ -52,6 +52,10 @@ func (s credentialTeamDirectoryStub) Members(context.Context, int64) ([]model.Te
 	return nil, nil
 }
 
+func (s credentialTeamDirectoryStub) FormerMembers(context.Context, int64) ([]model.FormerMember, error) {
+	return nil, nil
+}
+
 func (s credentialTeamDirectoryStub) MembershipForUser(context.Context, appmodel.TeamMembershipQuery) (model.TeamMembership, bool, error) {
 	return s.membership, true, nil
 }

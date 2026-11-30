@@ -21,6 +21,20 @@ func lockTeamManager(ctx context.Context, tx *Tx, teamID, callerID int64) (int64
 	return ownerID, role, nil
 }
 
+// lockTeamPlanner serializes non-money operational writes with role changes and
+// member removal. A project manager may plan work, but this guard never grants
+// access to rates, budgets, invoices, payroll or payments.
+func lockTeamPlanner(ctx context.Context, tx *Tx, teamID, callerID int64) (int64, model.TeamRole, error) {
+	ownerID, role, err := lockTeamRole(ctx, tx, teamID, callerID)
+	if err != nil {
+		return 0, "", err
+	}
+	if !role.CanPlan() || (callerID == ownerID && role != model.TeamRoleOwner) {
+		return 0, "", model.ErrForbidden
+	}
+	return ownerID, role, nil
+}
+
 // lockTeamFinance is lockTeamManager for the bookkeeping an accountant does
 // too: recording a payment that came in.
 func lockTeamFinance(ctx context.Context, tx *Tx, teamID, callerID int64) error {

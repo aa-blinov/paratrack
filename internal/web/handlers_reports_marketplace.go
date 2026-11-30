@@ -93,9 +93,10 @@ func (s *Server) buildReport(r *http.Request, tpl catalog.ReportTemplate, from, 
 			}
 		}
 	}
+	hoursOnly := leadReport(r)
 	result, err := s.services.ReportBuilder.Build(r.Context(), appmodel.ReportBuildQuery{
 		TeamID: teamID(r), From: from, To: to, Now: userNow(r), Location: userLoc(r),
-		GroupBy: tpl.GroupBy, Billable: tpl.Billable, ProjectID: projectID, ClientID: clientID,
+		GroupBy: tpl.GroupBy, Billable: tpl.Billable && !hoursOnly, SkipMoney: hoursOnly, ProjectID: projectID, ClientID: clientID,
 		Labels: appmodel.ReportLabels{
 			Uncategorized: i18n.T(resolveLang(r), "dash.uncategorized"),
 			Unassigned:    i18n.T(resolveLang(r), "report.unassigned"),
@@ -254,7 +255,7 @@ func (s *Server) handleReports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data.SavedReports = savedReportViews(reports)
-	data.CanManage = canManage(r)
+	data.CanManage = canPlan(r)
 	data.MeID = authenticatedUserID(r)
 	s.renderPageForRequest(w, r, "Reports", "reports", &data)
 }
@@ -424,17 +425,20 @@ func activityDetail(lang i18n.Lang, row appmodel.ReportAggregateRow) string {
 	return strings.Join(parts, ", ")
 }
 
-// leadReportKey marks a report opened by a project's lead, who sees the
-// project's hours but not the money.
+// leadReportKey marks a report that must stay hours-only. It is used for a
+// project's lead and for a project manager, neither of whom may read money.
 type leadReportKey struct{}
 
-// reportAccess opens a report to whoever reads the money, and to the lead of
-// the project the report is narrowed to: the person who answers to the
-// client for that project's hours.
+// reportAccess opens a report to whoever reads the money, to a project
+// manager, and to the lead of the project the report is narrowed to.
 func (s *Server) reportAccess(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if canReadFinance(r) {
 			h(w, r)
+			return
+		}
+		if canPlan(r) {
+			h(w, r.WithContext(context.WithValue(r.Context(), leadReportKey{}, true)))
 			return
 		}
 		if projectID, err := strconv.ParseInt(r.URL.Query().Get("project_id"), 10, 64); err == nil && projectID > 0 {
@@ -457,12 +461,12 @@ func leadReport(r *http.Request) bool {
 	return lead
 }
 
-// withoutMoney strips the rates and amounts from a report for a lead.
+// withoutMoney strips the rates and amounts from an hours-only report.
 func withoutMoney(vm *reportVM) {
 	vm.Template.Billable = false
 	vm.TotalAmount, vm.TotalCents = "", 0
 	for i := range vm.Rows {
-		vm.Rows[i].Rate, vm.Rows[i].Amount = "", ""
+		vm.Rows[i].Rate, vm.Rows[i].Amount, vm.Rows[i].Currency = "", "", ""
 		vm.Rows[i].RateCents, vm.Rows[i].AmountCents = 0, 0
 	}
 }

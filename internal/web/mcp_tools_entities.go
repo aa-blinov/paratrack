@@ -543,7 +543,7 @@ var mcpEntityTools = []mcpTool{
 			}
 			result, err := s.services.ReportBuilder.Build(c.ctx, appmodel.ReportBuildQuery{
 				TeamID: c.teamID, From: from, To: last.AddDate(0, 0, 1), Now: c.now,
-				GroupBy: appmodel.ReportGroupActivity, Labels: appmodel.ReportLabels{
+				GroupBy: appmodel.ReportGroupActivity, SkipMoney: true, Labels: appmodel.ReportLabels{
 					Uncategorized: i18n.T(c.lang, "dash.uncategorized"),
 				},
 			})
@@ -677,7 +677,7 @@ type mcpProjectView struct {
 	Archived          bool   `json:"archived"`
 	Billable          bool   `json:"billable"`
 	ClientID          int64  `json:"client_id"`
-	BillableRateCents *int   `json:"billable_rate_cents"`
+	BillableRateCents *int   `json:"billable_rate_cents,omitempty"`
 }
 
 type mcpActivity struct {

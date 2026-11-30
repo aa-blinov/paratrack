@@ -36,6 +36,8 @@ type Reader interface {
 	// OutstandingCents is what issued invoices still owe: the other half of
 	// the money line on the overview (FIN-04).
 	OutstandingCents(ctx context.Context, teamID int64) (int, string, error)
+	ListInvoicePaymentBatches(context.Context, int64) ([]appmodel.InvoicePaymentBatchView, error)
+	ListPaymentLedger(context.Context, appmodel.InvoiceExportQuery) ([]appmodel.PaymentLedgerRow, error)
 	// InvoicePackageDraw is what an issued document took from a client's
 	// prepaid hours (FIN-20).
 	InvoicePackageDraw(context.Context, appmodel.InvoiceLookupQuery) (*appmodel.InvoicePackageDraw, error)
@@ -65,6 +67,9 @@ type Writer interface {
 	UpdateInvoiceMetaAndProjectClient(context.Context, appmodel.InvoiceDraftUpdateRequest) error
 	RecordInvoicePayment(context.Context, appmodel.InvoicePaymentRequest) (bool, error)
 	ReverseInvoicePayment(context.Context, appmodel.InvoicePaymentReverseRequest) error
+	RecordInvoicePaymentBatch(context.Context, appmodel.InvoicePaymentBatchRequest) (appmodel.InvoicePaymentBatchResult, error)
+	AllocateInvoicePaymentBatch(context.Context, appmodel.InvoicePaymentAllocationRequest) (appmodel.InvoicePaymentBatchResult, error)
+	ReverseInvoicePaymentBatch(context.Context, appmodel.InvoicePaymentBatchReverseRequest) error
 	VoidInvoice(context.Context, appmodel.InvoiceVoidRequest) error
 	SetPaymentURL(context.Context, appmodel.InvoicePaymentLinkSaveRequest) error
 	AssignUnassignedActivityForBilling(context.Context, appmodel.AssignActivityProjectRequest) error

@@ -29,6 +29,8 @@ export type AppSidebarShell = {
   requestPath: string
   csrfToken: string
   canManage: boolean
+  canPlan?: boolean
+  canReadTeam?: boolean
   canReadFinance?: boolean
   mods: Record<string, boolean> | null
   /** The phone bar's four tabs, as chosen on the Interface page. */
@@ -87,7 +89,7 @@ const groups: Array<{ key: NavGroup; label: string }> = [
 const financeKeys = new Set(["invoices", "payroll", "reports"])
 
 export function available(item: ShellNavItem, shell: AppSidebarShell) {
-  const open = !item.manage || shell.canManage || (shell.canReadFinance === true && financeKeys.has(item.key))
+  const open = !item.manage || shell.canManage || (shell.canReadFinance === true && financeKeys.has(item.key)) || (shell.canPlan === true && item.key === "reports")
   // A desk of several workspaces is shown to whoever keeps books somewhere.
   if (item.accountant && !(shell.userTeams ?? []).some(team => team.role === "accountant")) return false
   // Clients matter to a space that bills or sells; a personal one without

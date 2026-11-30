@@ -8,6 +8,7 @@ require (
 	github.com/getsentry/sentry-go v0.50.0
 	github.com/go-pdf/fpdf v0.9.0
 	github.com/jackc/pgx/v5 v5.12.0
+	github.com/jacoelho/xsd v0.6.19
 	github.com/stripe/stripe-go/v87 v87.2.0
 	golang.org/x/crypto v0.58.0
 	rsc.io/qr v0.2.0

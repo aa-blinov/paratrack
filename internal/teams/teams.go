@@ -23,6 +23,9 @@ const (
 
 	RoleAccountant = model.TeamRoleAccountant
 
+	// RoleProjectManager plans work and reads team time without money access.
+	RoleProjectManager = model.TeamRoleProjectManager
+
 	// RoleViewer reads the workspace and never writes to it, and does not
 	// track time (ADM-18).
 	RoleViewer = model.TeamRoleViewer

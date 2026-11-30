@@ -21,7 +21,7 @@ func (s *Server) buildStatsData(r *http.Request) (statsData, error) {
 	tagFilter := strings.TrimSpace(r.URL.Query().Get("tag"))
 	stats, err := s.services.ReportBuilder.BuildStats(r.Context(), appmodel.ReportStatsQuery{
 		TeamID: teamID(r), From: period.Start, To: period.End, Now: now,
-		PersonID: requestedReportPerson(r), IncludePeople: canManage(r),
+		PersonID: requestedReportPerson(r), IncludePeople: canReadTeam(r), SkipMoney: !canReadFinance(r),
 		ProjectSlug: projectFilter, Tag: tagFilter,
 		Uncategorized: i18n.T(resolveLang(r), "dash.uncategorized"),
 	})
@@ -73,22 +73,24 @@ func (s *Server) buildStatsData(r *http.Request) (statsData, error) {
 		ProjectFilter: projectFilter,
 		Sessions:      shown,
 		Total:         fmtDur(r, stats.Summary.TotalSeconds),
-		Unpriced:      stats.Summary.Unpriced,
 		SessionCount:  len(rows),
 		TagFilter:     tagFilter,
 		AllTagNames:   statsTagNames(stats.Tags),
 		SavedReports:  savedReportViews(savedReports),
 	}
-	if len(stats.Summary.Amounts) > 0 {
-		data.AmountTotal = moneyByCurrency(resolveLang(r), stats.Summary.Amounts)
-	}
-	var unpriced []string
-	for _, project := range stats.Summary.Projects {
-		if !project.Priced && project.Seconds > 0 {
-			unpriced = append(unpriced, fmt.Sprintf("%s (%s)", project.Name, fmtDur(r, project.Seconds)))
+	if canReadFinance(r) {
+		data.Unpriced = stats.Summary.Unpriced
+		if len(stats.Summary.Amounts) > 0 {
+			data.AmountTotal = moneyByCurrency(resolveLang(r), stats.Summary.Amounts)
 		}
+		var unpriced []string
+		for _, project := range stats.Summary.Projects {
+			if !project.Priced && project.Seconds > 0 {
+				unpriced = append(unpriced, fmt.Sprintf("%s (%s)", project.Name, fmtDur(r, project.Seconds)))
+			}
+		}
+		data.UnpricedNote = strings.Join(unpriced, ", ")
 	}
-	data.UnpricedNote = strings.Join(unpriced, ", ")
 	if tagFilter == "" {
 		count, secs, err := s.runningInStats(r, period, now, stats.PersonFilter, stats.Project.ID)
 		if err != nil {
@@ -111,7 +113,7 @@ func (s *Server) buildStatsData(r *http.Request) (statsData, error) {
 			data.Elsewhere = elsewhere
 		}
 	}
-	if canManage(r) {
+	if canReadTeam(r) {
 		week, err := s.teamWeekOf(r, now)
 		if err != nil {
 			return statsData{}, fmt.Errorf("build team week: %w", err)
@@ -183,7 +185,7 @@ func (s *Server) statsPeriodsWithTime(r *http.Request, now time.Time, projectSlu
 	}
 	stats, err := s.services.ReportBuilder.BuildStats(r.Context(), appmodel.ReportStatsQuery{
 		TeamID: teamID(r), From: widest.Start, To: now, Now: now,
-		PersonID: requestedReportPerson(r), IncludePeople: canManage(r),
+		PersonID: requestedReportPerson(r), IncludePeople: canReadTeam(r), SkipMoney: true,
 		ProjectSlug: projectSlug, Tag: tag,
 		Uncategorized: i18n.T(resolveLang(r), "dash.uncategorized"),
 	})
@@ -261,7 +263,7 @@ func (s *Server) buildGraphData(r *http.Request) (graphData, error) {
 }
 
 func requestedReportPerson(r *http.Request) int64 {
-	if !canManage(r) {
+	if !canReadTeam(r) {
 		return 0
 	}
 	id, _ := strconv.ParseInt(r.URL.Query().Get("person"), 10, 64)

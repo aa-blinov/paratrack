@@ -64,6 +64,28 @@ func (d *DB) ManagerIDs(ctx context.Context, teamID int64) ([]int64, error) {
 	return ids, rows.Err()
 }
 
+// PlannerIDs lists the people who answer for operational work: the owner,
+// administrators and project managers. Money reminders keep using ManagerIDs.
+func (d *DB) PlannerIDs(ctx context.Context, teamID int64) ([]int64, error) {
+	rows, err := d.sql.QueryContext(ctx,
+		`SELECT user_id FROM memberships WHERE team_id = ? AND role IN ('owner', 'admin', 'project_manager')
+		 UNION
+		 SELECT owner_id FROM teams WHERE id = ?`, teamID, teamID)
+	if err != nil {
+		return nil, fmt.Errorf("list planners: %w", err)
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 // TeamIDs lists every workspace, for the periodic checks.
 func (d *DB) TeamIDs(ctx context.Context) ([]int64, error) {
 	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM teams ORDER BY id`)

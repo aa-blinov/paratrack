@@ -348,7 +348,7 @@ func formatHoursDecimal(seconds int) string {
 }
 
 // paymentLedgerCSVHeader is the column order of the received-payments ledger.
-var paymentLedgerCSVHeader = []string{"paid_on", "invoice", "client", "client_inn", "amount", "currency", "source", "note"}
+var paymentLedgerCSVHeader = []string{"paid_on", "invoice", "client", "client_inn", "amount", "currency", "source", "note", "payment_id", "allocated", "unallocated"}
 
 // writePaymentLedgerCSV writes one row per received payment, amounts decimal
 // in the invoice's currency.
@@ -361,9 +361,14 @@ func writePaymentLedgerCSV(w io.Writer, rows []appmodel.PaymentLedgerRow, d csvD
 		return err
 	}
 	for _, row := range rows {
+		paymentID := ""
+		if row.PaymentID > 0 {
+			paymentID = strconv.FormatInt(row.PaymentID, 10)
+		}
 		if err := out.Write([]string{
 			d.date(row.PaidOn), row.InvoiceNumber, csvNeutralizeCell(row.Client), d.digits(row.ClientINN),
 			d.number(money.FormatCents(row.AmountCents)), row.Currency, d.source(row.Source), csvNeutralizeCell(row.Note),
+			paymentID, d.number(money.FormatCents(row.AllocatedCents)), d.number(money.FormatCents(row.UnallocatedCents)),
 		}); err != nil {
 			return err
 		}

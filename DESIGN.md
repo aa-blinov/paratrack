@@ -263,7 +263,10 @@ JetBrains Mono with `tabular-nums`.
 - **Running timers on the dashboard:** a list of live lines, one per activity,
   each with its own pause and stop. On a phone the line's actions sit under its
   meta line, flush left; on a wide screen they sit at the right of the line.
-  Several activities can run at once; «Только эта» pauses the others.
+  Several activities can run at once; «Только эта» pauses the others. While any
+  timer is open the start form collapses to `Новый таймер` and `Быстрый старт`.
+  Two or more open timers show the sum of their tracked durations beside the
+  unique time without overlaps, in the same mono figures as the rows.
 - **Running timer on a phone:** a bar above the tab bar on every page but the
   dashboard, with the running timer and its pause and stop controls. Its
   controls are 48dp.

@@ -39,6 +39,10 @@ func (s *Server) payrollErrorMessage(r *http.Request, err error) string {
 		return "no paid members with tracked time in that period"
 	case errors.Is(err, appmodel.ErrInvalidPayrollPeriod):
 		return "payroll period must end after it starts"
+	case errors.Is(err, appmodel.ErrInvalidPayrollWeek):
+		return i18n.T(resolveLang(r), "pay.weekOutside")
+	case errors.Is(err, model.ErrPayrollChanged):
+		return i18n.T(resolveLang(r), "pay.previewChanged")
 	case errors.Is(err, appmodel.ErrInvalidPayrollTeam), errors.Is(err, model.ErrNotFound):
 		return "pay run not found"
 	case errors.Is(err, appmodel.ErrForbidden), errors.Is(err, model.ErrForbidden):
@@ -94,6 +98,8 @@ func (s *Server) handlePayroll(w http.ResponseWriter, r *http.Request) {
 		data.Overlap = q.Get("overlap")
 		data.DefStart, data.DefEnd, data.DefNotes = q.Get("start"), q.Get("end"), q.Get("notes")
 		data.DefUserIDs = parseIDsParam(q.Get("user_ids"))
+		data.DefExcludedWeeks = q["excluded_week"]
+		data.DefExpect = q.Get("expect")
 	}
 	if q := r.URL.Query(); q.Get("overlap") == "" {
 		if _, err := time.Parse("2006-01-02", q.Get("start")); err == nil {
@@ -249,11 +255,22 @@ type payrollPreviewResponse struct {
 	PaidHours     string                  `json:"paidHours"`
 	PaidAmount    string                  `json:"paidAmount"`
 	Overlaps      []payrollPreviewOverlap `json:"overlaps"`
+	PaidRuns      []payrollPreviewOverlap `json:"paidRuns"`
+	Weeks         []payrollPreviewWeek    `json:"weeks"`
+	Fingerprint   string                  `json:"fingerprint"`
 }
 
 type payrollPreviewOverlap struct {
 	ID     int64  `json:"id"`
 	Number string `json:"number"`
+}
+
+type payrollPreviewWeek struct {
+	Date      string `json:"date"`
+	Last      string `json:"last"`
+	Label     string `json:"label"`
+	Included  bool   `json:"included"`
+	PaidUsers int    `json:"paidUsers"`
 }
 
 func (payrollPreviewResponse) isJSONResponse() {}
@@ -277,10 +294,29 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 		}
 		userIDs = append(userIDs, id)
 	}
-	lines, err := s.services.Payroll.PreviewLines(r.Context(), teamID(r), start, end, userIDs)
+	var excluded []time.Time
+	for _, raw := range r.URL.Query()["excluded_week"] {
+		week, err := time.ParseInLocation("2006-01-02", raw, loc)
+		if err != nil {
+			http.Error(w, i18n.T(resolveLang(r), "err.badDate"), http.StatusBadRequest)
+			return
+		}
+		excluded = append(excluded, week)
+	}
+	preview, err := s.services.Payroll.PreviewSelection(r.Context(), appmodel.PayrollPreviewRequest{
+		TeamID: teamID(r), Start: start, End: end, UserIDs: userIDs, ExcludedWeeks: excluded,
+	})
 	if err != nil {
+		if errors.Is(err, appmodel.ErrInvalidPayrollWeek) {
+			http.Error(w, i18n.T(resolveLang(r), "pay.weekOutside"), http.StatusBadRequest)
+			return
+		}
 		s.writeInternalError(w, err)
 		return
+	}
+	selected := map[int64]bool{}
+	for _, id := range userIDs {
+		selected[id] = true
 	}
 	now := userNow(r)
 	unapproved, err := s.services.Payroll.UnapprovedPayrollSessions(r.Context(), teamID(r), start, end)
@@ -288,8 +324,12 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 		s.writeInternalError(w, err)
 		return
 	}
+	blockedSeconds, blockedAmount := 0, 0
 	unapprovedByUser := map[int64]int{}
 	for _, item := range unapproved {
+		if len(selected) > 0 && !selected[item.Session.UserID] {
+			continue
+		}
 		seconds := item.Session.TrackedSecondsInWindow(start, end, now)
 		if seconds <= 0 {
 			continue
@@ -299,108 +339,42 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 			s.writeInternalError(w, err)
 			return
 		}
-	}
-	rateByUser := map[int64]int{}
-	for _, line := range lines {
-		if line.RateCents > 0 {
-			rateByUser[line.UserID] = line.RateCents
-		}
-	}
-	overlaps, err := s.services.Payroll.PreviewOverlaps(r.Context(), teamID(r), start, end, userIDs)
-	if err != nil {
-		s.writeInternalError(w, err)
-		return
-	}
-	selected := map[int64]bool{}
-	for _, id := range userIDs {
-		selected[id] = true
-	}
-	paidSecondsByUser := map[int64]int{}
-	paidAmountByUser := map[int64]int{}
-	for _, run := range overlaps {
-		if run.Status != "paid" || run.PeriodStart.Before(start) || run.PeriodEnd.After(end) {
-			continue
-		}
-		details, err := s.services.Payroll.GetRun(r.Context(), teamID(r), run.ID)
+		blockedSeconds, err = money.AddInt(blockedSeconds, seconds)
 		if err != nil {
 			s.writeInternalError(w, err)
 			return
 		}
-		for _, line := range details.Lines {
-			if len(selected) > 0 && !selected[line.UserID] {
-				continue
-			}
-			if line.Seconds > 0 {
-				paidSecondsByUser[line.UserID], err = money.AddInt(paidSecondsByUser[line.UserID], line.Seconds)
-				if err != nil {
-					s.writeInternalError(w, err)
-					return
-				}
-			}
-			if line.AmountCents > 0 {
-				paidAmountByUser[line.UserID], err = money.AddCents(paidAmountByUser[line.UserID], line.AmountCents)
-				if err != nil {
-					s.writeInternalError(w, err)
-					return
-				}
-			}
-		}
-	}
-	blockedSeconds, blockedAmount := 0, 0
-	for userID, seconds := range unapprovedByUser {
-		if blockedSeconds, err = money.AddInt(blockedSeconds, seconds); err != nil {
-			s.writeInternalError(w, err)
-			return
-		}
-		if rate := rateByUser[userID]; rate > 0 {
-			cents, err := money.PriceCents(seconds, rate)
+		if item.RateCents > 0 {
+			cents, err := money.PriceCents(seconds, item.RateCents)
 			if err != nil {
 				s.writeInternalError(w, err)
 				return
 			}
-			if blockedAmount, err = money.AddCents(blockedAmount, cents); err != nil {
+			blockedAmount, err = money.AddCents(blockedAmount, cents)
+			if err != nil {
 				s.writeInternalError(w, err)
 				return
 			}
-		}
-	}
-	paidSeconds, paidAmount := 0, 0
-	for _, seconds := range paidSecondsByUser {
-		if paidSeconds, err = money.AddInt(paidSeconds, seconds); err != nil {
-			s.writeInternalError(w, err)
-			return
-		}
-	}
-	for _, cents := range paidAmountByUser {
-		if paidAmount, err = money.AddCents(paidAmount, cents); err != nil {
-			s.writeInternalError(w, err)
-			return
 		}
 	}
 	seconds, amount := 0, 0
-	for _, line := range lines {
-		lineSeconds, lineAmount := line.Seconds, line.AmountCents
-		if line.RateCents > 0 {
-			lineSeconds = max(0, lineSeconds-unapprovedByUser[line.UserID]-paidSecondsByUser[line.UserID])
-			lineAmount, err = money.PriceCents(lineSeconds, line.RateCents)
+	for _, line := range preview.Lines {
+		lineAmount := line.AmountCents
+		if line.RateCents == 0 && lineAmount > 0 && unapprovedByUser[line.UserID] > 0 {
+			blockedAmount, err = money.AddCents(blockedAmount, lineAmount)
 			if err != nil {
 				s.writeInternalError(w, err)
 				return
 			}
-		} else if line.AmountCents > 0 && unapprovedByUser[line.UserID] > 0 {
-			if blockedAmount, err = money.AddCents(blockedAmount, line.AmountCents); err != nil {
-				s.writeInternalError(w, err)
-				return
-			}
-			lineAmount = 0
-		} else if line.AmountCents > 0 && paidAmountByUser[line.UserID] > 0 {
 			lineAmount = 0
 		}
-		if seconds, err = money.AddInt(seconds, lineSeconds); err != nil {
+		seconds, err = money.AddInt(seconds, line.Seconds)
+		if err != nil {
 			s.writeInternalError(w, err)
 			return
 		}
-		if amount, err = money.AddCents(amount, lineAmount); err != nil {
+		amount, err = money.AddCents(amount, lineAmount)
+		if err != nil {
 			s.writeInternalError(w, err)
 			return
 		}
@@ -410,17 +384,31 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 		currency = settings.Currency
 	}
 	lang := resolveLang(r)
-	response := payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines), Overlaps: []payrollPreviewOverlap{}}
+	response := payrollPreviewResponse{
+		Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency),
+		Lines: len(preview.Lines), Overlaps: []payrollPreviewOverlap{}, PaidRuns: []payrollPreviewOverlap{},
+		Weeks: []payrollPreviewWeek{}, Fingerprint: preview.Fingerprint,
+	}
 	if blockedSeconds > 0 {
 		response.BlockedHours = fmtHoursL(lang, money.HoursHundredths(blockedSeconds))
 		response.BlockedAmount = moneyL(lang, blockedAmount, currency)
 	}
-	if paidSeconds > 0 || paidAmount > 0 {
-		response.PaidHours = fmtHoursL(lang, money.HoursHundredths(paidSeconds))
-		response.PaidAmount = moneyL(lang, paidAmount, currency)
+	if preview.PaidSeconds > 0 || preview.PaidAmount > 0 {
+		response.PaidHours = fmtHoursL(lang, money.HoursHundredths(preview.PaidSeconds))
+		response.PaidAmount = moneyL(lang, preview.PaidAmount, currency)
 	}
-	for _, run := range overlaps {
+	for _, run := range preview.Overlaps {
 		response.Overlaps = append(response.Overlaps, payrollPreviewOverlap{ID: run.ID, Number: run.Number})
+	}
+	for _, run := range preview.PaidRuns {
+		response.PaidRuns = append(response.PaidRuns, payrollPreviewOverlap{ID: run.ID, Number: run.Number})
+	}
+	for _, week := range preview.Weeks {
+		response.Weeks = append(response.Weeks, payrollPreviewWeek{
+			Date: week.Start.Format("2006-01-02"), Last: week.Start.AddDate(0, 0, 6).Format("2006-01-02"),
+			Label:    periodSpan(lang, fmtDay(lang, week.Start), fmtDay(lang, week.Start.AddDate(0, 0, 6))),
+			Included: week.Included, PaidUsers: week.PaidUsers,
+		})
 	}
 	s.writeJSON(w, response)
 }
@@ -448,16 +436,18 @@ type payrollMemberOption struct {
 
 type payrollPage struct {
 	pageData
-	PayrollReact bool
-	Items        []payrollSummary
-	Members      []payrollMemberOption
-	DefStart     string
-	DefEnd       string
-	DefNotes     string
-	DefUserIDs   []int64
-	Overlap      string // runs whose period this one overlaps, "PAY-…, PAY-…"
-	Flash        string
-	FlashOK      bool
+	PayrollReact     bool
+	Items            []payrollSummary
+	Members          []payrollMemberOption
+	DefStart         string
+	DefEnd           string
+	DefNotes         string
+	DefUserIDs       []int64
+	DefExcludedWeeks []string
+	DefExpect        string
+	Overlap          string // runs whose period this one overlaps, "PAY-…, PAY-…"
+	Flash            string
+	FlashOK          bool
 	// ClosedMonths are the months the workspace closed as a whole (FIN-25),
 	// newest first: what they hold is fixed until a manager reopens them.
 	ClosedMonths []payrollClosedMonth
@@ -480,6 +470,18 @@ type payrollWeekHint struct {
 }
 
 func (p *payrollPage) setCSRF(t string) { p.pageData.setCSRF(t) }
+
+func parsePayrollExcludedWeeks(r *http.Request) ([]time.Time, error) {
+	var out []time.Time
+	for _, raw := range r.PostForm["excluded_week"] {
+		week, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(raw), userLoc(r))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, week)
+	}
+	return out, nil
+}
 
 // handlePayrollCreate generates a pay run from tracked time.
 func (s *Server) handlePayrollCreate(w http.ResponseWriter, r *http.Request) {
@@ -504,16 +506,28 @@ func (s *Server) handlePayrollCreate(w http.ResponseWriter, r *http.Request) {
 	confirm := r.PostForm.Get("confirm") != ""
 	if confirm && reason == "" {
 		q := url.Values{"start": {startStr}, "end": {endStr}, "notes": {notes}}
+		for _, week := range r.PostForm["excluded_week"] {
+			q.Add("excluded_week", week)
+		}
+		if expect := strings.TrimSpace(r.PostForm.Get("expect")); expect != "" {
+			q.Set("expect", expect)
+		}
 		http.Redirect(w, r, "/payroll?"+q.Encode()+"&flash="+encodeFlash(false, i18n.T(resolveLang(r), "pay.overlapNeedsReason")), http.StatusSeeOther)
 		return
 	}
 	// The overlap warning and draft creation share the store transaction, so
 	// concurrent requests cannot both pass a stale preflight check.
 	userIDs := parsePostFormIDs(r.PostForm["user_id"])
+	excluded, err := parsePayrollExcludedWeeks(r)
+	if err != nil {
+		http.Redirect(w, r, "/payroll?flash="+encodeFlash(false, i18n.T(resolveLang(r), "pay.weekOutside")), http.StatusSeeOther)
+		return
+	}
+	expect := strings.TrimSpace(r.PostForm.Get("expect"))
 	run, overlaps, err := s.services.Payroll.CreateRun(operationContext(r), appmodel.PayrollDraftRequest{
 		TeamID: teamID(r), CallerID: authenticatedUserID(r), Notes: notes,
 		Start: start, End: end, ConfirmOverlap: r.PostForm.Get("confirm") != "",
-		UserIDs: userIDs,
+		UserIDs: userIDs, ExcludedWeeks: excluded, Expect: expect,
 	})
 	if err == nil && len(overlaps) > 0 {
 		clash := make([]string, 0, len(overlaps))
@@ -523,6 +537,12 @@ func (s *Server) handlePayrollCreate(w http.ResponseWriter, r *http.Request) {
 		q := url.Values{"overlap": {strings.Join(clash, ", ")}, "start": {startStr}, "end": {endStr}, "notes": {notes}}
 		if len(userIDs) > 0 {
 			q.Set("user_ids", joinIDs(userIDs))
+		}
+		for _, week := range excluded {
+			q.Add("excluded_week", week.In(userLoc(r)).Format("2006-01-02"))
+		}
+		if expect != "" {
+			q.Set("expect", expect)
 		}
 		http.Redirect(w, r, "/payroll?"+q.Encode(), http.StatusSeeOther)
 		return
@@ -557,7 +577,7 @@ func (s *Server) handlePayrollDetail(w http.ResponseWriter, r *http.Request) {
 	run, lines := details.Run, details.Lines
 	lang := string(resolveLang(r))
 	loc := userLoc(r)
-	days := runDays(run.PeriodStart.In(loc), run.PeriodEnd.In(loc))
+	days := payrollRunDays(run, details.IncludedWeeks, loc)
 	var tracked map[int64][]int
 	var byProject map[int64]map[int64]int
 	projectNames := map[int64]string{}
@@ -644,7 +664,7 @@ func (s *Server) handlePayrollDetail(w http.ResponseWriter, r *http.Request) {
 		Members: members, RecalcPreview: preview,
 		Run: payrollVM{
 			ID: run.ID, Number: run.Number, Status: run.Status, Notes: run.Notes,
-			PaidOn: paymentDay(resolveLang(r), run.PaidOn), TodayISO: userNow(r).Format("2006-01-02"),
+			PaidOn: paymentDay(resolveLang(r), run.PaidOn), TodayISO: paymentToday(r),
 			PeriodLabel: periodSpan(resolveLang(r), fmtDate(resolveLang(r), run.PeriodStart.In(loc)), fmtDate(resolveLang(r), run.PeriodEnd.In(loc).AddDate(0, 0, -1))),
 			Lines:       vms, Total: moneyL(resolveLang(r), details.TotalCents, run.Currency), TotalCents: details.TotalCents,
 			Hours: fmtHoursL(resolveLang(r), details.TotalHoursHundredths),
@@ -688,6 +708,30 @@ type payrollProjectVM struct {
 // maxPayrollBreakdownDays keeps the per-day query bounded: a run longer than this shows
 // its totals only.
 const maxPayrollBreakdownDays = 370
+
+func payrollRunDays(run model.PayrollRun, included []time.Time, loc *time.Location) []time.Time {
+	if len(included) == 0 {
+		return runDays(run.PeriodStart.In(loc), run.PeriodEnd.In(loc))
+	}
+	var days []time.Time
+	for _, week := range included {
+		from := week.In(loc)
+		if from.Before(run.PeriodStart.In(loc)) {
+			from = run.PeriodStart.In(loc)
+		}
+		to := week.In(loc).AddDate(0, 0, 7)
+		if to.After(run.PeriodEnd.In(loc)) {
+			to = run.PeriodEnd.In(loc)
+		}
+		for day := from; day.Before(to); day = day.AddDate(0, 0, 1) {
+			if len(days) >= maxPayrollBreakdownDays {
+				return nil
+			}
+			days = append(days, day)
+		}
+	}
+	return days
+}
 
 // runDays lists the days a run covers. PeriodEnd is exclusive.
 func runDays(start, end time.Time) []time.Time {

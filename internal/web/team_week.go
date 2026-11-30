@@ -93,8 +93,8 @@ func (s *Server) teamWeekOf(r *http.Request, now time.Time) (*teamWeekView, erro
 	sort.SliceStable(people, func(i, j int) bool { return people[i].Name < people[j].Name })
 	// Each person's own working week: a day they do not work is not a shortfall.
 	workDaysByID := map[int64]string{}
-	if snapshot, err := s.services.MemberAdmin.Management(r.Context(), teamID(r)); err == nil {
-		for _, ps := range snapshot.PaySettings {
+	if settings, err := s.services.MemberAdmin.Planning(r.Context(), teamID(r)); err == nil {
+		for _, ps := range settings {
 			workDaysByID[ps.UserID] = ps.WorkDays
 		}
 	}

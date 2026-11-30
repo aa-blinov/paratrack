@@ -715,6 +715,8 @@ def main() -> int:
                           has=page.locator('input[name="minutes"]')).count() >= 7)
         page.set_viewport_size({"width": 320, "height": 900})
         page.goto(BASE + "/")
+        if page.locator("[data-new-timer]").count():
+            page.locator("[data-new-timer]").click()
         project_picker = page.locator('#project_id')
         project_picker.evaluate("el => { el.style.maxWidth = '10rem'; el.title = 'A very long project name for the new timer'; }")
         check("long project selection stays inside the 320px dashboard",
@@ -1389,6 +1391,7 @@ def main() -> int:
 
         # A rejected start must not discard what the person typed.
         page.goto(BASE + "/")
+        page.locator('[data-new-timer]').click()
         page.route('**/api/start', lambda route: route.fulfill(status=400, body='Rejected start'))
         page.fill('#activity', 'keep-my-entry-on-error')
         with page.expect_response('**/api/start') as rejected_start:
@@ -1402,6 +1405,8 @@ def main() -> int:
         # inferred from design tokens (axe does not check placeholder text).
         for theme in ('paratrack-light', 'paratrack-dark'):
             page.goto(BASE + '/')
+            if page.locator('[data-new-timer]').count():
+                page.locator('[data-new-timer]').click()
             page.evaluate('(theme) => document.documentElement.dataset.theme = theme', theme)
             ratio = page.locator('#activity').evaluate('''e => {
               const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});

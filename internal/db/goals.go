@@ -40,7 +40,7 @@ func (d *DB) UpsertGoalsForManager(ctx context.Context, request appmodel.GoalSet
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID); err != nil {
 		return nil, err
 	}
 	name := strings.TrimSpace(request.ActivityName)
@@ -126,7 +126,7 @@ func (d *DB) DeleteGoalsForManager(ctx context.Context, request appmodel.GoalUns
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID); err != nil {
 		return 0, err
 	}
 	name := strings.TrimSpace(request.ActivityName)

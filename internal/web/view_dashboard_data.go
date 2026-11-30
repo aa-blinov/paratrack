@@ -90,6 +90,15 @@ func buildDashboardData(r *http.Request, now time.Time, snapshot appmodel.Dashbo
 		data.Owed = moneyL(langValue, snapshot.OwedCents, snapshot.OwedCurrency)
 	}
 	data.TodayTotal = fmtDur(r, snapshot.TodayTotalSeconds)
+	data.ActiveSumSecs = snapshot.ActiveSumSeconds
+	data.ActiveUnionSecs = snapshot.ActiveUnionSeconds
+	data.ActiveOverlapSecs = snapshot.ActiveOverlapSeconds
+	data.ActiveUnionExact = snapshot.ActiveUnionExact
+	data.ActiveSumTotal = fmtDur(r, snapshot.ActiveSumSeconds)
+	if snapshot.ActiveUnionExact {
+		data.ActiveUnionTotal = fmtDur(r, snapshot.ActiveUnionSeconds)
+		data.ActiveOverlapTotal = fmtDur(r, snapshot.ActiveOverlapSeconds)
+	}
 	data.DayNormLabel = fmtDur(r, dayNormSeconds)
 	data.TodaySecs = snapshot.TodayTotalSeconds
 	data.TopToday = shortSummary(snapshot.TopActivityName)
@@ -101,7 +110,7 @@ func buildDashboardData(r *http.Request, now time.Time, snapshot appmodel.Dashbo
 		data.Goals[i].Lang = lang
 		data.Goals[i].PeriodRangeLabel = periodRangeLabel(data.Goals[i].Period, langValue)
 	}
-	data.GoalsVM = goalsListVM{Lang: lang, Goals: data.Goals}
+	data.GoalsVM = goalsListVM{Lang: lang, Goals: data.Goals, CanManage: canPlan(r)}
 	return data, nil
 }
 

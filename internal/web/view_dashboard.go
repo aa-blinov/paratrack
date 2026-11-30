@@ -71,6 +71,15 @@ type dashboardData struct {
 	RunningCount int
 	PausedCount  int
 	TodayTotal   string
+	// Open-timer totals for the current local day. Union is omitted when a
+	// legacy timer does not have enough pause history to reconstruct it.
+	ActiveSumTotal     string
+	ActiveUnionTotal   string
+	ActiveOverlapTotal string
+	ActiveSumSecs      int
+	ActiveUnionSecs    int
+	ActiveOverlapSecs  int
+	ActiveUnionExact   bool
 	// DayNormLabel is the daily norm shown beside today's total ("6 ч").
 	DayNormLabel string
 	TodaySecs    int // seed for the live-ticking «учтено»

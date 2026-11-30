@@ -382,7 +382,7 @@ func (d *DB) CopyScheduleWeek(ctx context.Context, request appmodel.ScheduleCopy
 		return result, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, teamID, request.ActorID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, teamID, request.ActorID); err != nil {
 		return result, err
 	}
 	var lockedID int64
@@ -520,7 +520,7 @@ func (d *DB) SetScheduleAdminMinutes(ctx context.Context, request appmodel.Sched
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.ActorID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.ActorID); err != nil {
 		return err
 	}
 	result, err := tx.ExecContext(ctx,
@@ -660,7 +660,7 @@ func scheduleDay(day time.Time) string { return day.Format("2006-01-02") }
 // project plan that project only. The lead must still be a member: a person
 // who left the workspace keeps no say in its plan.
 func authorizeSchedulePlan(ctx context.Context, tx *Tx, teamID, actorID, projectID int64) error {
-	_, _, err := lockTeamManager(ctx, tx, teamID, actorID)
+	_, _, err := lockTeamPlanner(ctx, tx, teamID, actorID)
 	if err == nil {
 		return nil
 	}

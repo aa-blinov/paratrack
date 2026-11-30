@@ -209,7 +209,7 @@ func mustDay(value string) time.Time {
 
 // projectStageRows builds the page's table out of the store's stages, priced at
 // the project's own rate: the same rate the invoice for that window will use.
-func projectStageRows(lang i18n.Lang, project model.Project, stages []model.ProjectStage, currency string) []projectStageRow {
+func projectStageRows(lang i18n.Lang, project model.Project, stages []model.ProjectStage, currency string, includeMoney bool) []projectStageRow {
 	rate := 0
 	if project.BillableRateCents != nil {
 		rate = *project.BillableRateCents
@@ -227,10 +227,10 @@ func projectStageRows(lang i18n.Lang, project model.Project, stages []model.Proj
 			LeftLabel:     packageHoursLabel(lang, stage.Left()),
 			Archived:      stage.Archived, Over: stage.Over(), Progress: stageProgress(stage),
 		}
-		if stage.AmountCents > 0 {
+		if includeMoney && stage.AmountCents > 0 {
 			row.AmountLabel = moneyL(lang, stage.AmountCents, currency)
 		}
-		if rate > 0 && stage.ActualSeconds > 0 {
+		if includeMoney && rate > 0 && stage.ActualSeconds > 0 {
 			if priced, err := money.PriceCents(stage.ActualSeconds, rate); err == nil {
 				row.ActualAmountLabel = moneyL(lang, priced, currency)
 			}

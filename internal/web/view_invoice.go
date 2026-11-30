@@ -166,19 +166,55 @@ type invoiceSummary struct {
 	Currency         string
 }
 
+type invoicePaymentBatchVM struct {
+	ID               int64
+	Date             string
+	Client           string
+	Currency         string
+	Total            string
+	Allocated        string
+	Unallocated      string
+	UnallocatedCents int
+	Note             string
+	Source           string
+	Reversed         bool
+	CanAllocate      bool
+	CanReverse       bool
+	Allocations      []invoicePaymentAllocationVM
+}
+
+type invoicePaymentAllocationVM struct {
+	InvoiceID     int64
+	InvoiceNumber string
+	Amount        string
+	Reversed      bool
+}
+
+type invoicePaymentInvoiceVM struct {
+	ID          int64
+	Number      string
+	Client      string
+	Currency    string
+	Outstanding string
+}
+
 type invoicesPage struct {
 	pageData
 	InvoicesReact bool
 	// Reconcile is the time worked against the invoices, for a window the manager chose (FIN-04).
-	Reconcile  *reconcileView
-	Items      []invoiceSummary
-	Projects   []invoiceProjectOpt
-	Prefill    invoiceProjectOpt
-	Unbilled   []unbilledView
-	Unassigned []unassignedActivityView
-	Billable   bool
-	DefStart   string
-	DefEnd     string
+	Reconcile        *reconcileView
+	Items            []invoiceSummary
+	Projects         []invoiceProjectOpt
+	Prefill          invoiceProjectOpt
+	Unbilled         []unbilledView
+	Unassigned       []unassignedActivityView
+	Billable         bool
+	DefStart         string
+	DefEnd           string
+	TodayISO         string
+	CanRecordPayment bool
+	PaymentBatches   []invoicePaymentBatchVM
+	PaymentInvoices  []invoicePaymentInvoiceVM
 	// Money still owed and money already collected, each grouped by currency.
 	// A client pays a number; this is the number to compare it against.
 	Outstanding    string
@@ -287,7 +323,7 @@ func (s *Server) invoiceVMFor(r *http.Request, id int64, includeStripeReadiness 
 	vm.RemainingCents = owed
 	vm.Remaining = inv.Status == "sent" && owed > 0
 	vm.PartialPaid = details.PaidCents > 0 && owed > 0
-	vm.TodayISO = userNow(r).Format("2006-01-02")
+	vm.TodayISO = paymentToday(r)
 	vm.Payments = make([]paymentVM, 0, len(details.Payments))
 	reversed := map[int64]bool{}
 	for _, p := range details.Payments {

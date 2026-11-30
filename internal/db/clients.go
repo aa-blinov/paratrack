@@ -447,7 +447,7 @@ func (d *DB) ClientProjects(ctx context.Context, query appmodel.ClientScopeQuery
 		return nil, ErrNotFound
 	}
 	rows, err := d.sql.QueryContext(ctx,
-		`SELECT `+projectColumns+` FROM projects
+		`SELECT id, slug, name, color, archived FROM projects
 		  WHERE team_id = ? AND client_id = ? ORDER BY archived ASC, name`,
 		query.TeamID, query.ClientID)
 	if err != nil {
@@ -456,14 +456,13 @@ func (d *DB) ClientProjects(ctx context.Context, query appmodel.ClientScopeQuery
 	defer rows.Close()
 	var out []appmodel.ClientProject
 	for rows.Next() {
-		p, err := scanProject(rows)
-		if err != nil {
+		var item appmodel.ClientProject
+		var archived int
+		if err := rows.Scan(&item.ID, &item.Slug, &item.Name, &item.Color, &archived); err != nil {
 			return nil, err
 		}
-		out = append(out, appmodel.ClientProject{
-			ID: p.ID, Slug: p.Slug, Name: p.Name, Color: p.Color, Archived: p.Archived,
-			BudgetCents: p.BudgetCents,
-		})
+		item.Archived = archived != 0
+		out = append(out, item)
 	}
 	return out, rows.Err()
 }

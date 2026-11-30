@@ -32,7 +32,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	data.OpenTasks = s.openTaskOptions(r)
 	data.Workday = s.workdayOf(r)
 	data.SectionsOpen, data.SectionsTotal = sectionsOpenFor(s.userModules(r), canManage(r))
-	data.SectionsPersonal = !canManage(r)
+	data.SectionsPersonal = !canReadTeam(r)
 	s.render(w, r, &data)
 }
 
@@ -60,8 +60,9 @@ func (s *Server) handleAPIDashboard(w http.ResponseWriter, r *http.Request) {
 	// Same as the page: without the counts the mode line lost «открыто N из M»
 	// on every refresh, and the dashboard refreshes each minute a timer runs.
 	data.SectionsOpen, data.SectionsTotal = sectionsOpenFor(s.userModules(r), canManage(r))
-	data.SectionsPersonal = !canManage(r)
+	data.SectionsPersonal = !canReadTeam(r)
 	data.setManage(canManage(r))
+	data.setPlan(canPlan(r))
 	data.setModules(s.userModules(r))
 	data.setWidgets(prefsOf(r).HiddenWidgets)
 	data.setCSRF(ensureCSRF(w, r))

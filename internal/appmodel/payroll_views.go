@@ -18,14 +18,16 @@ type PayrollRunSummary struct {
 type PayrollRunDetail struct {
 	Run                  model.PayrollRun
 	Lines                []model.PayrollLine
+	IncludedWeeks        []time.Time
 	TotalCents           int
 	TotalHoursHundredths int
 }
 
 // PayrollRunDetails joins one immutable payroll run with its line snapshot.
 type PayrollRunDetails struct {
-	Run   model.PayrollRun
-	Lines []model.PayrollLine
+	Run           model.PayrollRun
+	Lines         []model.PayrollLine
+	IncludedWeeks []time.Time
 }
 
 // UnapprovedPayrollSession is time a pay run cannot use yet, with the hourly

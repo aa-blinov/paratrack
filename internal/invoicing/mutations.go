@@ -277,6 +277,60 @@ func (s *Service) BookPayment(ctx context.Context, request appmodel.InvoicePayme
 	return settled, nil
 }
 
+// RecordPaymentBatch records one incoming payment and its initial allocations.
+func (s *Service) RecordPaymentBatch(ctx context.Context, request appmodel.InvoicePaymentBatchRequest) (appmodel.InvoicePaymentBatchResult, error) {
+	if request.TeamID <= 0 || request.CallerID <= 0 || request.AmountCents <= 0 {
+		return appmodel.InvoicePaymentBatchResult{}, ErrInvalidInvoice
+	}
+	if _, err := time.Parse("2006-01-02", request.PaidOn); err != nil {
+		return appmodel.InvoicePaymentBatchResult{}, model.ErrPaymentDate
+	}
+	request.ClientName = strings.TrimSpace(request.ClientName)
+	request.Currency = strings.TrimSpace(request.Currency)
+	request.Note = trimPaymentNote(request.Note)
+	result, err := s.writer.RecordInvoicePaymentBatch(ctx, request)
+	if err != nil {
+		return appmodel.InvoicePaymentBatchResult{}, fmt.Errorf("record invoice payment batch: %w", err)
+	}
+	return result, nil
+}
+
+// AllocatePaymentBatch assigns more of an incoming payment's remainder.
+func (s *Service) AllocatePaymentBatch(ctx context.Context, request appmodel.InvoicePaymentAllocationRequest) (appmodel.InvoicePaymentBatchResult, error) {
+	if request.TeamID <= 0 || request.CallerID <= 0 || request.BatchID <= 0 || len(request.Allocations) == 0 {
+		return appmodel.InvoicePaymentBatchResult{}, ErrInvalidInvoice
+	}
+	request.Note = trimPaymentNote(request.Note)
+	result, err := s.writer.AllocateInvoicePaymentBatch(ctx, request)
+	if err != nil {
+		return appmodel.InvoicePaymentBatchResult{}, fmt.Errorf("allocate invoice payment batch: %w", err)
+	}
+	return result, nil
+}
+
+// ReversePaymentBatch reverses a whole incoming payment and its allocations.
+func (s *Service) ReversePaymentBatch(ctx context.Context, request appmodel.InvoicePaymentBatchReverseRequest) error {
+	if request.TeamID <= 0 || request.CallerID <= 0 || request.BatchID <= 0 {
+		return ErrInvalidInvoice
+	}
+	request.Note = trimPaymentNote(request.Note)
+	if request.Note == "" {
+		return model.ErrPaymentReason
+	}
+	if err := s.writer.ReverseInvoicePaymentBatch(ctx, request); err != nil {
+		return fmt.Errorf("reverse invoice payment batch: %w", err)
+	}
+	return nil
+}
+
+func trimPaymentNote(note string) string {
+	note = strings.TrimSpace(note)
+	if runes := []rune(note); len(runes) > 200 {
+		note = string(runes[:200])
+	}
+	return note
+}
+
 // ReversePayment books a storno of a payment entered by mistake. The reason
 // is required: a reversal without one is a hole in the books.
 func (s *Service) ReversePayment(ctx context.Context, request appmodel.InvoicePaymentReverseRequest) error {

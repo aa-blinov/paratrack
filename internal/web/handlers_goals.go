@@ -32,7 +32,7 @@ func (s *Server) handleGoals(w http.ResponseWriter, r *http.Request) {
 		pageData:   pageData{Title: "Goals", Active: "goals", Lang: lang},
 		Activities: activityViews(snapshot.Activities, lang),
 		Goals:      gv,
-		GoalsVM:    goalsListVM{Lang: lang, Goals: gv},
+		GoalsVM:    goalsListVM{Lang: lang, Goals: gv, CanManage: canPlan(r)},
 	}
 	data.ReactApp = true
 	data.GoalsReact = true
@@ -202,6 +202,7 @@ func periodRangeLabel(period string, lang i18n.Lang) string {
 type exportPage struct {
 	pageData
 	ReportsEnabled     bool
+	CanReadReports     bool
 	CanExportWorkspace bool
 }
 

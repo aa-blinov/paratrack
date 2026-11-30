@@ -166,11 +166,29 @@ type ExportInvoice struct {
 
 // ExportInvoicePayment is one entry of an invoice's payment journal in the file.
 type ExportInvoicePayment struct {
-	PaidOn      string `json:"paid_on"`
-	AmountCents int    `json:"amount_cents"`
-	Note        string `json:"note"`
-	Source      string `json:"source"`
-	CreatedAt   string `json:"created_at"`
+	ID             int64  `json:"id"`
+	PaidOn         string `json:"paid_on"`
+	AmountCents    int    `json:"amount_cents"`
+	Note           string `json:"note"`
+	Source         string `json:"source"`
+	CreatedAt      string `json:"created_at"`
+	BatchID        int64  `json:"batch_id,omitempty"`
+	Reverses       int64  `json:"reverses,omitempty"`
+	CreatedByEmail string `json:"created_by_email,omitempty"`
+}
+
+type ExportInvoicePaymentBatch struct {
+	ID             int64  `json:"id"`
+	ClientID       int64  `json:"client_id,omitempty"`
+	ClientName     string `json:"client_name"`
+	Currency       string `json:"currency"`
+	PaidOn         string `json:"paid_on"`
+	AmountCents    int    `json:"amount_cents"`
+	Note           string `json:"note"`
+	Source         string `json:"source"`
+	CreatedAt      string `json:"created_at"`
+	CreatedByEmail string `json:"created_by_email,omitempty"`
+	Reverses       int64  `json:"reverses,omitempty"`
 }
 
 type ExportInvoiceLine struct {
@@ -566,9 +584,28 @@ func encodeExportInvoice(v appmodel.ExportInvoice) ExportInvoice {
 		}
 	}
 	for _, p := range v.Payments {
-		out.Payments = append(out.Payments, ExportInvoicePayment{PaidOn: p.PaidOn, AmountCents: p.AmountCents, Note: p.Note, Source: p.Source, CreatedAt: p.CreatedAt})
+		out.Payments = append(out.Payments, ExportInvoicePayment{
+			ID: p.ID, PaidOn: p.PaidOn, AmountCents: p.AmountCents, Note: p.Note, Source: p.Source, CreatedAt: p.CreatedAt,
+			BatchID: p.BatchID, Reverses: p.Reverses, CreatedByEmail: p.CreatedByEmail,
+		})
 	}
 	return out
+}
+
+func encodeExportInvoicePaymentBatch(v appmodel.ExportInvoicePaymentBatch) ExportInvoicePaymentBatch {
+	return ExportInvoicePaymentBatch{
+		ID: v.ID, ClientID: v.ClientID, ClientName: v.ClientName, Currency: v.Currency,
+		PaidOn: v.PaidOn, AmountCents: v.AmountCents, Note: v.Note, Source: v.Source,
+		CreatedAt: v.CreatedAt, CreatedByEmail: v.CreatedByEmail, Reverses: v.Reverses,
+	}
+}
+
+func decodeExportInvoicePaymentBatch(v ExportInvoicePaymentBatch) appmodel.ExportInvoicePaymentBatch {
+	return appmodel.ExportInvoicePaymentBatch{
+		ID: v.ID, ClientID: v.ClientID, ClientName: v.ClientName, Currency: v.Currency,
+		PaidOn: v.PaidOn, AmountCents: v.AmountCents, Note: v.Note, Source: v.Source,
+		CreatedAt: v.CreatedAt, CreatedByEmail: v.CreatedByEmail, Reverses: v.Reverses,
+	}
 }
 
 func decodeExportInvoice(v ExportInvoice) appmodel.ExportInvoice {
@@ -599,7 +636,10 @@ func decodeExportInvoice(v ExportInvoice) appmodel.ExportInvoice {
 		}
 	}
 	for _, p := range v.Payments {
-		out.Payments = append(out.Payments, appmodel.ExportInvoicePayment{PaidOn: p.PaidOn, AmountCents: p.AmountCents, Note: p.Note, Source: p.Source, CreatedAt: p.CreatedAt})
+		out.Payments = append(out.Payments, appmodel.ExportInvoicePayment{
+			ID: p.ID, PaidOn: p.PaidOn, AmountCents: p.AmountCents, Note: p.Note, Source: p.Source, CreatedAt: p.CreatedAt,
+			BatchID: p.BatchID, Reverses: p.Reverses, CreatedByEmail: p.CreatedByEmail,
+		})
 	}
 	return out
 }

@@ -23,6 +23,8 @@ import { filterInvoices } from "./invoice-filter"
 import { AccountantExport } from "./accountant-export"
 import { ClientLink } from "./client-link"
 import { ReconcileCard } from "./reconcile-card"
+import { PaymentBatches } from "./payment-batches"
+import { ExchangePackageCard } from "./exchange-package-card"
 
 function InvoiceStatus({ lang, status }: { lang: string; status: string }) {
   // The badge variant stays neutral on purpose: `variant` paints a utility
@@ -203,6 +205,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
   return <main className="mx-auto w-full max-w-6xl space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="type-page">{t(lang, "inv.title")}</h1></div>{data.CanManage && data.Items.length > 0 && <Button asChild size="sm" className="hidden sm:inline-flex"><a href="#new" onClick={() => openDisclosure("new")}><Plus aria-hidden="true" />{t(lang, "inv.generate")}</a></Button>}</header>
     {flash}
+    <PaymentBatches data={data} />
     {data.RequisitesEmpty && <p role="note" className="rounded-md border border-border bg-muted/40 p-3 text-sm">{t(lang, "inv.requisitesEmpty")} <a href="/settings/money#requisites" className="underline underline-offset-4">{t(lang, "inv.requisitesFill")}</a></p>}
 
     {rounding && <p data-rounding className="text-xs text-muted-foreground">{rounding}</p>}
@@ -408,6 +411,7 @@ export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
       <p className="text-xs text-muted-foreground">{t(lang, "inv.footNote")}</p>
     </CardContent></Card>
 
+    <ExchangePackageCard lang={lang} invoiceID={inv.ID} status={inv.Status} />
     <Card className="no-print"><CardHeader><CardTitle className="text-base">{t(lang, "inv.payments")}</CardTitle></CardHeader><CardContent className="space-y-4">
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div><dt className="text-xs text-muted-foreground">{t(lang, "inv.paidSoFar")}</dt><dd className="font-mono tabular-nums">{inv.PaidLabel}</dd></div>

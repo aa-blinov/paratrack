@@ -53,8 +53,8 @@ func (s *Service) NewInvite(ctx context.Context, request appmodel.TeamInviteCrea
 	if seat == "" {
 		seat = RoleMember
 	}
-	if seat != RoleMember && seat != RoleAccountant && seat != RoleViewer {
-		return Invite{}, fmt.Errorf("%w: an invitation hands out a member, an accountant or a viewer seat", ErrValidation)
+	if seat != RoleMember && seat != RoleAccountant && seat != RoleViewer && seat != RoleProjectManager {
+		return Invite{}, fmt.Errorf("%w: an invitation hands out a member, an accountant, a viewer or a project manager seat", ErrValidation)
 	}
 	invite := Invite{Token: token, TeamID: request.TeamID, Role: seat, CreatedAt: now, ExpiresAt: expires}
 	if err := s.invites.CreateTeamInvite(ctx, appmodel.TeamInvitePersistenceRequest{

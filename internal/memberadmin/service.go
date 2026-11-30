@@ -25,16 +25,22 @@ type FormerMemberReader interface {
 	FormerMembers(context.Context, int64) ([]model.FormerMember, error)
 }
 
+type MemberPlanningReader interface {
+	ListMemberPlanningSettings(context.Context, int64) ([]model.MemberPlanningSettings, error)
+}
+
 type Dependencies struct {
-	Members MemberReader
-	Payroll PayrollSettingsReader
-	Former  FormerMemberReader
+	Members  MemberReader
+	Payroll  PayrollSettingsReader
+	Former   FormerMemberReader
+	Planning MemberPlanningReader
 }
 
 type Service struct {
-	members MemberReader
-	payroll PayrollSettingsReader
-	former  FormerMemberReader
+	members  MemberReader
+	payroll  PayrollSettingsReader
+	former   FormerMemberReader
+	planning MemberPlanningReader
 }
 
 var ErrIncompleteDependencies = errors.New("member administration dependencies are incomplete")
@@ -43,7 +49,15 @@ func New(deps Dependencies) (*Service, error) {
 	if depcheck.IsNil(deps.Members) || depcheck.IsNil(deps.Payroll) || depcheck.IsNil(deps.Former) {
 		return nil, ErrIncompleteDependencies
 	}
-	return &Service{members: deps.Members, payroll: deps.Payroll, former: deps.Former}, nil
+	return &Service{members: deps.Members, payroll: deps.Payroll, former: deps.Former, planning: deps.Planning}, nil
+}
+
+// Planning returns capacity and working days without compensation fields.
+func (s *Service) Planning(ctx context.Context, teamID int64) ([]model.MemberPlanningSettings, error) {
+	if teamID <= 0 || s.planning == nil {
+		return nil, model.ErrNotFound
+	}
+	return s.planning.ListMemberPlanningSettings(ctx, teamID)
 }
 
 func (s *Service) Management(ctx context.Context, teamID int64) (appmodel.TeamMemberManagementSnapshot, error) {

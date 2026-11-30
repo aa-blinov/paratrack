@@ -237,7 +237,7 @@ func (d *DB) archiveTaskRow(ctx context.Context, request appmodel.TaskArchiveReq
 		}
 		return err
 	}
-	if !role.CanManage() && createdBy != request.CallerID {
+	if !role.CanPlan() && createdBy != request.CallerID {
 		return model.ErrForbidden
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM activities WHERE task_id = ? AND team_id = ? ORDER BY id FOR UPDATE`, request.TaskID, request.TeamID)
@@ -321,7 +321,7 @@ func (d *DB) RestoreTask(ctx context.Context, request appmodel.TaskRestoreReques
 		}
 		return err
 	}
-	if !role.CanManage() && createdBy != request.CallerID {
+	if !role.CanPlan() && createdBy != request.CallerID {
 		return model.ErrForbidden
 	}
 	if _, err := tx.ExecContext(ctx,

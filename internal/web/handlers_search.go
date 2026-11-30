@@ -77,7 +77,11 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	addGroup("search.contacts", contacts)
 	hits("search.tasks", results.Tasks, func(hit appmodel.SearchHit) string { return "/tasks/" + id(hit) }, func(hit appmodel.SearchHit) string { return hit.Detail })
 	hits("search.tags", results.Tags, func(hit appmodel.SearchHit) string { return "/stats?tag=" + url.QueryEscape(hit.Title) }, noDetail)
-	hits("search.people", results.People, func(appmodel.SearchHit) string { return "/settings/members" }, func(hit appmodel.SearchHit) string { return hit.Detail })
+	peopleHref := "/schedule"
+	if canManage(r) {
+		peopleHref = "/settings/members"
+	}
+	hits("search.people", results.People, func(appmodel.SearchHit) string { return peopleHref }, func(hit appmodel.SearchHit) string { return hit.Detail })
 	hits("search.sessions", results.Sessions, func(hit appmodel.SearchHit) string { return "/stats?log=all&session=" + id(hit) }, func(hit appmodel.SearchHit) string {
 		return fmtWhen(lang, hit.At.In(userLoc(r)), userNow(r))
 	})

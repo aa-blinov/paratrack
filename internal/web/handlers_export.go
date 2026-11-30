@@ -17,6 +17,7 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 	data := &exportPage{
 		pageData:           pageData{Title: "Export", Active: "export", ReactApp: true},
 		ReportsEnabled:     s.teamModules(r)["reports"],
+		CanReadReports:     canPlan(r) || canReadFinance(r),
 		CanExportWorkspace: canManage(r),
 	}
 	s.renderPageForRequest(w, r, "Export", "export", data)

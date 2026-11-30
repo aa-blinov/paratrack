@@ -80,7 +80,7 @@ func (d *DB) DeleteTagForManager(ctx context.Context, request appmodel.TagDelete
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID); err != nil {
 		return err
 	}
 	if err := execRequireRows(ctx, tx, `DELETE FROM tags WHERE id = ? AND team_id = ?`, request.TagID, request.TeamID); err != nil {
@@ -106,7 +106,7 @@ func (d *DB) RenameTagForManager(ctx context.Context, request appmodel.TagRename
 		return model.Tag{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID); err != nil {
 		return model.Tag{}, err
 	}
 	if err := lockTagForRename(ctx, tx, request.TeamID, request.TagID); err != nil {

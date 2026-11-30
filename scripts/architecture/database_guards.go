@@ -62,6 +62,7 @@ func checkTransactionalEvents(fset *token.FileSet, parsed map[string]*ast.File) 
 		{"internal/db/invoice_payments.go", "SetPaymentURL"},
 		{"internal/db/invoice_payments.go", "MarkInvoicePaidOnce"},
 		{"internal/db/invoice_payments.go", "MarkInvoicePaidFromStripe"},
+		{"internal/db/invoice_payment_batches.go", "applyInvoiceAllocationsTx"},
 		{"internal/db/imports.go", "importEntries"},
 	}
 	declared := make(map[string]bool, len(producers))

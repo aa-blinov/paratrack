@@ -49,6 +49,10 @@ func (s *payrollClockStore) CreatePayrollDraft(_ context.Context, request appmod
 	return s.run, nil, nil
 }
 
+func (s *payrollClockStore) PreviewPayrollSelection(_ context.Context, _ appmodel.PayrollPreviewRequest) (appmodel.PayrollPreview, error) {
+	return appmodel.PayrollPreview{}, nil
+}
+
 func (s *payrollClockStore) ListMemberPayrollLines(_ context.Context, _ appmodel.MemberPayrollQuery) ([]appmodel.MemberPayrollLine, error) {
 	return nil, nil
 }

@@ -107,3 +107,14 @@ func userNow(r *http.Request) time.Time {
 	}
 	return now.In(userLoc(r))
 }
+
+// paymentToday is the default day for a money transaction. The store validates
+// that day in the workspace zone and falls back to UTC when none is set, so a
+// user's browser zone must not offer a tomorrow the store will refuse.
+func paymentToday(r *http.Request) string {
+	now := userNow(r)
+	if team, ok := TeamFrom(r.Context()); ok && team.TimeZone == "" {
+		now = now.UTC()
+	}
+	return now.Format("2006-01-02")
+}

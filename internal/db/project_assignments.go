@@ -21,7 +21,7 @@ func (d *DB) AssignActivityProject(ctx context.Context, request appmodel.AssignA
 		return err
 	}
 	defer tx.Rollback()
-	if _, _, err := lockTeamManager(ctx, tx, request.TeamID, request.CallerID); err != nil {
+	if _, _, err := lockTeamPlanner(ctx, tx, request.TeamID, request.CallerID); err != nil {
 		return err
 	}
 	if request.ProjectID > 0 {

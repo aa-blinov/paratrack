@@ -15,12 +15,12 @@ func checkReportPersonScope(fset *token.FileSet) error {
 	for _, name := range []string{"buildStatsData", "buildGraphData"} {
 		function := functionNamed(viewFile, name)
 		if function == nil || !functionCalls(function, "requestedReportPerson") {
-			return fmt.Errorf("internal/web/stats_view.go: %s must pass the manager-selected report person", name)
+			return fmt.Errorf("internal/web/stats_view.go: %s must pass the team-scoped report person", name)
 		}
 	}
 	requestedPerson := functionNamed(viewFile, "requestedReportPerson")
-	if requestedPerson == nil || !functionCalls(requestedPerson, "canManage") {
-		return fmt.Errorf("internal/web/stats_view.go: report person selection must be limited to managers")
+	if requestedPerson == nil || !functionCalls(requestedPerson, "canReadTeam") {
+		return fmt.Errorf("internal/web/stats_view.go: report person selection must be limited to team readers")
 	}
 
 	builderFile, err := parser.ParseFile(fset, "internal/reports/builder.go", nil, 0)

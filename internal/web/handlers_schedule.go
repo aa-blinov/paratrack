@@ -53,7 +53,7 @@ type schedPerson struct {
 	PlannedMin     int
 	Total          string
 	LoadPct        int
-	// Tracked is what the person logged in the week. Only managers get it:
+	// Tracked is what the person logged in the week. Only team readers get it:
 	// members see the plan, not their colleagues' time.
 	TrackedLabel string
 	TrackedPct   int
@@ -78,6 +78,7 @@ type schedulePage struct {
 	GrandTotal    string
 	GrandMin      int
 	CanManage     bool
+	CanInvite     bool
 	// CopyFrom: the previous week has a plan to repeat. WeekEmpty: this week
 	// has none, so it can take a copy.
 	CopyFrom  bool
@@ -169,11 +170,12 @@ func (s *Server) handleSchedule(w http.ResponseWriter, r *http.Request) {
 		Projects:         projects,
 		GrandTotal:       plan.GrandTotal,
 		GrandMin:         plan.GrandMin,
-		CanManage:        canManage(r),
+		CanManage:        canPlan(r),
+		CanInvite:        canManage(r),
 		CopyFrom:         copyFrom,
 		WeekEmpty:        plan.WeekEmpty,
 		DurationFormat:   durFmtOf(r),
-		EditableProjects: editableProjects(projects, canManage(r), authenticatedUserID(r)),
+		EditableProjects: editableProjects(projects, canPlan(r), authenticatedUserID(r)),
 	}
 	data.Horizon = s.scheduleHorizon(r, weekStart)
 	s.renderPageForRequest(w, r, "Schedule", "schedule", &data)
@@ -203,9 +205,9 @@ func (s *Server) loadSchedulePlan(r *http.Request, weekStart time.Time) (schedPl
 	}
 	viewer := authenticatedUserID(r)
 	canEditLine := func(pid int64) bool {
-		return canManage(r) || (viewer > 0 && leads[pid] == viewer)
+		return canPlan(r) || (viewer > 0 && leads[pid] == viewer)
 	}
-	showTracked := canManage(r)
+	showTracked := canReadTeam(r)
 	plan := schedPlan{Days: days, People: []schedPerson{}, GrandMin: snapshot.TotalMinutes, GrandTotal: fmtDur(r, snapshot.TotalMinutes*60)}
 	for _, rc := range snapshot.Rows {
 		person := schedPerson{

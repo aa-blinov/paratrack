@@ -38,6 +38,12 @@ type PayrollDraftRequest struct {
 	// UserIDs optionally restricts the draft to a subset of members (e.g. hourly
 	// contractors paid weekly vs salaried staff paid monthly). Empty means all.
 	UserIDs []int64
+	// ExcludedWeeks removes whole workspace weeks from hourly pricing. The
+	// store keeps them with the run so a recalculation uses the same selection.
+	ExcludedWeeks []time.Time
+	// Expect is the preview fingerprint confirmed by the form. Empty keeps
+	// API and older clients compatible; the browser always sends it.
+	Expect string
 }
 
 // PayrollAdjustmentRequest adds a one-off bonus or deduction line to a draft pay run.

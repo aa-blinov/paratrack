@@ -65,6 +65,8 @@ func RunWithRuntime(args []string, rt *Runtime) error {
 		return runCompletion(rt, args[1:])
 	case "__activities":
 		return runCompletionActivities(rt)
+	case "documents":
+		return runDocumentsVerify(rt, args[1:])
 	}
 	if len(args) > 0 && args[0] == "auth" {
 		// Another account or server: the cached prompt line belongs to the old one.
@@ -157,7 +159,8 @@ Aliases: s=stop, p=pause, r=resume, sw=switch, st=status, a=add, l=log
   paratrack auth status                             show remote CLI config
   paratrack auth logout                             remove saved remote config
   paratrack hook install|uninstall|show|print       git post-checkout: focus the timer on the branch
-  paratrack completion bash|zsh|fish                print a shell completion script`)
+  paratrack completion bash|zsh|fish                print a shell completion script
+  paratrack documents verify <file> [--sha256 hex]  verify an invoice exchange package`)
 }
 
 // dropFlag removes a flag and the value after it from a command's arguments,

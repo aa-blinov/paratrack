@@ -18,15 +18,19 @@ import (
 // outcome are written to it afterwards.
 
 // agentActionAllowed is the role an action needs: the owner for a workspace deletion,
-// a manager for the other three.
+// a manager for money actions, and a planner for a timesheet reopen.
 func agentActionAllowed(kind string, role model.TeamRole) error {
 	switch kind {
 	case appmodel.AgentActionWorkspaceDelete:
 		if !role.IsOwner() {
 			return model.ErrForbidden
 		}
-	case appmodel.AgentActionInvoiceDelete, appmodel.AgentActionPayrollRunDelete, appmodel.AgentActionWeekReopen:
+	case appmodel.AgentActionInvoiceDelete, appmodel.AgentActionPayrollRunDelete:
 		if !role.CanManage() {
+			return model.ErrForbidden
+		}
+	case appmodel.AgentActionWeekReopen:
+		if !role.CanPlan() {
 			return model.ErrForbidden
 		}
 	default:
@@ -180,7 +184,7 @@ func findPendingAgentAction(ctx context.Context, q queryRower, teamID int64, kin
 }
 
 // ListPendingAgentActions lists the requests still waiting for a decision, oldest first.
-// Only a manager reads the queue.
+// Managers read the whole queue; a project manager sees only timesheet reopen requests.
 func (d *DB) ListPendingAgentActions(ctx context.Context, query appmodel.AgentActionListQuery) ([]appmodel.AgentActionView, error) {
 	if query.TeamID <= 0 || query.CallerID <= 0 {
 		return nil, ErrNotFound
@@ -192,11 +196,17 @@ func (d *DB) ListPendingAgentActions(ctx context.Context, query appmodel.AgentAc
 	if !role.CanManage() {
 		return nil, model.ErrForbidden
 	}
-	rows, err := d.sql.QueryContext(ctx,
-		`SELECT a.id, a.kind, a.target_id, a.target_label, a.reason, a.requested_by,
+	sqlQuery := `SELECT a.id, a.kind, a.target_id, a.target_label, a.reason, a.requested_by,
 		        COALESCE(NULLIF(u.name, ''), u.email, ''), a.created_at, COALESCE(a.decided_at, ''), a.decided_by
 		   FROM agent_actions a LEFT JOIN users u ON u.id = a.requested_by
-		  WHERE a.team_id = ? AND a.status = 'pending' ORDER BY a.id`, query.TeamID)
+		  WHERE a.team_id = ? AND a.status = 'pending'`
+	args := []any{query.TeamID}
+	if !role.CanManage() {
+		sqlQuery += ` AND a.kind = ?`
+		args = append(args, appmodel.AgentActionWeekReopen)
+	}
+	sqlQuery += ` ORDER BY a.id`
+	rows, err := d.sql.QueryContext(ctx, sqlQuery, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -238,12 +248,18 @@ func (d *DB) ListAgentActionJournal(ctx context.Context, query appmodel.AgentAct
 	if !role.CanManage() {
 		return nil, model.ErrForbidden
 	}
-	rows, err := d.sql.QueryContext(ctx,
-		`SELECT a.id, a.kind, a.target_id, a.target_label, a.reason, a.status, COALESCE(a.error, ''), a.requested_by,
+	sqlQuery := `SELECT a.id, a.kind, a.target_id, a.target_label, a.reason, a.status, COALESCE(a.error, ''), a.requested_by,
 		        COALESCE(NULLIF(u.name, ''), u.email, ''), a.created_at, COALESCE(a.decided_at, ''), a.decided_by
 		   FROM agent_actions a LEFT JOIN users u ON u.id = a.requested_by
-		  WHERE a.team_id = ? AND a.status <> 'pending' AND a.decided_at IS NOT NULL
-		  ORDER BY a.decided_at DESC, a.id DESC LIMIT ?`, query.TeamID, agentActionJournalLimit)
+		  WHERE a.team_id = ? AND a.status <> 'pending' AND a.decided_at IS NOT NULL`
+	args := []any{query.TeamID}
+	if !role.CanManage() {
+		sqlQuery += ` AND a.kind = ?`
+		args = append(args, appmodel.AgentActionWeekReopen)
+	}
+	sqlQuery += ` ORDER BY a.decided_at DESC, a.id DESC LIMIT ?`
+	args = append(args, agentActionJournalLimit)
+	rows, err := d.sql.QueryContext(ctx, sqlQuery, args...)
 	if err != nil {
 		return nil, err
 	}

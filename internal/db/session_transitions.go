@@ -105,6 +105,12 @@ func (d *DB) PauseSession(ctx context.Context, request appmodel.TimerSessionRequ
 	if anchor == nil {
 		anchor = &s.StartAt
 	}
+	if err := reconcileRunningPause(ctx, tx, id, *anchor); err != nil {
+		return model.Session{}, err
+	}
+	if err := startSessionPause(ctx, tx, id, now); err != nil {
+		return model.Session{}, err
+	}
 	elapsed := int(now.Sub(*anchor).Seconds())
 	if elapsed < 0 {
 		elapsed = 0
@@ -167,6 +173,9 @@ func (d *DB) ResumeSession(ctx context.Context, request appmodel.TimerSessionReq
 		return s, nil
 	}
 	if err := requireActivityOpenForTime(ctx, tx, s.ActivityID); err != nil {
+		return model.Session{}, err
+	}
+	if err := resumeSessionPause(ctx, tx, id, s.PausedAt, now); err != nil {
 		return model.Session{}, err
 	}
 	nowStr := FormatTime(now)
@@ -256,6 +265,11 @@ func (d *DB) ReopenSession(ctx context.Context, request appmodel.TimerReopenRequ
 	}
 	if request.ExpectedEndAt.IsZero() || s.EndAt == nil || !s.EndAt.Equal(request.ExpectedEndAt) {
 		return model.Session{}, model.ErrSessionReopenExpired
+	}
+	if !s.Paused {
+		if err := reconcileRunningPause(ctx, tx, id, *s.EndAt); err != nil {
+			return model.Session{}, err
+		}
 	}
 	if teamID > 0 {
 		var memberID int64

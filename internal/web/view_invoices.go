@@ -26,13 +26,17 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 	outstanding := map[string]int{}
 	paid := map[string]int{}
 	data := invoicesPage{
-		pageData:      pageData{Title: "Invoices", Active: "invoices", Lang: lang, ReactApp: true},
-		InvoicesReact: true,
-		Items:         make([]invoiceSummary, 0, len(snapshot.Invoices)),
-		Projects:      make([]invoiceProjectOpt, 0, len(snapshot.DraftOptions.Projects)),
-		Unbilled:      make([]unbilledView, 0, len(snapshot.Unbilled)),
+		pageData:         pageData{Title: "Invoices", Active: "invoices", Lang: lang, ReactApp: true},
+		InvoicesReact:    true,
+		Items:            make([]invoiceSummary, 0, len(snapshot.Invoices)),
+		Projects:         make([]invoiceProjectOpt, 0, len(snapshot.DraftOptions.Projects)),
+		Unbilled:         make([]unbilledView, 0, len(snapshot.Unbilled)),
+		PaymentBatches:   make([]invoicePaymentBatchVM, 0, len(snapshot.PaymentBatches)),
+		PaymentInvoices:  make([]invoicePaymentInvoiceVM, 0),
+		TodayISO:         paymentToday(r),
+		CanRecordPayment: canManage(r) || canReadFinance(r),
 	}
-	today := userNow(r).Format("2006-01-02")
+	today := data.TodayISO
 	settings, err := s.services.Teams.Settings.Settings(r.Context(), teamID(r))
 	if err != nil {
 		return invoicesPage{}, fmt.Errorf("load invoice requisites: %w", err)
@@ -65,8 +69,36 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 		// What a sent document still owes; nothing else is owed yet.
 		if inv.Status == "sent" {
 			summary.OutstandingCents = item.TotalCents - item.PaidCents
+			if summary.OutstandingCents > 0 {
+				data.PaymentInvoices = append(data.PaymentInvoices, invoicePaymentInvoiceVM{
+					ID: inv.ID, Number: inv.Number, Client: inv.ClientName, Currency: inv.Currency,
+					Outstanding: moneyL(resolveLang(r), summary.OutstandingCents, inv.Currency),
+				})
+			}
 		}
 		data.Items = append(data.Items, summary)
+	}
+	for _, payment := range snapshot.PaymentBatches {
+		vm := invoicePaymentBatchVM{
+			ID: payment.ID, Date: paymentDay(resolveLang(r), payment.PaidOn), Client: payment.ClientName,
+			Currency: payment.Currency, Total: moneyL(resolveLang(r), payment.AmountCents, payment.Currency),
+			Allocated:        moneyL(resolveLang(r), payment.AllocatedCents, payment.Currency),
+			Unallocated:      moneyL(resolveLang(r), payment.UnallocatedCents, payment.Currency),
+			UnallocatedCents: payment.UnallocatedCents, Note: payment.Note,
+			Source: paymentSource(resolveLang(r), payment.Source), Reversed: payment.Reversed,
+			CanAllocate: payment.ID > 0 && !payment.Reversed && payment.UnallocatedCents > 0,
+			CanReverse:  payment.ID > 0 && !payment.Reversed,
+			Allocations: make([]invoicePaymentAllocationVM, 0, len(payment.Allocations)),
+		}
+		for _, allocation := range payment.Allocations {
+			vm.Allocations = append(vm.Allocations, invoicePaymentAllocationVM{
+				InvoiceID:     allocation.InvoiceID,
+				InvoiceNumber: allocation.InvoiceNumber,
+				Amount:        moneyL(resolveLang(r), allocation.AmountCents, payment.Currency),
+				Reversed:      allocation.Reverses > 0,
+			})
+		}
+		data.PaymentBatches = append(data.PaymentBatches, vm)
 	}
 	data.Outstanding = moneyByCurrency(resolveLang(r), outstanding)
 	data.Paid = moneyByCurrency(resolveLang(r), paid)

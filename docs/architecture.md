@@ -477,7 +477,10 @@ and trusted client address metadata across HTTP and workflows without passing
 HTTP request objects into application code. `internal/money` owns rounded-hour and cents arithmetic used
 by both invoice persistence and HTTP view formatting. `internal/reportstats`
 holds pure session aggregation shared by the report workflow and CLI, keeping
-report calculation rules below both consumers.
+report calculation rules below both consumers. `internal/documentformat` is a
+leaf for deterministic exchange ZIPs, XML, manifests and offline verification;
+it receives neutral document data and rendered PDFs from the HTTP adapter and
+has no authorization or persistence policy of its own.
 Runtime packages do not import test infrastructure or Go's `testing` package.
 Cross-package database fixtures live in `internal/testutil` and are referenced
 from `_test.go` files only; the architecture check enforces both restrictions.
@@ -1039,3 +1042,10 @@ hold under concurrent requests. The tracking package defines the store
 contract; each transport maps failures to its own response. Explicit starts
 still allow parallel timers for different activities, while focus changes the
 actor's active set as one transaction.
+
+Pause transitions also write `session_pauses` in the same transaction. The
+dashboard reconstructs tracked intervals from those gaps and accepts the union
+only when their whole-second total matches `Session.DurationSeconds`; this keeps
+legacy timers and mixed-version deploys honest. Start-by-activity-ID uses the
+same audited `trackingops.Start` transition as named starts, so quick start does
+not create a second timer workflow.

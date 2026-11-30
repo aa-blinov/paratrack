@@ -406,7 +406,7 @@ export function SchedulePage({ initial }: { initial: ScheduleData }) {
         </Select>
       </div>}
 
-      {data.CanManage && data.People.length === 1 && <p className="text-sm text-muted-foreground">{t(lang, "sch.onlyOwner")} <a href="/settings/invites" className="font-medium text-foreground underline underline-offset-4">{t(lang, "sch.inviteTeam")}</a></p>}
+      {data.CanInvite && data.People.length === 1 && <p className="text-sm text-muted-foreground">{t(lang, "sch.onlyOwner")} <a href="/settings/invites" className="font-medium text-foreground underline underline-offset-4">{t(lang, "sch.inviteTeam")}</a></p>}
       {/* A week with no lines draws seven empty days and nothing to type into:
           the grid is there, the rows are not. Saying which control adds them
           turns an empty screen into one step. */}

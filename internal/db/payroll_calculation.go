@@ -15,6 +15,16 @@ var ErrInvalidPayrollQuery = errors.New("invalid payroll query")
 
 type payrollQueryer interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+type payrollBuildOptions struct {
+	windows      []payrollWindow
+	excluded     map[time.Time]bool
+	paid         map[int64]map[time.Time]bool
+	approvedOnly bool
+	loc          *time.Location
+	weekStart    string
 }
 
 // PreviewPayrollLines prices a period without writing a run. A nil user list
@@ -41,8 +51,15 @@ func (d *DB) PreviewPayrollLines(ctx context.Context, teamID int64, start, end t
 }
 
 func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64, start, end time.Time, lockSessions bool, now time.Time) ([]PayrollLine, error) {
+	lines, _, err := buildPayrollLinesSelected(ctx, queryer, teamID, start, end, lockSessions, now, payrollBuildOptions{
+		windows: []payrollWindow{{start: start, end: end}}, loc: start.Location(), weekStart: "mon",
+	})
+	return lines, err
+}
+
+func buildPayrollLinesSelected(ctx context.Context, queryer payrollQueryer, teamID int64, start, end time.Time, lockSessions bool, now time.Time, options payrollBuildOptions) ([]PayrollLine, map[int64]map[time.Time]int, error) {
 	if teamID <= 0 || start.IsZero() || !end.After(start) || now.IsZero() {
-		return nil, ErrInvalidPayrollQuery
+		return nil, nil, ErrInvalidPayrollQuery
 	}
 	// members with a pay: hourly rates, or the fixed monthly salary (FIN-26)
 	mrows, err := queryer.QueryContext(ctx,
@@ -57,7 +74,7 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 		 WHERE f.team_id = ? AND (COALESCE(f.hourly_pay_cents, 0) > 0 OR (COALESCE(f.pay_kind, 'hourly') = 'monthly' AND COALESCE(f.monthly_pay_cents, 0) > 0))
 		   AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.team_id = f.team_id AND m.user_id = f.user_id)`, teamID, teamID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer mrows.Close()
 	type member struct {
@@ -76,24 +93,26 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 		var m member
 		if err := mrows.Scan(&m.id, &m.rate, &m.kind, &m.salary, &m.name, &m.email, &m.left, &m.days, &m.joined); err != nil {
 			mrows.Close()
-			return nil, err
+			return nil, nil, err
 		}
 		members = append(members, m)
 	}
 	mrows.Close()
 	if err := mrows.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// tracked seconds per user in window
 	secsByUser := map[int64]int{}
+	weekly := map[int64]map[time.Time]int{}
 	// The branches give the plan a floor per index: the closed rows scan
 	// (team_id, end_at) from the window's start instead of walking the whole
 	// history. The union feeds an IN subquery because a locking clause cannot
 	// sit on a statement whose top level is a set operation, while it can sit
 	// on this plain single-table select.
 	q := `
-		SELECT COALESCE(s.user_id, 0), s.start_at, s.end_at, s.accumulated_seconds, s.paused, s.last_resume_at
+		SELECT COALESCE(s.user_id, 0), s.start_at, s.end_at, s.accumulated_seconds, s.paused, s.last_resume_at,
+		       EXISTS(SELECT 1 FROM timesheet_approvals a WHERE a.team_id = s.team_id AND a.starts_at <= s.start_at AND a.ends_at > s.start_at AND (a.user_id = 0 OR a.user_id = s.user_id)) AS approved
 		FROM sessions s
 		WHERE s.id IN (
 			SELECT id FROM (
@@ -110,7 +129,7 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 	}
 	rows, err := queryer.QueryContext(ctx, q, args...)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 	// Every session carries its author (user_id, stamped on every create
@@ -121,40 +140,65 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 			owner                      int64
 			startAt, endAt, lastResume sql.NullString
 			accum, paused              int
+			approved                   bool
 		)
-		if err := rows.Scan(&owner, &startAt, &endAt, &accum, &paused, &lastResume); err != nil {
-			return nil, err
+		if err := rows.Scan(&owner, &startAt, &endAt, &accum, &paused, &lastResume, &approved); err != nil {
+			return nil, nil, err
 		}
 		st, err := ScanTime(startAt.String)
 		if err != nil {
-			return nil, fmt.Errorf("parse payroll session start: %w", err)
+			return nil, nil, fmt.Errorf("parse payroll session start: %w", err)
 		}
 		sess := model.Session{StartAt: st, AccumulatedSeconds: accum, Paused: paused == 1}
 		if endAt.Valid {
 			t, err := ScanTime(endAt.String)
 			if err != nil {
-				return nil, fmt.Errorf("parse payroll session end: %w", err)
+				return nil, nil, fmt.Errorf("parse payroll session end: %w", err)
 			}
 			sess.EndAt = &t
 		}
 		if lastResume.Valid {
 			t, err := ScanTime(lastResume.String)
 			if err != nil {
-				return nil, fmt.Errorf("parse payroll session resume time: %w", err)
+				return nil, nil, fmt.Errorf("parse payroll session resume time: %w", err)
 			}
 			sess.LastResumeAt = &t
 		}
-		sec := sess.TrackedSecondsInWindow(start, end, now)
+		if options.approvedOnly && !approved {
+			continue
+		}
+		sec := 0
+		for _, window := range options.windows {
+			part := sess.TrackedSecondsInWindow(window.start, window.end, now)
+			if part <= 0 {
+				continue
+			}
+			week := payrollWeekStart(window.start, options.loc, options.weekStart)
+			if options.excluded[week] || options.paid[owner][week] {
+				continue
+			}
+			sec, err = money.AddInt(sec, part)
+			if err != nil {
+				return nil, nil, fmt.Errorf("sum payroll time for member %d: %w", owner, err)
+			}
+			if weekly[owner] == nil {
+				weekly[owner] = map[time.Time]int{}
+			}
+			weekly[owner][week], err = money.AddInt(weekly[owner][week], part)
+			if err != nil {
+				return nil, nil, fmt.Errorf("sum payroll week for member %d: %w", owner, err)
+			}
+		}
 		if sec <= 0 {
 			continue
 		}
 		secsByUser[owner], err = money.AddInt(secsByUser[owner], sec)
 		if err != nil {
-			return nil, fmt.Errorf("sum payroll time for member %d: %w", owner, err)
+			return nil, nil, fmt.Errorf("sum payroll time for member %d: %w", owner, err)
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// Months the period covers, for the salary line (FIN-26): a salaried
@@ -162,7 +206,7 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 	// whole months — the studio's monthly runs pay one each.
 	salary, err := salaryForMonths(start, end)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// The salary follows the month's working days (FIN-26): a month a member
@@ -170,7 +214,7 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 	// were not away, by their own week, the holidays and the transfers.
 	calendar, err := loadSalaryCalendar(ctx, queryer, teamID, start, end)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	lines := make([]PayrollLine, 0, len(members))
@@ -188,7 +232,7 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 			// The only money multiplication in the payroll path: the guard
 			// lives with it, like money.AddInt guards the additions.
 			if int64(salary) > ((1<<63)-1)/int64(m.salary) {
-				return nil, fmt.Errorf("salary for member %d overflows cents", m.id)
+				return nil, nil, fmt.Errorf("salary for member %d overflows cents", m.id)
 			}
 			// The days before joining and after leaving are not theirs: a
 			// member who joined or left in the month is paid their share of
@@ -196,12 +240,12 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 			var joinedAt, leftAt time.Time
 			if m.joined != "" {
 				if joinedAt, err = time.ParseInLocation("2006-01-02", m.joined, start.Location()); err != nil {
-					return nil, fmt.Errorf("parse member employment start: %w", err)
+					return nil, nil, fmt.Errorf("parse member employment start: %w", err)
 				}
 			}
 			if m.left != "" {
 				if leftAt, err = ParseTime(m.left); err != nil {
-					return nil, fmt.Errorf("parse former member departure: %w", err)
+					return nil, nil, fmt.Errorf("parse former member departure: %w", err)
 				}
 			}
 			amount, worked, norm, due := calendar.salary(m.id, m.days, m.salary, start, end, joinedAt, leftAt)
@@ -227,14 +271,14 @@ func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64
 		}
 		amount, err := PriceCents(sec, m.rate)
 		if err != nil {
-			return nil, fmt.Errorf("price payroll member %d: %w", m.id, err)
+			return nil, nil, fmt.Errorf("price payroll member %d: %w", m.id, err)
 		}
 		lines = append(lines, PayrollLine{
 			UserID: m.id, Label: label,
 			Seconds: sec, RateCents: m.rate, AmountCents: amount,
 		})
 	}
-	return lines, nil
+	return lines, weekly, nil
 }
 
 // salaryForMonths counts the calendar months the period overlaps: one run

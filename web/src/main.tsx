@@ -27,6 +27,7 @@ import { nav } from "@/components/app-sidebar"
 import { clockLabel, sessionElapsedSeconds } from "@/dashboard/time"
 import { StopResult } from "@/dashboard/stop-result"
 import { WorkdayPanel } from "@/dashboard/workday-panel"
+import { QuickStart } from "@/dashboard/quick-start"
 import { onInteractiveControl, swipeIntent } from "@/dashboard/swipe"
 import type { AccountingData, AuditData, AuthPageData, CalendarData, CalendarSyncData, CRMData, ClientDetailData, ClientsPageData, DashboardData, ExportData, GoalsData, GraphData, HelpData, ImportData, IntegrationDetailData, IntegrationsData, InviteAcceptData, InvoiceDetailData, InvoicesData, MarketplaceData, NotificationsData, PayrollData, PayrollDetailData, PreferencesData, ProfileData, ProjectCreateData, ProjectDetailData, ProjectListData, ReactPageBootstrap, ReactPageData, ReportRunData, ReportsData, ScheduleData, SectionsData, Session, StatsData, TagsData, TaskDetailData, TasksData, AgentActionsData, TeamInvitesData, TeamMembersData, TeamSettingsData, TimesheetData, TokensData, WebhooksData } from "@/dashboard/types"
 import { activityColor } from "@/lib/activity-color"
@@ -98,7 +99,11 @@ function timerIsLong(session: { StartISO: string }) {
 }
 
 function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; restoreFocus: boolean }) {
+  // The phone's floating button sends the person here to start something, so
+  // the caret lands in the field instead of making them find it.
+  const askedForTimer = new URLSearchParams(window.location.search).get("new") === "1"
   const [data, setData] = useState(initial)
+  const [startOpen, setStartOpen] = useState(() => initial.ActiveSessions.length === 0 || restoreFocus || askedForTimer)
   const [activity, setActivity] = useState("")
   // Which task the shortcut picked. Leaving the select's value empty was the
   // reason its trigger kept showing «Выберите задачу» after a choice: the
@@ -135,13 +140,12 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
   const [optionalOpen, setOptionalOpen] = useState(Boolean(data.DefaultProject))
   const lang = data.Lang || "en"
 
-  // The phone's floating button sends the person here to start something, so
-  // the caret lands in the field instead of making them find it.
-  const askedForTimer = new URLSearchParams(window.location.search).get("new") === "1"
+  const active = data.ActiveSessions ?? []
+  const startExpanded = startOpen || active.length === 0
 
   useEffect(() => {
-    if (restoreFocus || askedForTimer) document.getElementById("activity")?.focus()
-  }, [restoreFocus, askedForTimer])
+    if (startExpanded && (restoreFocus || askedForTimer)) document.getElementById("activity")?.focus()
+  }, [restoreFocus, askedForTimer, startExpanded])
 
   // Only the newest reply may land: a tick's refresh and a mutation's
   // refresh can be in flight at once, and the stale one used to paint the
@@ -163,7 +167,8 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
   const runningCount = data.RunningCount
   useEffect(() => {
     if (runningCount <= 0) return
-    const wait = Math.ceil((60 - (data.TodaySecs % 60)) / runningCount) * 1000 + 300
+    const totals = [data.TodaySecs, data.ActiveSumSecs, ...(data.ActiveUnionExact ? [data.ActiveUnionSecs] : [])]
+    const wait = Math.min(...totals.map(seconds => Math.ceil((60 - (seconds % 60)) / runningCount))) * 1000 + 300
     // A hidden tab catches up when it is shown again, not on a dead timer.
     const fire = () => {
       if (document.hidden) document.addEventListener("visibilitychange", fire, { once: true })
@@ -171,7 +176,7 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
     }
     const id = window.setTimeout(fire, wait)
     return () => { window.clearTimeout(id); document.removeEventListener("visibilitychange", fire) }
-  }, [runningCount, data.TodaySecs])
+  }, [runningCount, data.TodaySecs, data.ActiveSumSecs, data.ActiveUnionSecs, data.ActiveUnionExact])
 
   async function mutate(url: string, fields: Record<string, string> = {}): Promise<boolean> {
     setBusy(true)
@@ -256,14 +261,25 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
       return
     }
     setActivityRequired(false)
-    if (await mutate("/api/start", { activity: activity.trim(), project_id: project, note, ...(mode === "solo" ? {} : { ask_no_project: "1" }) })) {
+    const task = (data.OpenTasks ?? []).find(item => String(item.ID) === chosenTask)
+    const fields: Record<string, string> = task?.ActivityID
+      ? { activity_id: String(task.ActivityID), note }
+      : { activity: activity.trim(), project_id: project, note }
+    if (!task?.ActivityID && mode !== "solo") fields.ask_no_project = "1"
+    if (await mutate("/api/start", fields)) {
       setActivity("")
       setNote("")
+      setChosenTask("")
+      setStartOpen(false)
       // A project picked for one timer stuck to the next ones, and personal
       // «Чтение» ended up billed to a client. Back to the default after start.
       setProject(String(data.DefaultProject || ""))
       setRebindWarning(false)
     }
+  }
+
+  async function quickStart(activityID: number) {
+    if (await mutate("/api/start", { activity_id: String(activityID), ask_no_project: "1" })) setStartOpen(false)
   }
 
   const labels = useMemo(() => ({
@@ -279,7 +295,6 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
 
   const activities = data.Activities ?? []
   const projects = data.Projects ?? []
-  const active = data.ActiveSessions ?? []
   const mode = data.Mode || "custom"
   const recent = data.Recent ?? []
   // Note and tag columns only exist when some session on the list has one: an
@@ -298,9 +313,9 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
     // the «Только эта» shortcut — a convenience with a swipe for the same act —
     // steps aside under 360px so «Стоп» and «Пауза» stay on screen.
     return <div className="-ml-1 flex min-w-0 flex-wrap justify-start gap-1 sm:ml-0 sm:justify-end">
-      <Button variant="ghost" size="sm" className={`${sizeClass} px-2 max-[360px]:hidden`} disabled={busy} title={t(lang, "dash.focusTitle")} onClick={async () => { await mutate(`/api/focus/${encodeURIComponent(session.ActivityName)}`); setFocusNote(t(lang, "dash.focusDone")) }}>{labels.focus}</Button>
-      <Button variant="outline" size="sm" className={`${sizeClass} text-destructive hover:bg-destructive/10 hover:text-destructive`} disabled={busy} onClick={async () => { if (timerIsLong(session) && !(await requestConfirmation(t(lang, "stats.longSessionConfirm")))) return; void mutate(`/api/sessions/${session.ID}/stop`) }}>{labels.stop}</Button>
-      <Button variant="ghost" size="sm" className={`${sizeClass} px-2`} disabled={busy} onClick={() => void mutate(`/api/sessions/${session.ID}/${session.Paused ? "resume" : "pause"}`)}>{session.Paused ? labels.resume : labels.pause}</Button>
+      {active.length > 1 && <Button variant="ghost" size="sm" className={`${sizeClass} px-2 max-[360px]:hidden`} disabled={busy} title={t(lang, "dash.focusTitle")} aria-label={`${labels.focus}: ${session.ActivityName}`} onClick={async () => { if (await mutate(`/api/focus/${encodeURIComponent(session.ActivityName)}`)) setFocusNote(t(lang, "dash.focusDone")) }}>{labels.focus}</Button>}
+      <Button variant="outline" size="sm" className={`${sizeClass} text-destructive hover:bg-destructive/10 hover:text-destructive`} disabled={busy} aria-label={`${labels.stop}: ${session.ActivityName}`} onClick={() => void mutate(`/api/sessions/${session.ID}/stop`)}>{labels.stop}</Button>
+      <Button variant="ghost" size="sm" className={`${sizeClass} px-2`} disabled={busy} aria-label={`${session.Paused ? labels.resume : labels.pause}: ${session.ActivityName}`} onClick={() => void mutate(`/api/sessions/${session.ID}/${session.Paused ? "resume" : "pause"}`)}>{session.Paused ? labels.resume : labels.pause}</Button>
     </div>
   }
 
@@ -320,7 +335,7 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
       const name = event.currentTarget.getAttribute("data-focus-name")
       if (!name) return
       swipe.current.fired = true
-      void mutate(`/api/focus/${encodeURIComponent(name)}`)
+      void mutate(`/api/focus/${encodeURIComponent(name)}`).then(ok => { if (ok) setFocusNote(t(lang, "dash.focusDone")) })
     },
   }
 
@@ -364,7 +379,8 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
     {!data.HasSession && <section className="rounded-xl border p-4 max-lg:border-0 max-lg:bg-card"><p className="font-medium">{t(lang, "onb.try")}</p><p className="mt-1 text-sm text-muted-foreground">{t(lang, "onb.tryHint")}</p><div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">{t(lang, "onb.examples")}</span>{t(lang, "onb.exampleList").split(",").map(item => item.trim()).filter(Boolean).map(item => <Button key={item} data-chip variant="outline" size="sm" disabled={busy} onClick={() => { setActivity(item); void mutate("/api/start", { activity: item, project_id: project }) }}>{item}</Button>)}</div></section>}
     <Card>
       <CardContent className="grid gap-5 p-5">
-        <form onSubmit={start} noValidate className="grid gap-3">
+        {startExpanded ? <form onSubmit={start} noValidate className="grid gap-3">
+          {active.length > 0 && <div className="flex justify-end"><Button type="button" variant="ghost" size="sm" data-collapse-timer onClick={() => setStartOpen(false)}>{t(lang, "dash.collapseTimer")}</Button></div>}
           {data.OpenTasks?.length ? <div className="grid gap-1.5">
             <Label htmlFor="start-task" className="text-xs">{t(lang, "dash.taskChoose")}</Label>
             {/* Choosing a task starts the time on its own activity; the task moves to "in progress" (TIME-04). */}
@@ -389,7 +405,7 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
             <DisclosureTrigger className="flex min-h-11 cursor-pointer items-center gap-1 text-sm text-muted-foreground sm:min-h-0">{t(lang, "dash.optionalFields")}{project && <span className="ml-1 font-medium text-foreground">{projects.find(item => item.ID === Number(project))?.Name}</span>}<ChevronDown aria-hidden="true" className={`size-4 transition-transform ${optionalOpen || Boolean(data.DefaultProject) ? "rotate-180" : ""}`} /></DisclosureTrigger>
             <div className="ledger-split grid mt-3 gap-3">
               <div className="grid gap-2"><Label htmlFor="project_id">{t(lang, "dash.fieldProject")}</Label>
-            <Select value={project || "none"} onValueChange={value => { setProject(value === "none" ? "" : value); const known = activities.find(item => item.Name.toLocaleLowerCase() === activity.trim().toLocaleLowerCase()); setRebindWarning(Boolean(known && String(known.ProjectID) !== (value === "none" ? "0" : value))) }}>
+            <Select value={project || "none"} disabled={Boolean(chosenTask)} onValueChange={value => { setProject(value === "none" ? "" : value); const known = activities.find(item => item.Name.toLocaleLowerCase() === activity.trim().toLocaleLowerCase()); setRebindWarning(Boolean(known && String(known.ProjectID) !== (value === "none" ? "0" : value))) }}>
               <SelectTrigger id="project_id" aria-label={t(lang, "dash.fieldProject")} data-value={project || "0"}><SelectValue placeholder={labels.project} /></SelectTrigger>
               <SelectContent><SelectItem value="none">{labels.uncategorized}</SelectItem>{projects.map(item => <SelectItem key={item.ID} value={String(item.ID)}>{item.Name}</SelectItem>)}</SelectContent>
             </Select>
@@ -400,14 +416,25 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
             </div>
           </Disclosure>
           <p id="ledger-project-rebind" className="text-xs text-muted-foreground" hidden={!rebindWarning}>{t(lang, "dash.projectHistoryHint")}</p>
-        </form>
+        </form> : <div data-timer-start-compact className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" data-new-timer onClick={() => { setStartOpen(true); window.setTimeout(() => document.getElementById("activity")?.focus(), 0) }}>{t(lang, "dash.newTimer")}</Button>
+          <QuickStart lang={lang} activities={activities} projects={projects} tasks={data.OpenTasks ?? []} active={active} busy={busy} onStart={activityID => void quickStart(activityID)} />
+        </div>}
         <Separator />
         <section id="active-list" aria-labelledby="active-heading" className="grid gap-3">
           <div className="flex items-center justify-between gap-2"><CardTitle id="active-heading" className="text-sm font-medium">{labels.active}</CardTitle><div className="flex items-center gap-1">{data.Widgets?.backfill && <button type="button" className="py-1 text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground" data-backfill-hint onClick={() => { setBackfillOpen(true); window.setTimeout(() => { document.getElementById("backfill")?.scrollIntoView({ behavior: "smooth", block: "start" }) }, 50) }}>{t(lang, "dash.backfillHint")}</button>}{active.length > 1 && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-10" disabled={busy} aria-label={t(lang, "dash.allTimers")} title={t(lang, "dash.allTimers")}><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
             <DropdownMenuItem disabled={data.RunningCount === 0} onSelect={() => void mutate("/api/active/pause-all")}>{t(lang, "dash.pauseAll")}</DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={async () => { if (!(await requestConfirmation(t(lang, "dash.stopAllConfirm", active.length), { title: t(lang, "dash.stopAllTitle"), action: t(lang, "dash.stopAllAction") }))) return; if (active.some(timerIsLong) && !(await requestConfirmation(t(lang, "stats.longSessionConfirm")))) return; void mutate("/api/active/stop-all") }}>{t(lang, "dash.stopAll")}</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={async () => { if (!(await requestConfirmation(t(lang, "dash.stopAllConfirm", active.length), { title: t(lang, "dash.stopAllTitle"), action: t(lang, "dash.stopAllAction") }))) return; void mutate("/api/active/stop-all") }}>{t(lang, "dash.stopAll")}</DropdownMenuItem>
           </DropdownMenuContent></DropdownMenu>}</div></div>
-          {active.length ? <div className="grid gap-3">{active.length > 1 && <p className="rounded-xl border border-warning/40 p-2 text-sm">{t(lang, "dash.parallelTimers", String(active.length))}</p>}{active.some(timerIsLong) && <p className="rounded-xl border border-warning/40 p-2 text-sm">{t(lang, "dash.longTimerHint")}</p>}{active.map((session, index) => index === 0 ? <div key={session.ID} data-session-id={session.ID} data-focus-name={session.ActivityName} {...focusSwipe} className="max-lg:order-first grid gap-2 border-t border-border/70 py-3 first:border-t-0 first:pt-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          {active.length ? <div className="grid gap-3">{active.length > 1 && <div data-timer-totals data-sum-seconds={data.ActiveSumSecs} data-union-seconds={data.ActiveUnionSecs} data-overlap-seconds={data.ActiveOverlapSecs} data-exact={data.ActiveUnionExact} role="group" aria-label={t(lang, "dash.timerTotalsTitle")} className="grid gap-2 rounded-xl border border-warning/40 p-3">
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1"><dt className="text-xs text-muted-foreground">{t(lang, "dash.timerSum")}</dt><dd className="font-mono text-base font-semibold tabular-nums">{data.ActiveSumTotal}</dd></div>
+              <div className="grid gap-1"><dt className="text-xs text-muted-foreground">{t(lang, "dash.timerUnion")}</dt><dd className="font-mono text-base font-semibold tabular-nums">{data.ActiveUnionExact ? data.ActiveUnionTotal : "—"}</dd></div>
+            </dl>
+            {data.ActiveUnionExact
+              ? <p className="text-xs text-muted-foreground">{t(lang, "dash.timerOverlap", data.ActiveOverlapTotal)}</p>
+              : <p className="text-xs text-muted-foreground">{t(lang, "dash.timerUnionUnavailable")}</p>}
+          </div>}{active.some(timerIsLong) && <p className="rounded-xl border border-warning/40 p-2 text-sm">{t(lang, "dash.longTimerHint")}</p>}{active.map((session, index) => index === 0 ? <div key={session.ID} data-session-id={session.ID} data-focus-name={session.ActivityName} {...focusSwipe} className="max-lg:order-first grid gap-2 border-t border-border/70 py-3 first:border-t-0 first:pt-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             {/* Название и часы на одной строке: часы и есть ответ на «сколько
                 уже идёт». Статус виден только на паузе, идущий таймер его не
                 называет; проект и время начала уходят в строку под ними. */}

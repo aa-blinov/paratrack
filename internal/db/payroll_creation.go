@@ -29,62 +29,37 @@ func (d *DB) CreatePayrollDraft(ctx context.Context, request appmodel.PayrollDra
 	if err != nil {
 		return PayrollRun{}, nil, err
 	}
-	// A pay run counts only time in approved weeks: unapproved time would be
-	// paid before anyone has checked it.
-	if err := requireApprovedPayrollTime(ctx, tx, teamID, start, end); err != nil {
-		return PayrollRun{}, nil, err
-	}
 	// A closed month pays nothing more: the payout reads numbers that were
 	// fixed when the bookkeeping gate closed (FIN-25).
 	if err := lockClosedPeriodSpan(ctx, tx, teamID, start, end); err != nil {
 		return PayrollRun{}, nil, err
 	}
-	// Serialize period checks with every other payroll draft creation. The
-	// workspace lock makes confirmation meaningful even under concurrent posts.
-	userFilter := makeUserFilter(request.UserIDs)
-	overlaps, err := payrollOverlapsTx(ctx, tx, teamID, start, end, userFilter)
+	// The workspace lock serializes this computation with every other draft.
+	// Preview and creation call the same function, including the paid-week
+	// filter, so the number the manager confirmed is the number written.
+	computed, err := computePayrollSelection(ctx, tx, appmodel.PayrollPreviewRequest{
+		TeamID: teamID, Start: start, End: end, UserIDs: request.UserIDs,
+		ExcludedWeeks: request.ExcludedWeeks, Now: at,
+	}, true)
 	if err != nil {
 		return PayrollRun{}, nil, err
 	}
-	// Two runs can price one month without their periods meeting: a salary
-	// pays the calendar month, not the hours. Runs that already paid a
-	// salary to a member who is still salaried count as overlaps when they
-	// touch any month the new run covers, so paying a month twice is a
-	// confirmed choice with a written reason, the same as re-paying hours
-	// (FIN-22).
-	salaried, err := salaryOverlapsTx(ctx, tx, teamID, start, end, userFilter)
-	if err != nil {
-		return PayrollRun{}, nil, err
-	}
-	seen := make(map[int64]bool, len(overlaps))
-	for _, run := range overlaps {
-		seen[run.ID] = true
-	}
-	for _, run := range salaried {
-		if !seen[run.ID] {
-			overlaps = append(overlaps, run)
-			seen[run.ID] = true
+	// Excluded weeks are not asked to be approved: they are not being paid.
+	for _, window := range computed.windows {
+		if err := requireApprovedPayrollTime(ctx, tx, teamID, window.start, window.end); err != nil {
+			return PayrollRun{}, nil, err
 		}
 	}
-	if len(overlaps) > 0 && !allowOverlap {
-		return PayrollRun{}, overlaps, nil
+	if len(computed.overlaps) > 0 && !allowOverlap {
+		return PayrollRun{}, computed.overlaps, nil
+	}
+	if request.Expect != "" && request.Expect != computed.fingerprint {
+		return PayrollRun{}, nil, model.ErrPayrollChanged
 	}
 	if err := lockPayrollMembers(ctx, tx, teamID); err != nil {
 		return PayrollRun{}, nil, err
 	}
-	lines, err := buildPayrollLines(ctx, tx, teamID, start, end, true, at)
-	if err != nil {
-		return PayrollRun{}, nil, fmt.Errorf("build payroll lines: %w", err)
-	}
-	if len(userFilter) > 0 {
-		filtered := make([]PayrollLine, 0, len(lines))
-		for _, l := range lines {
-			if userFilter[l.UserID] {
-				filtered = append(filtered, l)
-			}
-		}
-		lines = filtered
-	}
+	lines := computed.lines
 	if len(lines) == 0 {
 		// Say which of the two it is: nobody has a pay, or nobody tracked
 		// time. A salary counts as a pay (FIN-26) even though it prices no
@@ -104,9 +79,13 @@ func (d *DB) CreatePayrollDraft(ctx context.Context, request appmodel.PayrollDra
 	if err != nil {
 		return PayrollRun{}, nil, err
 	}
+	if err := storePayrollWeeksTx(ctx, tx, runID, computed.included, lines, computed.weekly); err != nil {
+		return PayrollRun{}, nil, err
+	}
 	// The people chosen for the run, or everyone it priced when nobody was
 	// chosen. Someone chosen with no hours yet is on it all the same.
 	members := map[int64]bool{}
+	userFilter := makeUserFilter(request.UserIDs)
 	for id := range userFilter {
 		members[id] = true
 	}
@@ -163,12 +142,15 @@ func runTouchesFilteredUsers(ctx context.Context, q payrollQueryer, runID int64,
 	return false, rows.Err()
 }
 
-func payrollOverlapsTx(ctx context.Context, tx *Tx, teamID int64, start, end time.Time, userFilter map[int64]bool) ([]PayrollRun, error) {
-	rows, err := tx.QueryContext(ctx,
-		`SELECT id, team_id, number, period_start, period_end, status, notes,
+func payrollOverlapsFor(ctx context.Context, q payrollQueryer, teamID int64, start, end time.Time, userFilter map[int64]bool, lock bool) ([]PayrollRun, error) {
+	query := `SELECT id, team_id, number, period_start, period_end, status, notes,
 		        COALESCE(NULLIF(currency, ''), (SELECT t.currency FROM teams t WHERE t.id = payroll_runs.team_id), 'RUB'), created_at, paid_on
 		 FROM payroll_runs WHERE team_id = ? AND period_start < ? AND ? < period_end
-		 ORDER BY period_start, id FOR UPDATE`, teamID, FormatTime(end), FormatTime(start))
+		 ORDER BY period_start, id`
+	if lock {
+		query += ` FOR UPDATE`
+	}
+	rows, err := q.QueryContext(ctx, query, teamID, FormatTime(end), FormatTime(start))
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +171,7 @@ func payrollOverlapsTx(ctx context.Context, tx *Tx, teamID int64, start, end tim
 	}
 	var out []PayrollRun
 	for _, run := range candidates {
-		ok, err := runTouchesFilteredUsers(ctx, tx, run.ID, userFilter)
+		ok, err := runTouchesFilteredUsers(ctx, q, run.ID, userFilter)
 		if err != nil {
 			return nil, err
 		}
@@ -205,12 +187,11 @@ func payrollOverlapsTx(ctx context.Context, tx *Tx, teamID int64, start, end tim
 // calendar month the new run covers. A salary line is the one with no hours
 // and no rate that is not a hand-added adjustment: hourly lines always carry
 // a positive rate, and a bonus carries kind = 'adjustment'.
-func salaryOverlapsTx(ctx context.Context, tx *Tx, teamID int64, start, end time.Time, userFilter map[int64]bool) ([]PayrollRun, error) {
+func salaryOverlapsFor(ctx context.Context, q payrollQueryer, teamID int64, start, end time.Time, userFilter map[int64]bool, lock bool) ([]PayrollRun, error) {
 	first := time.Date(start.Year(), start.Month(), 1, 0, 0, 0, 0, start.Location())
 	last := end.Add(-time.Nanosecond)
 	monthEnd := time.Date(last.Year(), last.Month(), 1, 0, 0, 0, 0, last.Location()).AddDate(0, 1, 0)
-	rows, err := tx.QueryContext(ctx,
-		`SELECT id, team_id, number, period_start, period_end, status, notes,
+	query := `SELECT id, team_id, number, period_start, period_end, status, notes,
 		        COALESCE(NULLIF(currency, ''), (SELECT t.currency FROM teams t WHERE t.id = payroll_runs.team_id), 'RUB'), created_at, paid_on
 		 FROM payroll_runs
 		 WHERE team_id = ? AND period_start < ? AND ? < period_end
@@ -227,8 +208,11 @@ func salaryOverlapsTx(ctx context.Context, tx *Tx, teamID int64, start, end time
 		                 AND COALESCE(f.pay_kind, 'hourly') = 'monthly' AND COALESCE(f.monthly_pay_cents, 0) > 0
 		          )
 		   )
-		 ORDER BY period_start, id FOR UPDATE`,
-		teamID, FormatTime(monthEnd), FormatTime(first))
+		 ORDER BY period_start, id`
+	if lock {
+		query += ` FOR UPDATE`
+	}
+	rows, err := q.QueryContext(ctx, query, teamID, FormatTime(monthEnd), FormatTime(first))
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +233,7 @@ func salaryOverlapsTx(ctx context.Context, tx *Tx, teamID int64, start, end time
 	}
 	var out []PayrollRun
 	for _, run := range candidates {
-		ok, err := runTouchesFilteredUsers(ctx, tx, run.ID, userFilter)
+		ok, err := runTouchesFilteredUsers(ctx, q, run.ID, userFilter)
 		if err != nil {
 			return nil, err
 		}

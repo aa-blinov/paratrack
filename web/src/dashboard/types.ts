@@ -69,9 +69,17 @@ export interface UnbilledItem {
   SinceISO: string
 }
 
+export interface OpenTask {
+  ID: number
+  Title: string
+  ProjectID: number
+  ProjectName: string
+  ActivityID: number
+}
+
 export interface DashboardData {
   Workday?: { Started: string; Ended: string }
-  OpenTasks?: Array<{ ID: number; Title: string; ProjectID: number; ProjectName: string }>
+  OpenTasks?: OpenTask[]
   Mode?: "solo" | "freelance" | "studio" | "studio-core" | "custom"
   SectionsOpen?: number
   SectionsTotal?: number
@@ -96,6 +104,13 @@ export interface DashboardData {
   RunningCount: number
   PausedCount: number
   TodayTotal: string
+  ActiveSumTotal: string
+  ActiveUnionTotal: string
+  ActiveOverlapTotal: string
+  ActiveSumSecs: number
+  ActiveUnionSecs: number
+  ActiveOverlapSecs: number
+  ActiveUnionExact: boolean
   DayNormLabel: string
   MonthTotal?: string
   MonthAmount?: string
@@ -149,6 +164,7 @@ export interface ProjectListData {
   Flash: string
   FlashOK: boolean
   CanManage: boolean
+  CanPlan?: boolean
   /** Hours over the last 30 days across the listed projects. */
   MonthTotal: string
   /** Their money at the projects' rates; empty when they bill in several currencies. */
@@ -390,6 +406,7 @@ export interface ProjectDetailData {
   FlashOK: boolean
   CSRFToken: string
   CanManage: boolean
+  CanPlan?: boolean
   Unbilled: UnbilledItem[]
   /** ID is 0 when the project belongs to nobody. Optional so a payload
       without the client block still renders the page. */
@@ -413,6 +430,8 @@ export interface ProjectCreateData {
   SuggestedColor: string
   MemberOptions: Array<{ ID: number; Name: string }>
   ClientOptions?: Array<{ ID: number; Name: string }>
+  CanManage?: boolean
+  CanPlan?: boolean
 }
 
 export interface GoalView {
@@ -439,6 +458,7 @@ export interface GoalsData {
   Lang: string
   CSRFToken: string
   CanManage: boolean
+  CanPlan?: boolean
   Activities: Activity[]
   Goals: GoalView[]
 }
@@ -508,6 +528,7 @@ export interface TagsData {
   Lang: string
   CSRFToken: string
   CanManage: boolean
+  CanPlan?: boolean
   Tags: TagView[]
   AllTagNames: string[]
 }
@@ -665,6 +686,8 @@ export interface PayrollData {
   DefEnd: string
   DefNotes: string
   DefUserIDs?: number[]
+  DefExcludedWeeks?: string[]
+  DefExpect?: string
   Overlap: string
   ClosedMonths?: Array<{ Month: string; Label: string; ClosedOn: string; ClosedBy: string; CanReopen: boolean }>
   UnapprovedWeeks?: Array<{ Date: string; Last: string; Label: string; Count: number; Hours: string; Amount: string }>
@@ -757,6 +780,7 @@ export interface ScheduleData {
   Lang: string
   CSRFToken: string
   CanManage: boolean
+  CanInvite?: boolean
   WeekLabel: string
   PrevWeek: string
   NextWeek: string
@@ -814,8 +838,37 @@ export interface InvoiceProjectOption {
   PeriodEnd?: string
 }
 
+export interface InvoicePaymentBatchData {
+  ID: number
+  Date: string
+  Client: string
+  Currency: string
+  Total: string
+  Allocated: string
+  Unallocated: string
+  UnallocatedCents: number
+  Note: string
+  Source: string
+  Reversed: boolean
+  CanAllocate: boolean
+  CanReverse: boolean
+  Allocations: Array<{ InvoiceID: number; InvoiceNumber: string; Amount: string; Reversed: boolean }>
+}
+
+export interface InvoicePaymentInvoiceOption {
+  ID: number
+  Number: string
+  Client: string
+  Currency: string
+  Outstanding: string
+}
+
 export interface InvoicesData {
   CanManage: boolean
+  CanRecordPayment: boolean
+  TodayISO: string
+  PaymentBatches: InvoicePaymentBatchData[]
+  PaymentInvoices: InvoicePaymentInvoiceOption[]
   Reconcile?: {
     From: string
     To: string
@@ -1006,6 +1059,7 @@ export interface ExportData {
   Lang: string
   CanManage: boolean
   ReportsEnabled: boolean
+  CanReadReports?: boolean
   CanExportWorkspace: boolean
 }
 
@@ -1062,6 +1116,7 @@ export interface ProfileData {
   Team?: { ID: number; Name: string; CreatedAt: string }
   Role?: string
   CanLeave?: boolean
+  ShowPay?: boolean
   Pay?: Array<{ Run: string; Period: string; Hours: string; Rate: string; Amount: string; Paid: boolean }>
   PayOpen?: string
   PayPaid?: string
@@ -1373,4 +1428,5 @@ export interface TaskDetailData {
   Watchers: Array<{ UserID: number; Name: string; Role: string; RoleLabel: string }>
   Watching: boolean
   CanManage: boolean
+  CanPlan?: boolean
 }

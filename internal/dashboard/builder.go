@@ -21,6 +21,7 @@ type GoalReader interface {
 
 type TrackingReader interface {
 	ActiveSessions(context.Context, int64) ([]appmodel.ActiveSession, error)
+	SessionPauses(context.Context, int64, []int64) (map[int64][]model.TimeInterval, error)
 	ClosedSessions(context.Context, appmodel.ClosedSessionsQuery) ([]appmodel.ActiveSession, error)
 	HasAnySession(context.Context, int64) (bool, error)
 }
@@ -109,6 +110,13 @@ func (b *Builder) Build(ctx context.Context, query Query) (Snapshot, error) {
 	}
 	if snapshot.ActiveSessions, err = b.tracking.ActiveSessions(ctx, query.TeamID); err != nil {
 		return Snapshot{}, fmt.Errorf("load active dashboard sessions: %w", err)
+	}
+	snapshot.ActiveSumSeconds, snapshot.ActiveUnionSeconds, snapshot.ActiveUnionExact, err = b.activeTimerTotals(ctx, query.TeamID, snapshot.ActiveSessions, todayStart, todayEnd, now)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if snapshot.ActiveUnionExact {
+		snapshot.ActiveOverlapSeconds = snapshot.ActiveSumSeconds - snapshot.ActiveUnionSeconds
 	}
 	if snapshot.TodaySessions, err = b.tracking.ClosedSessions(ctx, appmodel.ClosedSessionsQuery{TeamID: query.TeamID, Start: todayStart, End: todayQueryEnd}); err != nil {
 		return Snapshot{}, fmt.Errorf("load today's dashboard sessions: %w", err)

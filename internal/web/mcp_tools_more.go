@@ -73,15 +73,15 @@ var mcpMoreTools = []mcpTool{
 			if _, err := mcpArgs[struct{}](args); err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
-			snapshot, err := s.services.MemberAdmin.Management(c.ctx, c.teamID)
+			members, err := s.services.Teams.Directory.Members(c.ctx, c.teamID)
 			if err != nil {
 				return nil, err
 			}
-			out := make([]apiV1Member, 0, len(snapshot.Members))
-			for _, m := range snapshot.Members {
+			out := make([]apiV1Member, 0, len(members))
+			for _, m := range members {
 				out = append(out, apiV1Member{ID: m.UserID, Name: m.Name, Email: m.Email, Role: string(m.Role)})
 			}
 			return struct {
@@ -334,7 +334,7 @@ var mcpMoreTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			goal, err := s.services.Goals.UpsertForManager(c.ctx, appmodel.GoalUpsertRequest{
@@ -364,7 +364,7 @@ var mcpMoreTools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !c.manage {
+			if !c.plan {
 				return nil, model.ErrForbidden
 			}
 			if err := s.services.Goals.DeleteForManager(c.ctx, appmodel.GoalDeleteRequest{

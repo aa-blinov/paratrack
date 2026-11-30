@@ -20,7 +20,7 @@ import { translate as t } from "@/i18n"
 type ShellUser = { id: number; name: string; email: string } | null
 type ShellTeam = { id: number; name: string } | null
 type ShellTeamMembership = { id: number; name: string; role: string }
-export type AppShellData = { title: string; active: string; user: ShellUser; team: ShellTeam; userTeams: ShellTeamMembership[]; requestPath: string; csrfToken: string; lang: string; canManage: boolean; canReadFinance?: boolean; mods: Record<string, boolean> | null; tabs: ShellNavItem[]; appVersion: string }
+export type AppShellData = { title: string; active: string; user: ShellUser; team: ShellTeam; userTeams: ShellTeamMembership[]; requestPath: string; csrfToken: string; lang: string; canManage: boolean; canPlan?: boolean; canReadTeam?: boolean; canReadFinance?: boolean; mods: Record<string, boolean> | null; tabs: ShellNavItem[]; appVersion: string }
 function ThemeControl({ shell }: { shell: AppShellData }) {
   const [mode, cycle] = useTheme()
   const labelKey = mode === "light" ? "theme.light" : mode === "dark" ? "theme.dark" : "theme.auto"
@@ -69,14 +69,18 @@ export function useShellShortcuts() {
           event.preventDefault()
           const field = document.querySelector<HTMLInputElement>('input[name="activity"]')
           if (field) { field.focus(); break }
+          const opener = document.querySelector<HTMLButtonElement>("[data-new-timer]")
+          if (opener) { opener.click(); break }
           go("/")
-          // The overview arrives through the router, so the field is not in
-          // the DOM yet: focus it as soon as it lands.
+          // The overview arrives through the router, so neither the field nor
+          // the compact row is in the DOM yet. Open a collapsed form as soon as
+          // the row lands, then focus the field it renders.
           const focusField = () => {
             const next = document.querySelector<HTMLInputElement>('input[name="activity"]')
-            if (!next) return false
-            next.focus()
-            return true
+            if (next) { next.focus(); return true }
+            const compact = document.querySelector<HTMLButtonElement>("[data-new-timer]")
+            if (compact) compact.click()
+            return false
           }
           if (!focusField()) {
             const observer = new MutationObserver(() => { if (focusField()) observer.disconnect() })

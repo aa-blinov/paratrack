@@ -374,6 +374,7 @@ type PayrollWorkflow interface {
 	UnapprovedPayrollSessions(context.Context, int64, time.Time, time.Time) ([]appmodel.UnapprovedPayrollSession, error)
 	PreviewLines(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollLine, error)
 	PreviewOverlaps(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollRun, error)
+	PreviewSelection(context.Context, appmodel.PayrollPreviewRequest) (appmodel.PayrollPreview, error)
 	MemberSettings(context.Context, int64) ([]model.MemberPayrollSettings, error)
 	UpdateMemberPay(context.Context, appmodel.PayrollMemberPayRequest) error
 	AddAdjustment(context.Context, appmodel.PayrollAdjustmentRequest) error
@@ -439,6 +440,9 @@ type InvoiceDrafts interface {
 	MarkSent(context.Context, appmodel.InvoiceMutationRequest) error
 	BookPayment(context.Context, appmodel.InvoicePaymentRequest) (bool, error)
 	ReversePayment(context.Context, appmodel.InvoicePaymentReverseRequest) error
+	RecordPaymentBatch(context.Context, appmodel.InvoicePaymentBatchRequest) (appmodel.InvoicePaymentBatchResult, error)
+	AllocatePaymentBatch(context.Context, appmodel.InvoicePaymentAllocationRequest) (appmodel.InvoicePaymentBatchResult, error)
+	ReversePaymentBatch(context.Context, appmodel.InvoicePaymentBatchReverseRequest) error
 	Void(context.Context, appmodel.InvoiceVoidRequest) error
 	RebuildDraft(context.Context, appmodel.InvoiceMutationRequest) error
 	SetReceipt(context.Context, appmodel.InvoiceReceiptRequest) error
@@ -533,6 +537,7 @@ type TrackingOperations interface {
 	FocusActivityForMember(context.Context, appmodel.TimerFocusForMemberRequest) (model.Activity, appmodel.FocusResult, error)
 	Delete(context.Context, appmodel.SessionDeleteRequest) error
 	Reopen(context.Context, appmodel.TimerReopenRequest) (model.Session, error)
+	Start(context.Context, appmodel.TimerStartRequest) (model.Session, error)
 	StartActivity(context.Context, appmodel.TimerStartByNameRequest) (model.Activity, model.Session, error)
 	Stop(context.Context, appmodel.TimerStopRequest) (appmodel.TimerStopResult, error)
 	StopAll(context.Context, appmodel.TimerStopAllRequest) ([]int64, error)
@@ -600,12 +605,14 @@ type TeamDirectory interface {
 	FindByID(context.Context, int64) (model.Team, error)
 	IsMember(context.Context, appmodel.TeamMembershipQuery) (model.TeamRole, bool, error)
 	Members(context.Context, int64) ([]model.TeamMember, error)
+	FormerMembers(context.Context, int64) ([]model.FormerMember, error)
 	MembershipForUser(context.Context, appmodel.TeamMembershipQuery) (model.TeamMembership, bool, error)
 	MembershipsForUser(context.Context, int64) ([]model.TeamMembership, error)
 }
 
 type TeamMemberManagementBuilding interface {
 	Management(context.Context, int64) (appmodel.TeamMemberManagementSnapshot, error)
+	Planning(context.Context, int64) ([]model.MemberPlanningSettings, error)
 }
 
 // TeamInvitations handles workspace invitation lifecycle operations.

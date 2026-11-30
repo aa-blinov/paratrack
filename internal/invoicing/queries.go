@@ -3,7 +3,6 @@ package invoicing
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -122,8 +121,13 @@ func (s *Service) BuildIndex(ctx context.Context, request appmodel.InvoiceIndexR
 	if err != nil {
 		return appmodel.InvoiceIndexSnapshot{}, fmt.Errorf("load unassigned invoice history: %w", err)
 	}
+	payments, err := s.reader.ListInvoicePaymentBatches(ctx, request.TeamID)
+	if err != nil {
+		return appmodel.InvoiceIndexSnapshot{}, fmt.Errorf("load invoice payment batches: %w", err)
+	}
 	return appmodel.InvoiceIndexSnapshot{
 		Invoices: invoices, DraftOptions: options, Unbilled: unbilled, Unassigned: unassigned,
+		PaymentBatches: payments,
 	}, nil
 }
 
@@ -330,41 +334,11 @@ func (s *Service) PaymentLedger(ctx context.Context, query appmodel.InvoiceExpor
 	if query.TeamID <= 0 {
 		return nil, ErrInvalidTeam
 	}
-	items, err := s.reader.ListInvoiceDetails(ctx, query.TeamID)
+	rows, err := s.reader.ListPaymentLedger(ctx, query)
 	if err != nil {
-		return nil, fmt.Errorf("list invoices for the payment ledger: %w", err)
+		return nil, fmt.Errorf("list invoice payment ledger: %w", err)
 	}
-	from, to := "", ""
-	if !query.From.IsZero() {
-		from = query.From.Format("2006-01-02")
-	}
-	if !query.To.IsZero() {
-		to = query.To.Format("2006-01-02")
-	}
-	var out []appmodel.PaymentLedgerRow
-	for _, item := range items {
-		inv := item.Invoice
-		if !clientMatches(inv, query) {
-			continue
-		}
-		inn := model.ParseRequisites(inv.ClientDetails).INN
-		for _, p := range item.Payments {
-			if (from != "" && p.PaidOn < from) || (to != "" && p.PaidOn >= to) {
-				continue
-			}
-			out = append(out, appmodel.PaymentLedgerRow{
-				PaidOn: p.PaidOn, InvoiceNumber: inv.Number, Client: inv.ClientName, ClientINN: inn,
-				AmountCents: p.AmountCents, Currency: inv.Currency, Source: p.Source, Note: p.Note,
-			})
-		}
-	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].PaidOn != out[j].PaidOn {
-			return out[i].PaidOn < out[j].PaidOn
-		}
-		return out[i].InvoiceNumber < out[j].InvoiceNumber
-	})
-	return out, nil
+	return rows, nil
 }
 
 // HideNames says whether a sent invoice was frozen with the executors' names

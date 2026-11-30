@@ -206,7 +206,7 @@ func (s *Server) taskItems(r *http.Request, query appmodel.TaskQuery) ([]taskIte
 		names[person.ID] = person.Name
 	}
 	viewer := authenticatedUserID(r)
-	manage := canManage(r)
+	manage := canPlan(r)
 	today := startOfDay(now)
 	items := make([]taskItem, 0, len(rows))
 	for _, row := range rows {
@@ -245,8 +245,8 @@ func (s *Server) taskItems(r *http.Request, query appmodel.TaskQuery) ([]taskIte
 // there and can be put back.
 func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
 	view := r.URL.Query().Get("view")
-	// The report is for managers; anyone else gets the table.
-	if view != "board" && view != "archive" && !(view == "report" && canManage(r)) {
+	// The report is for planners; anyone else gets the table.
+	if view != "board" && view != "archive" && !(view == "report" && canPlan(r)) {
 		view = "table"
 	}
 	projectID, _ := strconv.ParseInt(r.URL.Query().Get("project"), 10, 64)
@@ -260,7 +260,7 @@ func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	data := tasksPage{
-		pageData:   pageData{Title: i18n.T(resolveLang(r), "nav.tasks"), Active: "tasks", Lang: string(resolveLang(r)), ReactApp: true, CanManage: canManage(r)},
+		pageData:   pageData{Title: i18n.T(resolveLang(r), "nav.tasks"), Active: "tasks", Lang: string(resolveLang(r)), ReactApp: true, CanManage: canManage(r), CanPlan: canPlan(r)},
 		TasksReact: true,
 		View:       view,
 		ProjectID:  projectID,
@@ -269,7 +269,7 @@ func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
 		Tasks:      items,
 		ViewerID:   authenticatedUserID(r),
 		CanImport:  canManage(r),
-		CanReport:  canManage(r),
+		CanReport:  canPlan(r),
 	}
 	if view == "report" {
 		if err := s.fillTaskReport(r, &data); err != nil {
@@ -630,8 +630,8 @@ func (s *Server) handleTaskPlanMove(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Who may move the plan is the same rule the write checks (MovePlanFromDay): a
-	// manager, or the lead of the task's project.
-	canMove := canManage(r) || s.leadsProject(r, task.ProjectID)
+	// planner, or the lead of the task's project.
+	canMove := canPlan(r) || s.leadsProject(r, task.ProjectID)
 	s.writeJSON(w, taskPlanPreview{Minutes: minutes, Hours: fmtDur(r, minutes*60), CanMove: canMove})
 }
 

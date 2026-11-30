@@ -8,7 +8,7 @@ import "github.com/aa-blinov/paratrack/internal/i18n"
 type goalsListVM struct {
 	Lang      string
 	Goals     []goalView
-	CanManage bool // goals are the team's: managers set and remove them
+	CanManage bool // planners set and remove the team's goals
 }
 
 func (goalsListVM) isTemplateData() {}

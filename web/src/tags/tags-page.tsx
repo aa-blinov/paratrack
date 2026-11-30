@@ -26,6 +26,7 @@ export function TagsPage({ data }: { data: TagsData }) {
   const [renameError, setRenameError] = React.useState("")
   const renameButtons = React.useRef(new Map<number, HTMLButtonElement>())
   const lang = data.Lang
+  const canPlan = data.CanPlan ?? data.CanManage
 
   // Offline, the action is queued and the list refreshes when the connection
   // is back, so a failed refresh is not the person's failure.
@@ -106,7 +107,7 @@ export function TagsPage({ data }: { data: TagsData }) {
                 owns the tag instead of from a dashboard the user must find. */}
             <a href={`/stats?${tagTimeQuery(tag.Name)}`} title={t(lang, "tags.timeByTag")} aria-label={`${t(lang, "tags.timeByTag")}: #${tag.Name}`} className="min-w-0 truncate py-1 underline-offset-4 hover:underline">#{tag.Name}</a>
             <span aria-hidden="true" className="text-muted-foreground">/</span><span className="font-mono font-semibold tabular-nums" title={t(lang, "tags.countTitle")}>{tag.SessionCount}</span>
-            {data.CanManage && <><Button type="button" variant="ghost" size="icon" disabled={busy} data-tag-rename ref={node => { if (node) renameButtons.current.set(tag.ID, node); else renameButtons.current.delete(tag.ID) }} aria-expanded={renaming === tag.ID} title={t(lang, "tags.rename")} aria-label={`${t(lang, "tags.rename")}: ${tag.Name}`} onClick={() => openRename(tag)}><Pencil aria-hidden="true" /></Button>
+            {canPlan && <><Button type="button" variant="ghost" size="icon" disabled={busy} data-tag-rename ref={node => { if (node) renameButtons.current.set(tag.ID, node); else renameButtons.current.delete(tag.ID) }} aria-expanded={renaming === tag.ID} title={t(lang, "tags.rename")} aria-label={`${t(lang, "tags.rename")}: ${tag.Name}`} onClick={() => openRename(tag)}><Pencil aria-hidden="true" /></Button>
               <Button type="button" variant="ghost" size="icon" disabled={busy} title={t(lang, "tags.delete")} aria-label={`${t(lang, "tags.delete")}: ${tag.Name}`} onClick={() => void remove(tag)}><Trash2 aria-hidden="true" /></Button></>}
           </span>
           {renaming === tag.ID && <RenameTagForm lang={lang} tag={tag} busy={busy} error={renameError} onSubmit={name => void rename(tag, name)} onCancel={() => closeRename(tag.ID)} />}

@@ -21,7 +21,9 @@ type ReportBuildQuery struct {
 	Location *time.Location
 	GroupBy  ReportGroup
 	Billable bool
-	Labels   ReportLabels
+	// SkipMoney keeps rates, billing rules and amounts out of hours-only reports.
+	SkipMoney bool
+	Labels    ReportLabels
 	// ProjectID and ClientID narrow the report to one project or to every
 	// project of one client card (0 = the whole workspace), so a month can be
 	// closed and sent per project.
@@ -36,6 +38,8 @@ type ReportStatsQuery struct {
 	Now           time.Time
 	PersonID      int64
 	IncludePeople bool
+	// SkipMoney keeps rate and amount reads out of hours-only reports.
+	SkipMoney     bool
 	ProjectSlug   string
 	Tag           string
 	Uncategorized string
