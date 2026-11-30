@@ -348,7 +348,10 @@ function DateControl({ kind, fieldProps }: { kind: Kind; fieldProps: FieldProps 
         <CalendarDays aria-hidden="true" className="size-4" />
       </Button>
     </div>
-    {broken && <p id={describedBy} role="alert" className="text-xs text-destructive">{t(lang, kind === "date" ? "date.broken" : "date.brokenTime")}</p>}
+    {/* No role="alert" here: the form around the field owns the announcement,
+        and a second live region read the same mistake twice. The description
+        still travels with the field through aria-describedby. */}
+    {broken && <p id={describedBy} className="text-xs text-destructive">{t(lang, kind === "date" ? "date.broken" : "date.brokenTime")}</p>}
     </div>
     {open && anchor && portalRoot && createPortal(
       <div ref={panel} className="fixed z-50" style={{ top: anchor.top, left: anchor.left }}>
