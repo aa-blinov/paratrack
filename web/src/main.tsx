@@ -294,8 +294,11 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
     // стоит после «Только эта» и читается раньше «Паузы» (ревизия ЦА):
     // останавливать приходятся чаще, чем ставить на паузу, а промах в
     // «Паузу» оставлял таймер идти.
-    return <div className="-ml-1 flex justify-start gap-1 sm:ml-0 sm:justify-end">
-      <Button variant="ghost" size="sm" className={`${sizeClass} px-2`} disabled={busy} title={t(lang, "dash.focusTitle")} onClick={async () => { await mutate(`/api/focus/${encodeURIComponent(session.ActivityName)}`); setFocusNote(t(lang, "dash.focusDone")) }}>{labels.focus}</Button>
+    // Three controls do not fit a 320px row beside a clock: the row wraps, and
+    // the «Только эта» shortcut — a convenience with a swipe for the same act —
+    // steps aside under 360px so «Стоп» and «Пауза» stay on screen.
+    return <div className="-ml-1 flex min-w-0 flex-wrap justify-start gap-1 sm:ml-0 sm:justify-end">
+      <Button variant="ghost" size="sm" className={`${sizeClass} px-2 max-[360px]:hidden`} disabled={busy} title={t(lang, "dash.focusTitle")} onClick={async () => { await mutate(`/api/focus/${encodeURIComponent(session.ActivityName)}`); setFocusNote(t(lang, "dash.focusDone")) }}>{labels.focus}</Button>
       <Button variant="outline" size="sm" className={`${sizeClass} text-destructive hover:bg-destructive/10 hover:text-destructive`} disabled={busy} onClick={async () => { if (timerIsLong(session) && !(await requestConfirmation(t(lang, "stats.longSessionConfirm")))) return; void mutate(`/api/sessions/${session.ID}/stop`) }}>{labels.stop}</Button>
       <Button variant="ghost" size="sm" className={`${sizeClass} px-2`} disabled={busy} onClick={() => void mutate(`/api/sessions/${session.ID}/${session.Paused ? "resume" : "pause"}`)}>{session.Paused ? labels.resume : labels.pause}</Button>
     </div>

@@ -70,6 +70,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		SSO:       s.config.OIDCEnabled,
 	}
 	data.InviteTeam = s.inviteTeamFor(r, data.Next)
+	data.Email = strings.TrimSpace(r.URL.Query().Get("email"))
 	if errMsg := r.URL.Query().Get("error"); errMsg != "" {
 		data.ErrorMsg = humaniseAuthError(errMsg, resolveLang(r))
 	}
@@ -90,6 +91,8 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		Next:      r.URL.Query().Get("next"),
 	}
 	data.InviteTeam = s.inviteTeamFor(r, data.Next)
+	data.Email = strings.TrimSpace(r.URL.Query().Get("email"))
+	data.Name = strings.TrimSpace(r.URL.Query().Get("name"))
 	if errMsg := r.URL.Query().Get("error"); errMsg != "" {
 		data.ErrorMsg = humaniseAuthError(errMsg, resolveLang(r))
 	}
@@ -109,8 +112,15 @@ func (s *Server) handleAPILogin(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.PostForm.Get("email"))
 	password := r.PostForm.Get("password")
 	next := strings.TrimSpace(r.PostForm.Get("next"))
+	// The address travels back with the error: a sign-in form that empties
+	// itself makes the person type it again, and a short password on a phone
+	// then says «имя обязательно» about a form they just refilled.
+	typed := ""
+	if email != "" {
+		typed = "&email=" + url.QueryEscape(email)
+	}
 	if email == "" || password == "" {
-		http.Redirect(w, r, "/login?error=missing_fields", http.StatusSeeOther)
+		http.Redirect(w, r, "/login?error=missing_fields"+typed, http.StatusSeeOther)
 		return
 	}
 
@@ -118,7 +128,7 @@ func (s *Server) handleAPILogin(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, appmodel.ErrAuthCredentialsInvalid) {
 		// Same message for "no such user" and "wrong password" — don't
 		// leak which one it was.
-		http.Redirect(w, r, "/login?error=bad_credentials", http.StatusSeeOther)
+		http.Redirect(w, r, "/login?error=bad_credentials"+typed, http.StatusSeeOther)
 		return
 	}
 	if errors.Is(err, appmodel.ErrAuthEmailNotVerified) {
@@ -129,14 +139,14 @@ func (s *Server) handleAPILogin(w http.ResponseWriter, r *http.Request) {
 		} else if token != "" {
 			s.sendVerificationMail(r, identity, token)
 		}
-		http.Redirect(w, r, "/login?error=email_unverified", http.StatusSeeOther)
+		http.Redirect(w, r, "/login?error=email_unverified"+typed, http.StatusSeeOther)
 		return
 	}
 	if errors.Is(err, appmodel.ErrAuthTwoFactorRequired) {
 		challenge, cerr := s.services.Auth.SignIn.StartTwoFactor(operationContext(r), user.ID)
 		if cerr != nil {
 			s.logInternalError(cerr)
-			http.Redirect(w, r, "/login?error=internal", http.StatusSeeOther)
+			http.Redirect(w, r, "/login?error=internal"+typed, http.StatusSeeOther)
 			return
 		}
 		setTwoFactorCookie(w, r, challenge)
@@ -148,7 +158,7 @@ func (s *Server) handleAPILogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Redirect(w, r, "/login?error=internal", http.StatusSeeOther)
+		http.Redirect(w, r, "/login?error=internal"+typed, http.StatusSeeOther)
 		return
 	}
 	setSessionCookie(w, r, sess.Token)
@@ -255,6 +265,8 @@ func (s *Server) handleAPIRegister(w http.ResponseWriter, r *http.Request) {
 	if localPath(next) {
 		keep = "&next=" + url.QueryEscape(next)
 	}
+	// Everything typed comes back with the error, except the password.
+	keep += "&email=" + url.QueryEscape(email) + "&name=" + url.QueryEscape(name)
 	if email == "" || password == "" || name == "" {
 		http.Redirect(w, r, "/register?error=missing_fields"+keep, http.StatusSeeOther)
 		return

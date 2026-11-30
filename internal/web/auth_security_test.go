@@ -80,7 +80,9 @@ func TestSignupWaitsForItsConfirmationLink(t *testing.T) {
 	token := mailToken(t, spy, 0)
 
 	// Signing in before the link is opened is refused, and the link is not sent again within a minute.
-	if got := location(anon.do("POST", "/api/login", url.Values{"email": {email}, "password": {password}}, nil)); got != "/login?error=email_unverified" {
+	// The error keeps the address the person typed, so they only retype the
+	// password; the code itself is what the page reads.
+	if got := location(anon.do("POST", "/api/login", url.Values{"email": {email}, "password": {password}}, nil)); !strings.HasPrefix(got, "/login?error=email_unverified") || !strings.Contains(got, "email=") {
 		t.Fatalf("unconfirmed sign-in redirected to %q", got)
 	}
 	if len(spy.sent) != 1 {

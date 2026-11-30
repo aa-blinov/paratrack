@@ -41,6 +41,11 @@ export function Disclosure({ children, open = false, onOpenChange, id, className
     const el = ref.current
     if (!el) return
     if (el.open !== shown) el.open = shown
+    // A fold opened from a header button or a link can start below the fold:
+    // «Новый счёт» opened the form at y=901 with the viewport at 0, so the
+    // person clicked and saw nothing move. `nearest` scrolls only when the
+    // block really is out of view.
+    if (shown) el.scrollIntoView({ block: "nearest" })
   }, [shown])
 
   React.useEffect(() => {

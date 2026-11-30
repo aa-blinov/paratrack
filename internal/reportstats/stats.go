@@ -82,8 +82,11 @@ func Summarize(sessions []appmodel.ActiveSession, projects map[int64]model.Proje
 		project.Share = shareOf(bucket.seconds, summary.TotalSeconds)
 		project.Activities = make([]StatsBreakdown, 0, len(bucket.activities))
 		for name, seconds := range bucket.activities {
+			// An activity under a project is read against its project: shares
+			// of the period printed inside the period's own rows added up to
+			// 200% and read as arithmetic that does not work.
 			project.Activities = append(project.Activities, StatsBreakdown{
-				Name: name, Seconds: seconds, Share: shareOf(seconds, summary.TotalSeconds),
+				Name: name, Seconds: seconds, Share: shareOf(seconds, bucket.seconds),
 			})
 		}
 		sort.Slice(project.Activities, func(i, j int) bool {

@@ -234,7 +234,7 @@ export function SchedulePage({ initial }: { initial: ScheduleData }) {
     const dayMins = data.Days.map((_, index) => lines.reduce((sum, line) => sum + cellMinutes(person, line, index), 0))
     const planned = dayMins.reduce((sum, minutes) => sum + minutes, 0)
     const available = person.AvailableMin
-    const load = loadState(planned, available)
+    const load = loadState(planned, available, person.TrackedMin ?? 0)
     const pct = available > 0 ? Math.floor((planned * 100) / available) : 0
     return { dayMins, planned, pct, load }
   }

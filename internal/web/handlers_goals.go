@@ -174,7 +174,11 @@ func toGoalViews(progress []appmodel.GoalProgress, lang i18n.Lang, colors map[st
 			Percent:          p.PercentComplete,
 			AchievedClass:    class,
 			PeriodStartLabel: fmtDay(lang, p.PeriodStart),
-			PeriodEndLabel:   fmtDay(lang, p.PeriodEnd),
+			// The window's end is exclusive, as the store keeps it; the label
+			// names the last day it covers, which is what the page's own
+			// refresh already did. Printing the edge read as "30 ноя – 1 дек"
+			// for one day and as an eight-day week.
+			PeriodEndLabel:   fmtDay(lang, p.PeriodEnd.AddDate(0, 0, -1)),
 			PeriodRangeLabel: periodRangeLabel(p.Goal.Period, i18n.En), // caller re-stamps with page lang
 		})
 	}

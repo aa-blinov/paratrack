@@ -57,7 +57,10 @@ type schedPerson struct {
 	// members see the plan, not their colleagues' time.
 	TrackedLabel string
 	TrackedPct   int
-	Lines        []schedLine
+	// TrackedMin is the same fact in minutes: the load note reads it, so a
+	// week with tracked time is not labelled idle for having no plan.
+	TrackedMin int
+	Lines      []schedLine
 	// AwayLabel names the week's absences and days off ("отпуск: 3 дн.").
 	AwayLabel string
 }
@@ -213,6 +216,7 @@ func (s *Server) loadSchedulePlan(r *http.Request, weekStart time.Time) (schedPl
 		if showTracked {
 			person.TrackedLabel = fmtDur(r, rc.Tracked*60)
 			person.TrackedPct = rc.TrackedPercent
+			person.TrackedMin = rc.Tracked
 		}
 		counts := map[string]int{}
 		for _, kind := range rc.Away {

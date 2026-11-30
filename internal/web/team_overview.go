@@ -63,7 +63,7 @@ func (s *Server) overviewOf(r *http.Request, now time.Time) (*overviewView, erro
 			Planned:   fmtDur(r, row.Total*60),
 			Available: fmtDur(r, row.AvailableMinutes*60),
 			Tracked:   fmtDur(r, row.Tracked*60),
-			Mark:      loadMark(lang, row.Total, row.AvailableMinutes),
+			Mark:      loadMark(lang, row.Total, row.Tracked, row.AvailableMinutes),
 		})
 	}
 	sort.SliceStable(view.People, func(i, j int) bool { return view.People[i].Name < view.People[j].Name })
@@ -90,14 +90,15 @@ func (s *Server) overviewOf(r *http.Request, now time.Time) (*overviewView, erro
 }
 
 // loadMark names a person's week as overloaded (more planned than the time available) or
-// idle (less than half of it planned, or nothing at all) and says nothing in between.
-func loadMark(lang i18n.Lang, planned, available int) string {
+// idle (neither the plan nor the fact reaches half of it) and says nothing in between.
+// Reading the plan alone printed «простой» beside 37 h 44 min of tracked time out of 40.
+func loadMark(lang i18n.Lang, planned, tracked, available int) string {
 	switch {
 	case available <= 0:
 		return ""
 	case planned > available:
 		return i18n.T(lang, "overview.overload")
-	case planned*2 < available:
+	case max(planned, tracked)*2 < available:
 		return i18n.T(lang, "overview.idle")
 	}
 	return ""

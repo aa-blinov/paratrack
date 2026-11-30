@@ -738,6 +738,7 @@ export interface SchedulePerson {
   LoadPct: number
   TrackedLabel: string
   TrackedPct: number
+  TrackedMin: number
   AwayLabel?: string
   Lines: ScheduleLine[]
 }
