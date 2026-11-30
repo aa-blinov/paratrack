@@ -97,6 +97,8 @@ export interface DashboardData {
   PausedCount: number
   TodayTotal: string
   DayNormLabel: string
+  MonthTotal?: string
+  MonthAmount?: string
   Earned?: string
   /** What issued invoices still owe: the other half of a month's money. */
   Owed?: string
@@ -861,7 +863,7 @@ export interface InvoiceDetailData {
     PeriodISO: string
     Status: string
     Notes: string
-    Lines: Array<{ ID?: number; Extra?: boolean; Label: string; Hours: string; Rate: string; Amount: string; Days?: Array<{ Day: string; Hours: string }> }>
+    Lines: Array<{ ID?: number; Extra?: boolean; Label: string; Detail?: string; Hours: string; Rate: string; Amount: string; Days?: Array<{ Day: string; Hours: string }> }>
     Total: string
     VATIncluded: string
     Hours: string

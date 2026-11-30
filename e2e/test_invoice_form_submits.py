@@ -52,6 +52,8 @@ def main() -> int:
         print("\n== No unapproved week: the question stays away and the form posts")
         page.goto(f"{BASE}/invoices", wait_until="networkidle")
         check("the date field renders no source comment", "The message under the field is the point" not in page.locator("body").inner_text())
+        date_names = page.locator('button[aria-label^="Выбрать"]').evaluate_all("els => els.map(el => el.getAttribute('aria-label'))")
+        check("invoice date buttons have distinct names", len(date_names) == len(set(date_names)), str(date_names))
         expect(page.get_by_text("За этот период нечего выставлять: завершённых сессий оплачиваемого проекта со ставкой нет.")).to_be_visible(timeout=10000)
         check("the empty invoice preview is visible", page.locator("[data-invoice-preview]").count() == 0)
         page.fill("#inv-client", "Клиент без часов")

@@ -16,8 +16,8 @@ export function ReconcileCard({ lang, reconcile }: { lang: string; reconcile?: R
     <CardHeader><CardTitle>{t(lang, "fin.reconcileTitle")}</CardTitle><CardDescription>{t(lang, "fin.reconcileBlurb")}</CardDescription></CardHeader>
     <CardContent className="grid gap-4">
       <form method="get" className="flex flex-wrap items-end gap-3">
-        <div className="grid gap-1.5"><Label htmlFor="reconcile-from" className="text-xs">{t(lang, "fin.reconcileFrom")}</Label><DateField id="reconcile-from" name="reconcile_from" defaultValue={reconcile?.From} required /></div>
-        <div className="grid gap-1.5"><Label htmlFor="reconcile-to" className="text-xs">{t(lang, "fin.reconcileTo")}</Label><DateField id="reconcile-to" name="reconcile_to" defaultValue={reconcile?.To} required /></div>
+        <div className="grid gap-1.5"><Label htmlFor="reconcile-from" className="text-xs">{t(lang, "fin.reconcileFrom")}</Label><DateField id="reconcile-from" name="reconcile_from" defaultValue={reconcile?.From} required buttonAriaLabel={t(lang, "fin.reconcileChooseFrom")} /></div>
+        <div className="grid gap-1.5"><Label htmlFor="reconcile-to" className="text-xs">{t(lang, "fin.reconcileTo")}</Label><DateField id="reconcile-to" name="reconcile_to" defaultValue={reconcile?.To} required buttonAriaLabel={t(lang, "fin.reconcileChooseTo")} /></div>
         <Button type="submit" variant="outline" size="default">{t(lang, "fin.reconcileShow")}</Button>
       </form>
       {reconcile?.Note && <p role="alert" className="text-sm text-destructive">{reconcile.Note}</p>}

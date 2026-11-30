@@ -17,6 +17,29 @@ type payrollQueryer interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }
 
+// PreviewPayrollLines prices a period without writing a run. A nil user list
+// keeps every payable member; an empty non-nil list keeps nobody.
+func (d *DB) PreviewPayrollLines(ctx context.Context, teamID int64, start, end time.Time, userIDs []int64) ([]PayrollLine, error) {
+	lines, err := buildPayrollLines(ctx, d.sql, teamID, start, end, false, d.currentTime())
+	if err != nil {
+		return nil, err
+	}
+	if userIDs == nil {
+		return lines, nil
+	}
+	keep := make(map[int64]bool, len(userIDs))
+	for _, id := range userIDs {
+		keep[id] = true
+	}
+	out := lines[:0]
+	for _, line := range lines {
+		if keep[line.UserID] {
+			out = append(out, line)
+		}
+	}
+	return out, nil
+}
+
 func buildPayrollLines(ctx context.Context, queryer payrollQueryer, teamID int64, start, end time.Time, lockSessions bool, now time.Time) ([]PayrollLine, error) {
 	if teamID <= 0 || start.IsZero() || !end.After(start) || now.IsZero() {
 		return nil, ErrInvalidPayrollQuery

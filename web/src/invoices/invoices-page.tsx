@@ -256,8 +256,8 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
         <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger id="inv-filter-status" className="w-full"><SelectValue /></SelectTrigger><SelectContent>
           <SelectItem value="all">{t(lang, "inv.filterAll")}</SelectItem><SelectItem value="draft">{t(lang, "status.draft")}</SelectItem><SelectItem value="sent">{t(lang, "status.sent")}</SelectItem><SelectItem value="void">{t(lang, "status.void")}</SelectItem><SelectItem value="paid">{t(lang, "status.paid")}</SelectItem><SelectItem value="overdue">{t(lang, "inv.overdue")}</SelectItem>
         </SelectContent></Select></div>
-      <div className="grid gap-2"><Label htmlFor="inv-filter-from">{t(lang, "inv.filterFrom")}</Label><DateField id="inv-filter-from" onValueChange={setIssuedFrom} /></div>
-      <div className="grid gap-2"><Label htmlFor="inv-filter-to">{t(lang, "inv.filterTo")}</Label><DateField id="inv-filter-to" onValueChange={setIssuedTo} /></div>
+      <div className="grid gap-2"><Label htmlFor="inv-filter-from">{t(lang, "inv.filterFrom")}</Label><DateField id="inv-filter-from" onValueChange={setIssuedFrom} buttonAriaLabel={`${t(lang, "date.choose")}: ${t(lang, "inv.filterFrom")}`} /></div>
+      <div className="grid gap-2"><Label htmlFor="inv-filter-to">{t(lang, "inv.filterTo")}</Label><DateField id="inv-filter-to" onValueChange={setIssuedTo} buttonAriaLabel={`${t(lang, "date.choose")}: ${t(lang, "inv.filterTo")}`} /></div>
       <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm"><Checkbox checked={unpaidOnly} onCheckedChange={value => setUnpaidOnly(value === true)} />{t(lang, "inv.filterUnpaid")}</label>
     </div> : null}
     {visible.length ? <Card><CardHeader><CardTitle>{t(lang, "inv.list")}</CardTitle></CardHeader><CardContent>
@@ -307,8 +307,8 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
           <p className="text-xs text-muted-foreground">{t(lang, "inv.clientEntityHint")}</p>
         </div>}
 
-        <div className="space-y-2"><Label htmlFor="inv-start">{t(lang, "inv.from")}</Label><DateField id="inv-start" name="start" required defaultValue={period.start} key={`period-start-${prefillNo}`} onValueChange={iso => { periodTouched.current.start = true; setPeriod(previous => ({ ...previous, start: iso })) }} /></div>
-        <div className="space-y-2"><Label htmlFor="inv-end">{t(lang, "inv.to")}</Label><DateField id="inv-end" name="end" required defaultValue={period.end} key={`period-end-${prefillNo}`} onValueChange={iso => { periodTouched.current.end = true; setPeriod(previous => ({ ...previous, end: iso })) }} /></div>
+        <div className="space-y-2"><Label htmlFor="inv-start">{t(lang, "inv.from")}</Label><DateField id="inv-start" name="start" required defaultValue={period.start} key={`period-start-${prefillNo}`} onValueChange={iso => { periodTouched.current.start = true; setPeriod(previous => ({ ...previous, start: iso })) }} buttonAriaLabel={t(lang, "inv.chooseStart")} /></div>
+        <div className="space-y-2"><Label htmlFor="inv-end">{t(lang, "inv.to")}</Label><DateField id="inv-end" name="end" required defaultValue={period.end} key={`period-end-${prefillNo}`} onValueChange={iso => { periodTouched.current.end = true; setPeriod(previous => ({ ...previous, end: iso })) }} buttonAriaLabel={t(lang, "inv.chooseEnd")} /></div>
         {/* Даты у клиента не «с начала месяца по сегодня»: говорим, чьё это
             правило, иначе подставленный конец периода выглядит случайным. */}
         {(() => {
@@ -337,7 +337,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
         {/* The payment term is set with the document, not after it: a sent
             invoice keeps its look, so a term added later never reaches the
             client's copy and the «просрочен» filter has nothing to match. */}
-        <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-due">{t(lang, "inv.due")} <span className="text-muted-foreground">({t(lang, "projects.optional")})</span></Label><DateField id="inv-due" name="due" /><p className="text-xs text-muted-foreground">{t(lang, "inv.dueHint")}</p></div>
+        <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-due">{t(lang, "inv.due")} <span className="text-muted-foreground">({t(lang, "projects.optional")})</span></Label><DateField id="inv-due" name="due" buttonAriaLabel={`${t(lang, "date.choose")}: ${t(lang, "inv.due")}`} /><p className="text-xs text-muted-foreground">{t(lang, "inv.dueHint")}</p></div>
         <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-notes">{t(lang, "stats.note")}</Label><Input id="inv-notes" type="text" name="notes" placeholder={t(lang, "inv.notesPh")} /></div>
           </div>
         </Disclosure>
@@ -519,7 +519,8 @@ function InvoiceLineCards({ data }: { data: InvoiceDetailData }) {
   const invoice = data.Inv
   return <div className="grid gap-3 sm:hidden print:hidden">
     {invoice.Lines.map((line, index) => <article key={`${line.Label}:${index}`} className="grid gap-3 border-b pb-3 last:border-0 last:pb-0">
-      <h2 className="type-subsection">{line.Label}</h2>
+      <h2 className="type-subsection break-words [overflow-wrap:anywhere]" title={line.Label}>{line.Label}</h2>
+      {line.Detail && <p className="text-xs text-muted-foreground">{t(lang, "csv.project")}: {line.Detail}</p>}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{line.Hours}</dd></div>
         <div><dt className="text-xs text-muted-foreground">{t(lang, "inv.rate")}</dt><dd className="font-mono tabular-nums">{line.Rate}</dd></div>

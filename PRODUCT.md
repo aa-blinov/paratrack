@@ -371,7 +371,8 @@ Confirmed by the code:
 - The overview names both halves of the month's money: what was paid
   («Оплачено за месяц», the payment journal) and what issued invoices still
   owe («Ждут оплаты»), because a single «заработано» line reads as revenue
-  while the debt stays hidden.
+  while the debt stays hidden. It also shows «Отработано за месяц» — tracked
+  hours and their current-rate value — as work, not as revenue.
 - An issued invoice can be sent again through the queue as it went out; an
   invoice's client links are listed and one can be closed alone. The
   accountant's export has a 1С format, Excel's with bare codes, and the

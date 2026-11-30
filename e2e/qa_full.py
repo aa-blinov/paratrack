@@ -243,11 +243,11 @@ def main() -> int:
         pg.locator('input[placeholder="+ tag"]').first.fill("deep-work")
         pg.locator('input[placeholder="+ tag"]').first.press("Enter")
         pg.wait_for_timeout(600)
-        check("tag chip", "deep-work" in pg.locator("#main article").first.inner_html())
+        check("tag chip", "deep-work" in pg.locator('#main article:has(input[placeholder="+ tag"])').first.inner_html())
         shot(pg, "c2-tagged")
 
         # inline duration edit
-        row = pg.locator("#main article").first
+        row = pg.locator('#main article:has(input[placeholder="+ tag"])').first
         dur = row.locator('input[name="duration"]')
         if dur.count():
             dur.fill("2:00")

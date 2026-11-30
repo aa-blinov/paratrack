@@ -427,7 +427,7 @@ def main() -> int:
         # failure is diagnosable from /tmp/e2e-stats.html rather than a bare
         # TimeoutError.
         try:
-            page.wait_for_selector(".stats-breakdown-table tbody tr, article.rounded-md.border", timeout=3000)
+            page.wait_for_selector(".stats-breakdown-table tbody tr:visible, article.rounded-md.border:visible", timeout=3000)
         except Exception as _e:
             try:
                 with open("/tmp/e2e-stats.html", "w") as _f:
@@ -435,7 +435,7 @@ def main() -> int:
             except Exception:
                 pass
             raise
-        rows = page.locator(".stats-breakdown-table tbody tr, article.rounded-md.border").count()
+        rows = page.locator(".stats-breakdown-table tbody tr:visible, article.rounded-md.border:visible").count()
         check("stats shows session rows", rows >= 1, f"{rows} rows")
         # Edit duration inline: change first row duration to 45m
         first_dur = page.locator("article.rounded-md.border input[data-slot=\"input\"]").nth(2)

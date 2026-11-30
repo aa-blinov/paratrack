@@ -23,4 +23,4 @@
 
 ## Итог серии
 
-Сводка и очередь правок — в [summary.md](summary.md). Четвёртый круг и его численная база — в [round4.md](round4.md).
+Сводка и очередь правок — в [summary.md](summary.md). Четвёртый круг — в [round4.md](round4.md), пятый — в [round5.md](round5.md).

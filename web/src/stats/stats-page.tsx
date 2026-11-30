@@ -212,7 +212,10 @@ export function StatsPage({ data }: { data: StatsData }) {
       {data.PersonFilter > 0 && <input type="hidden" name="person" value={String(data.PersonFilter)} />}
       <Button type="submit">{t(lang, "graph.applyPeriod")}</Button>
     </form>}
-    {data.AmountTotal && <Card><CardContent className="flex flex-wrap items-baseline justify-between gap-2 p-3"><span className="text-sm font-medium">{t(lang, "stats.amount")} <span className="font-normal text-muted-foreground">{periodName(lang, data.Period.Label)}</span></span><span data-stats-amount className="font-mono text-base font-semibold tabular-nums">{data.AmountTotal}</span></CardContent></Card>}
+    <Card><CardContent className="grid gap-3 p-3 sm:grid-cols-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-medium">{t(lang, "stats.total")} <span className="font-normal text-muted-foreground">{periodName(lang, data.Period.Label)}</span></span><span data-stats-total className="font-mono text-base font-semibold tabular-nums">{data.Total}</span></div>
+      {data.AmountTotal && <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-medium">{t(lang, "stats.amount")}</span><span data-stats-amount className="font-mono text-base font-semibold tabular-nums">{data.AmountTotal}</span></div>}
+    </CardContent></Card>
     {data.Overview && <TeamOverviewCard overview={data.Overview} lang={lang} />}
     {data.TeamWeek && <TeamWeekCard week={data.TeamWeek} lang={lang} />}
     {data.MarkWeek && <DayMarkCard week={data.MarkWeek} lang={lang} csrfToken={data.CSRFToken} />}

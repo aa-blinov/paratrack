@@ -30,8 +30,39 @@ export function PayrollPage({ data }: { data: PayrollData }) {
     return members.map(m => m.ID)
   }, [data.DefUserIDs, members])
   const [selectedIds, setSelectedIds] = React.useState<number[]>(initialSelected)
+  const [period, setPeriod] = React.useState({ start: data.DefStart, end: data.DefEnd })
+  const [preview, setPreview] = React.useState<{ hours: string; amount: string; lines: number } | null>(null)
+  const [previewing, setPreviewing] = React.useState(false)
   const toggleMember = (id: number) => setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   const allSelected = members.length > 0 && selectedIds.length === members.length
+
+  React.useEffect(() => {
+    if (!period.start || !period.end || selectedIds.length === 0) {
+      setPreview(null)
+      setPreviewing(false)
+      return
+    }
+    const controller = new AbortController()
+    setPreview(null)
+    setPreviewing(true)
+    const timer = window.setTimeout(async () => {
+      try {
+        const query = new URLSearchParams({ start: period.start, end: period.end })
+        for (const id of selectedIds) query.append("user_id", String(id))
+        const response = await fetch(`/payroll/preview?${query}`, { credentials: "same-origin", signal: controller.signal })
+        if (!response.ok) return
+        setPreview(await response.json() as { hours: string; amount: string; lines: number })
+      } catch {
+        // The server still validates and prices the run on submit.
+      } finally {
+        if (!controller.signal.aborted) setPreviewing(false)
+      }
+    }, 250)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [period.start, period.end, selectedIds])
   return <main className="mx-auto w-full max-w-6xl space-y-5">
     <Flash message={data.Flash} ok={data.FlashOK} />
     <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="type-page">{t(lang, "pay.title")}</h1></div>{data.CanManage && data.Items.length > 0 && <Button asChild size="sm"><a href="#new-payroll" onClick={() => openDisclosure("new-payroll")}>{t(lang, "pay.generate")}</a></Button>}</header>
@@ -58,11 +89,11 @@ export function PayrollPage({ data }: { data: PayrollData }) {
       </EmptyState>
     </CardContent></Card>}
     {data.CanManage && <DisclosureSection id="new-payroll" title={t(lang, "pay.generate")} description={t(lang, "pay.newHint")} defaultOpen>
-      <form method="POST" action="/payroll" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+      <form method="POST" action="/payroll" className="grid gap-4 pb-40 sm:grid-cols-2 lg:grid-cols-4 lg:items-end lg:pb-0">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
-        <div className="space-y-2"><Label htmlFor="pay-start">{t(lang, "inv.from")}</Label><DateField id="pay-start" name="start" required defaultValue={data.DefStart} buttonAriaLabel={t(lang, "pay.chooseNewStart")} /></div>
-        <div className="space-y-2"><Label htmlFor="pay-end">{t(lang, "inv.to")}</Label><DateField id="pay-end" name="end" required defaultValue={data.DefEnd} buttonAriaLabel={t(lang, "pay.chooseNewEnd")} /></div>
-        <div className="flex min-w-0 items-center gap-2 sm:col-span-2"><Input type="text" name="notes" defaultValue={data.DefNotes} aria-label={t(lang, "stats.note")} className="min-w-0 flex-1" placeholder={t(lang, "pay.notesPh")} /><Button type="submit" className="shrink-0" disabled={members.length > 0 && selectedIds.length === 0}>{t(lang, "pay.create")}</Button></div>
+        <div className="space-y-2"><Label htmlFor="pay-start">{t(lang, "inv.from")}</Label><DateField id="pay-start" name="start" required defaultValue={period.start} onValueChange={iso => setPeriod(previous => ({ ...previous, start: iso }))} buttonAriaLabel={t(lang, "pay.chooseNewStart")} /></div>
+        <div className="space-y-2"><Label htmlFor="pay-end">{t(lang, "inv.to")}</Label><DateField id="pay-end" name="end" required defaultValue={period.end} onValueChange={iso => setPeriod(previous => ({ ...previous, end: iso }))} buttonAriaLabel={t(lang, "pay.chooseNewEnd")} /></div>
+        <div className="grid min-w-0 gap-2 sm:col-span-2"><Label htmlFor="pay-notes">{t(lang, "stats.note")}</Label><div className="flex min-w-0 items-center gap-2"><Input id="pay-notes" type="text" name="notes" defaultValue={data.DefNotes} className="min-w-0 flex-1" placeholder={t(lang, "pay.notesPh")} /><Button type="submit" className="shrink-0" disabled={members.length > 0 && selectedIds.length === 0}>{t(lang, "pay.create")}</Button></div></div>
         {members.length > 1 && <div className="space-y-2 sm:col-span-2 lg:col-span-4 border-t pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs type-section text-muted-foreground">{t(lang, "pay.filterMembers")}</span>
@@ -81,6 +112,14 @@ export function PayrollPage({ data }: { data: PayrollData }) {
             })}
           </div>
         </div>}
+        <div className="sm:col-span-2 lg:col-span-4" aria-live="polite">
+          {previewing
+            ? <p className="text-xs text-muted-foreground">{t(lang, "pay.previewLoading")}</p>
+            : preview && (preview.lines > 0
+              ? <div data-payroll-preview className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border bg-muted/40 px-3 py-2 text-sm"><span className="font-medium">{t(lang, "pay.previewTitle")}</span><span className="font-mono tabular-nums">{preview.hours} / {preview.amount}</span></div>
+              : <p className="text-xs text-muted-foreground">{t(lang, "pay.previewEmpty")}</p>)}
+          {!previewing && preview && <p className="mt-1 text-xs text-muted-foreground">{t(lang, "pay.previewHint")}</p>}
+        </div>
       </form>
       <p className="mt-3 text-xs text-muted-foreground">{t(lang, "pay.rateHint")} <a href="/settings/members" className="underline underline-offset-4">{t(lang, "pay.rateLink")}</a></p>
     </DisclosureSection>}

@@ -42,8 +42,9 @@ func TestFreelancerBillingLoop(t *testing.T) {
 	readBody(t, e.do("POST", "/projects/new", url.Values{"name": {"Ромашка"}, "rate": {"3000"}}, nil))
 	readBody(t, e.do("POST", "/api/sessions/backfill", url.Values{"activity": {"вёрстка"}, "start": {"вчера 10:00"}, "end": {"вчера 12:00"}, "project_id": {"1"}}, htmx))
 
-	if dash := readBody(t, e.do("GET", "/", nil, nil)); !strings.Contains(dash, "6 000,00") {
-		t.Fatal("dashboard doesn't show 6 000,00 not invoiced")
+	dash := reactData[dashboardData](t, readBody(t, e.do("GET", "/", nil, nil)))
+	if !strings.Contains(dash.UnbilledTotal, "6 000,00") {
+		t.Fatalf("dashboard doesn't show 6 000,00 not invoiced: %q", dash.UnbilledTotal)
 	}
 	day := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
 	mk := func() *httpResult {
@@ -56,8 +57,9 @@ func TestFreelancerBillingLoop(t *testing.T) {
 	if !strings.HasPrefix(first.loc, "/invoices/") || strings.Contains(first.loc, "flash") {
 		t.Fatalf("first invoice: %+v", first)
 	}
-	if dash := readBody(t, e.do("GET", "/", nil, nil)); strings.Contains(dash, "6 000,00") {
-		t.Error("billed time still shown as not invoiced")
+	dash = reactData[dashboardData](t, readBody(t, e.do("GET", "/", nil, nil)))
+	if dash.UnbilledTotal != "" {
+		t.Errorf("billed time still shown as not invoiced: %q", dash.UnbilledTotal)
 	}
 	if again := mk(); !strings.Contains(again.loc, "flash=") || strings.HasPrefix(again.loc, "/invoices/2") {
 		t.Errorf("the same hours were billed twice: %+v", again)

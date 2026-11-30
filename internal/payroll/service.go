@@ -37,6 +37,7 @@ type Store interface {
 	UnapprovedPayrollTime(context.Context, int64, time.Time, time.Time) (*model.PayrollNotApprovedError, error)
 	UnapprovedPayrollStarts(context.Context, int64, time.Time, time.Time) ([]time.Time, error)
 	UnapprovedPayrollSessions(context.Context, int64, time.Time, time.Time) ([]appmodel.UnapprovedPayrollSession, error)
+	PreviewPayrollLines(context.Context, int64, time.Time, time.Time, []int64) ([]model.PayrollLine, error)
 }
 
 type AuditRecorder interface {
@@ -118,6 +119,18 @@ func (s *Service) UnapprovedPayrollSessions(ctx context.Context, teamID int64, f
 		return nil, fmt.Errorf("list unapproved payroll sessions: %w", err)
 	}
 	return sessions, nil
+}
+
+// PreviewLines prices a pay run without writing it.
+func (s *Service) PreviewLines(ctx context.Context, teamID int64, start, end time.Time, userIDs []int64) ([]model.PayrollLine, error) {
+	if teamID <= 0 || start.IsZero() || !end.After(start) {
+		return nil, ErrInvalidPeriod
+	}
+	lines, err := s.store.PreviewPayrollLines(ctx, teamID, start, end, userIDs)
+	if err != nil {
+		return nil, fmt.Errorf("preview payroll lines: %w", err)
+	}
+	return lines, nil
 }
 
 // MemberLines returns one person's own pay lines in the workspace, read-only (FIN-11).

@@ -16,11 +16,11 @@ export function AccountantExport({ lang, clients }: { lang: string; clients: str
       <form method="get" action="/invoices/export.csv" className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="export-from" className="text-xs">{t(lang, "inv.exportFrom")}</Label>
-          <DateField id="export-from" name="export_from" />
+          <DateField id="export-from" name="export_from" buttonAriaLabel={t(lang, "inv.exportChooseFrom")} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="export-to" className="text-xs">{t(lang, "inv.exportTo")}</Label>
-          <DateField id="export-to" name="export_to" />
+          <DateField id="export-to" name="export_to" buttonAriaLabel={t(lang, "inv.exportChooseTo")} />
         </div>
         <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="export-client" className="text-xs">{t(lang, "inv.exportClient")}</Label>

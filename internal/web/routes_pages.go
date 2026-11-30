@@ -86,6 +86,7 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 
 	// Payroll and resource scheduling.
 	pages.HandleFunc("GET /payroll", s.module("payroll", s.finance(s.handlePayroll)))
+	pages.HandleFunc("GET /payroll/preview", s.module("payroll", s.manage(s.handlePayrollPreview)))
 	pages.HandleFunc("POST /payroll", s.module("payroll", s.manage(s.handlePayrollCreate)))
 	pages.HandleFunc("GET /payroll/{id}", s.module("payroll", s.finance(s.handlePayrollDetail)))
 	pages.HandleFunc("GET /payroll/{id}/export.csv", s.module("payroll", s.finance(s.handlePayrollExport)))

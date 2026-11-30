@@ -19,6 +19,7 @@ type invoiceLineVM struct {
 	ID          int64
 	Extra       bool
 	Label       string
+	Detail      string
 	Hours       string
 	Rate        string
 	Amount      string
@@ -252,7 +253,7 @@ func (s *Server) invoiceVMFor(r *http.Request, id int64, includeStripeReadiness 
 		}
 		vms = append(vms, invoiceLineVM{
 			ID: line.ID, Extra: extra,
-			Label: withoutExecutor(line.Label, names), Hours: hours,
+			Label: withoutExecutor(line.Label, names), Detail: line.Detail, Hours: hours,
 			Rate: rate, Amount: moneyL(lang, line.AmountCents, inv.Currency),
 			RateCents: line.RateCents, AmountCents: line.AmountCents, Seconds: line.Seconds,
 		})

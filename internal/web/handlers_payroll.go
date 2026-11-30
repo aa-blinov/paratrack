@@ -237,6 +237,58 @@ func (s *Server) unapprovedPayrollWeeks(r *http.Request, thisWeek, from, to time
 	return weeks
 }
 
+type payrollPreviewResponse struct {
+	Hours  string `json:"hours"`
+	Amount string `json:"amount"`
+	Lines  int    `json:"lines"`
+}
+
+func (payrollPreviewResponse) isJSONResponse() {}
+
+// handlePayrollPreview prices the chosen period and members without writing a run.
+func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
+	loc := userLoc(r)
+	start, errStart := time.ParseInLocation("2006-01-02", r.URL.Query().Get("start"), loc)
+	end, errEnd := time.ParseInLocation("2006-01-02", r.URL.Query().Get("end"), loc)
+	if errStart != nil || errEnd != nil || end.Before(start) {
+		http.Error(w, i18n.T(resolveLang(r), "err.badDate"), http.StatusBadRequest)
+		return
+	}
+	end = end.AddDate(0, 0, 1)
+	var userIDs []int64
+	for _, raw := range r.URL.Query()["user_id"] {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			http.Error(w, i18n.T(resolveLang(r), "err.invalidInput"), http.StatusBadRequest)
+			return
+		}
+		userIDs = append(userIDs, id)
+	}
+	lines, err := s.services.Payroll.PreviewLines(r.Context(), teamID(r), start, end, userIDs)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	seconds := 0
+	amount := 0
+	for _, line := range lines {
+		if seconds, err = money.AddInt(seconds, line.Seconds); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+		if amount, err = money.AddCents(amount, line.AmountCents); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+	}
+	currency := "RUB"
+	if settings, err := s.services.Teams.Settings.Settings(r.Context(), teamID(r)); err == nil && settings.Currency != "" {
+		currency = settings.Currency
+	}
+	lang := resolveLang(r)
+	s.writeJSON(w, payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines)})
+}
+
 type payrollSummary struct {
 	ID     int64
 	Number string
