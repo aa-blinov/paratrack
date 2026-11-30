@@ -3,6 +3,7 @@
 Run after `cd web && npm run build:react`: python3 e2e/test_react_navigation.py
 No server, account, or database is required.
 """
+import re
 import asyncio
 import json
 from pathlib import Path
@@ -100,7 +101,11 @@ async def check(browser, width):
         assert await nav.locator('[data-slot="sidebar-menu-button"][data-active]').count() == 1
         assert await nav.locator('[data-slot="sidebar-menu-button"]').evaluate_all('items => items.slice(0,4).map(item => item.textContent)') == ['Обзор','Проекты','Клиенты','Задачи']
         # «Обзор» stands alone at the top with no heading; «Настройки» is a group of one with no heading either.
-        assert await nav.locator('[data-slot="sidebar-group-label"]').all_text_contents() == ['Проекты','Продажи','Время','Команда','Данные']
+        # A folded group carries the number of entries it hides («Команда 2»), so the
+        # check reads the words and not the count.
+        labels = [re.sub(r'\s*\d+$', '', text)
+                  for text in await nav.locator('[data-slot="sidebar-group-label"]').all_text_contents()]
+        assert labels == ['Проекты','Продажи','Время','Команда','Данные']
         active = nav.locator('[aria-current="page"]')
         inactive = nav.locator('a[href="/projects"]')
         target = ("/projects", "Проекты")
