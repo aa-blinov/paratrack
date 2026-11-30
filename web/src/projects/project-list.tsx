@@ -1,10 +1,11 @@
 import { Flash } from "@/components/flash"
 import { EmptyState } from "@/components/empty-state"
 import * as React from "react"
-import { ChevronDown, FolderKanban, Plus } from "lucide-react"
+import { ChevronDown, FolderKanban, Plus, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { translate as t } from "@/i18n"
 import type { ProjectListData, ProjectListRow } from "@/dashboard/types"
@@ -64,7 +65,7 @@ function ProjectRow({ data, project, open, onToggle }: {
             <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
           </Button>
           <ColorMark color={project.Color} />
-          <a href={href} title={project.Name} className="min-w-0 font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline">{project.Name}</a>
+          <a href={href} title={project.Name} className="min-w-0 font-medium [overflow-wrap:anywhere] underline decoration-border underline-offset-4 hover:decoration-foreground">{project.Name}</a>
           {project.Archived && <Badge variant="secondary" className="shrink-0">{t(lang, "projects.archivedBadge")}</Badge>}
           {/* A rateless billable project silently blocks invoicing; the
               manager sees which row to fix before the end of the month. */}
@@ -77,7 +78,7 @@ function ProjectRow({ data, project, open, onToggle }: {
         {project.RateLabel && <p className="ps-6 text-xs text-muted-foreground md:hidden">{t(lang, "bill.rate")} <span className="font-mono tabular-nums text-foreground">{project.RateLabel}</span></p>}
         <p className="flex flex-wrap gap-x-4 ps-6 text-xs tabular-nums text-muted-foreground sm:hidden">
           <span>{t(lang, "dash.today")} <span className="font-mono text-foreground">{project.TodayLabel}</span></span>
-          <span>{t(lang, "projects.last30")} <span className="font-mono text-foreground">{project.MonthLabel}</span></span>
+          <span>{t(lang, "projects.last30")} <span className="font-mono text-foreground">{project.MonthLabel}</span>{project.MonthAmount && <span className="ms-2 font-mono text-foreground">{project.MonthAmount}</span>}</span>
         </p>
       </TableCell>
       <TableCell className="hidden whitespace-normal align-middle text-sm text-muted-foreground sm:table-cell">
@@ -86,7 +87,7 @@ function ProjectRow({ data, project, open, onToggle }: {
       {data.CanManage && <TableCell className="hidden whitespace-nowrap align-middle text-right font-mono tabular-nums md:table-cell">{project.RateLabel || "—"}</TableCell>}
       <TableCell className="hidden align-middle text-right font-mono tabular-nums md:table-cell">{project.Activities}</TableCell>
       <TableCell className="hidden whitespace-nowrap align-middle text-right font-mono tabular-nums sm:table-cell">{project.TodayLabel}</TableCell>
-      <TableCell className="hidden whitespace-nowrap align-middle text-right font-mono tabular-nums sm:table-cell">{project.MonthLabel}</TableCell>
+      <TableCell className="hidden whitespace-nowrap align-middle text-right font-mono tabular-nums sm:table-cell">{project.MonthLabel}{project.MonthAmount && <span className="block text-xs text-muted-foreground">{project.MonthAmount}</span>}</TableCell>
     </TableRow>
     {open && <TableRow id={panelID} className="hover:bg-transparent">
       <TableCell colSpan={COLUMN_COUNT} className="bg-muted/40">
@@ -103,6 +104,14 @@ export function ProjectList({ data }: { data: ProjectListData }) {
   // «показать подробности», а не место, куда стоит отправлять ссылку.
   const [openRows, setOpenRows] = React.useState<number[]>([])
   const toggleRow = (id: number) => setOpenRows(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id])
+  // Поиск идёт по тому, что человек видит в строке: имя проекта, клиент и
+  // активности под ним. Работает без запроса к серверу — список уже здесь.
+  const [query, setQuery] = React.useState("")
+  const needle = query.trim().toLocaleLowerCase(lang)
+  const projects = needle
+    ? (data.Projects ?? []).filter(project => [project.Name, project.ClientName, ...(project.ActivityNames ?? []).map(activity => activity.Name)]
+        .some(value => (value ?? "").toLocaleLowerCase(lang).includes(needle)))
+    : data.Projects ?? []
 
   return (
     <main className="space-y-6">
@@ -122,6 +131,14 @@ export function ProjectList({ data }: { data: ProjectListData }) {
 
       <Flash message={data.Flash} ok={data.FlashOK} />
 
+      {!!data.Projects?.length && <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+          <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input id="projects-search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t(lang, "projects.search")} aria-label={t(lang, "projects.search")} className="ps-9" type="search" />
+        </div>
+        {!!data.MonthTotal && <p className="text-sm text-muted-foreground">{t(lang, "projects.last30")} <span className="font-mono tabular-nums text-foreground">{data.MonthTotal}</span>{data.MonthAmount && <span className="ms-2 font-mono tabular-nums text-foreground">{data.MonthAmount}</span>}</p>}
+      </div>}
+
       {data.Projects?.length ? (
         // Подложка как у карточки: без неё таблица лежит на фоне страницы, и
         // в тёмной теме строки теряются.
@@ -140,13 +157,14 @@ export function ProjectList({ data }: { data: ProjectListData }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.Projects.map((project) => <ProjectRow
+              {projects.map((project) => <ProjectRow
                 key={project.ID}
                 data={data}
                 project={project}
                 open={openRows.includes(project.ID)}
                 onToggle={() => toggleRow(project.ID)}
               />)}
+              {!projects.length && <TableRow><TableCell colSpan={COLUMN_COUNT} className="py-6 text-center text-sm text-muted-foreground">{t(lang, "projects.searchNone")}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>

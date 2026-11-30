@@ -78,6 +78,9 @@ func buildDashboardData(r *http.Request, now time.Time, snapshot appmodel.Dashbo
 	data.ActiveVM.FirstRun = !data.HasSession
 	if len(snapshot.Unbilled) > 0 {
 		data.Unbilled = unbilledViewsFrom(snapshot.Unbilled, r)
+		// The card listed two rows of 112 000 and 60 000 ₽ and made the reader add
+		// them up; the sum is the number a manager opens the screen for.
+		data.UnbilledTotal = unbilledTotalLabel(snapshot.Unbilled, r)
 	}
 
 	if snapshot.EarnedCents > 0 {

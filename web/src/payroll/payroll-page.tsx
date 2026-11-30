@@ -88,11 +88,16 @@ export function PayrollPage({ data }: { data: PayrollData }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="unapproved-title" className="type-section">{t(lang, "pay.unapprovedTitle")}</h2>
         {/* No action attribute: the form goes back to this page, and the generate form keeps its own selector. */}
-        <form method="GET" className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} /></div>
-          <div className="space-y-1"><Label htmlFor="unapproved-to">{t(lang, "inv.to")}</Label><DateField id="unapproved-to" name="unapproved_to" required defaultValue={data.UnapprovedTo} /></div>
-          <Button type="submit" size="default" variant="outline">{t(lang, "pay.checkPeriod")}</Button>
-        </form>
+        {/* The period of the check, not of the run: the fields floated beside the
+            title with nothing above them and read as a filter of the card below. */}
+        <div className="grid gap-1">
+          <span className="text-xs font-medium text-muted-foreground">{t(lang, "pay.checkRange")}</span>
+          <form method="GET" className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} /></div>
+            <div className="space-y-1"><Label htmlFor="unapproved-to">{t(lang, "inv.to")}</Label><DateField id="unapproved-to" name="unapproved_to" required defaultValue={data.UnapprovedTo} /></div>
+            <Button type="submit" size="default" variant="outline">{t(lang, "pay.checkPeriod")}</Button>
+          </form>
+        </div>
       </div>
       {data.UnapprovedWeeks?.length ? <div role="status" className="space-y-2">
         <p>{t(lang, "pay.unapprovedHint")}</p>

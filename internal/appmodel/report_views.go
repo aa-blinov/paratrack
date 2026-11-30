@@ -133,12 +133,24 @@ type ReportProjectStats struct {
 	Seconds    int
 	Share      float64
 	Activities []ReportStatsBreakdown
+	// AmountCents prices the project's hours at the project's own rate, in
+	// the currency that project is billed in. Priced is false when the
+	// project holds no rate: the screen then says the hours cost nothing
+	// yet instead of printing a zero that reads as free work.
+	AmountCents int
+	Currency    string
+	Priced      bool
 }
 
 type ReportStatsSummary struct {
 	TotalSeconds int
 	Activities   []ReportStatsBreakdown
 	Projects     []ReportProjectStats
+	// Amounts sums the priced projects per currency, because hours billed in
+	// different currencies are never added together.
+	Amounts map[string]int
+	// Unpriced counts the projects whose hours carry no rate.
+	Unpriced int
 }
 
 // ActivityLabels names each row of an activity grouping. Activities are told apart by

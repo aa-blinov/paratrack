@@ -42,7 +42,7 @@ export function AuditPage({ data }: { data: AuditData }) {
   return <main className="mx-auto grid w-full max-w-6xl gap-4">
     <h1 className="type-page">{settingsTitle(lang, data.Active)}</h1>
     <SettingsNav active={data.Active} lang={lang} canManage />
-    <Card><CardHeader><CardTitle>{t(lang, "audit.title")}</CardTitle><p className="text-sm text-muted-foreground">{t(lang, "audit.blurbWindow", shownLimit)}</p></CardHeader><CardContent className="grid gap-3">
+    <Card><CardHeader><CardTitle>{t(lang, "audit.events")}</CardTitle><p className="text-sm text-muted-foreground">{t(lang, "audit.blurbWindow", shownLimit)}</p></CardHeader><CardContent className="grid gap-3">
       <form method="get" action="/settings/audit" className="grid gap-3">
         <fieldset className="grid gap-3"><legend className="mb-1.5 text-sm font-medium">{t(lang, "audit.filters")}</legend>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

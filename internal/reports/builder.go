@@ -218,6 +218,9 @@ func (b *Builder) BuildStats(ctx context.Context, query StatsQuery) (StatsResult
 	if err != nil {
 		return StatsResult{}, fmt.Errorf("summarize stats: %w", err)
 	}
+	if err := b.priceStats(ctx, query.TeamID, &summary); err != nil {
+		return StatsResult{}, err
+	}
 	// The log lists stopped sessions only: a running one has no end to edit
 	// and is stopped from the dashboard. Its time is in the summary above.
 	stopped := make([]appmodel.ActiveSession, 0, len(sessions))
@@ -489,4 +492,44 @@ func (b *Builder) BuildExport(ctx context.Context, query appmodel.ExportBuildQue
 		rows = append(rows, row)
 	}
 	return appmodel.ExportSnapshot{Rows: rows}, nil
+}
+
+// priceStats prices the summarized hours at each project's own rate, with the
+// workspace rounding rule, so the stats screen can answer "what is this worth"
+// the same way an invoice for the same hours would. A failed read is an error:
+// a report that silently cost every hour nothing would be read as free work.
+func (b *Builder) priceStats(ctx context.Context, teamID int64, summary *reportstats.StatsSummary) error {
+	// A builder assembled without the team port cannot read a rate or a
+	// rounding rule. That is a partial builder, not a workspace without rates,
+	// so the hours stay unpriced instead of crashing the page.
+	if b.projects == nil || b.teams == nil {
+		return nil
+	}
+	projects, err := b.projects.List(ctx, appmodel.ProjectCatalogQuery{TeamID: teamID, IncludeArchived: true})
+	if err != nil {
+		return fmt.Errorf("load stats pricing projects: %w", err)
+	}
+	projectByID := make(map[int64]model.Project, len(projects))
+	for _, project := range projects {
+		projectByID[project.ID] = project
+	}
+	currencies, err := b.projects.Currencies(ctx, teamID)
+	if err != nil {
+		return fmt.Errorf("load stats project currencies: %w", err)
+	}
+	teamCurrency, err := b.teams.Currency(ctx, teamID)
+	if err != nil {
+		return fmt.Errorf("load stats currency: %w", err)
+	}
+	rules, err := b.teams.BillingRules(ctx, teamID)
+	if err != nil {
+		return fmt.Errorf("load stats billing rules: %w", err)
+	}
+	roundSeconds := func(seconds int) int {
+		return money.RoundBilledSeconds(seconds, rules.RoundMinutes, rules.RoundMode)
+	}
+	if err := reportstats.PriceProjects(summary, projectByID, currencies, teamCurrency, roundSeconds); err != nil {
+		return fmt.Errorf("price stats: %w", err)
+	}
+	return nil
 }

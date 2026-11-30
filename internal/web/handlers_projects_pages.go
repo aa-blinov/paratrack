@@ -2,6 +2,7 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/i18n"
 	"github.com/aa-blinov/paratrack/internal/model"
+	"github.com/aa-blinov/paratrack/internal/money"
 )
 
 // projectsPageData is the envelope for the /projects list page.
@@ -27,6 +29,12 @@ type projectsPageData struct {
 	// Creating a project is a manager's action, so the screen that offers it
 	// must know the role; otherwise a member gets a button that answers 403.
 	CanManage bool
+	// TotalLines are the list's own totals over the last 30 days: the hours
+	// and, for managers, the money they come to. The money is empty when the
+	// projects are billed in more than one currency, because those sums are
+	// never added together.
+	MonthTotal  string
+	MonthAmount string
 }
 
 func (projectsPageData) isTemplateData()    {}
@@ -52,6 +60,10 @@ type projectListRow struct {
 	// RateLabel is the hourly rate in the currency the project bills in,
 	// for managers; empty when unset.
 	RateLabel string
+	// MonthAmount is what the last 30 days come to at that rate. Empty when
+	// the project holds no rate: the hours then have no price yet, and a
+	// zero would read as work given away.
+	MonthAmount string
 	// ActivityNames are the activities behind the Activities count. The row
 	// opens into them instead of asking the user to visit the project page.
 	ActivityNames []projectListActivity
@@ -100,6 +112,8 @@ func (s *Server) handleProjectsList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows := make([]projectListRow, 0, len(snapshot.Projects))
+	monthCents := map[string]int{}
+	monthSecs := 0
 	for _, p := range snapshot.Projects {
 		row := projectListRow{
 			ID: p.ID, Slug: p.Slug, Name: p.Name, Color: p.Color, Archived: p.Archived,
@@ -112,6 +126,15 @@ func (s *Server) handleProjectsList(w http.ResponseWriter, r *http.Request) {
 		if budget, ok := budgets[p.ID]; ok && p.BillableRateCents != nil {
 			lang := resolveLang(r)
 			row.RateLabel = moneyL(lang, *p.BillableRateCents, budget.Currency) + " / " + i18n.T(lang, "inv.hoursShort")
+			if p.Billable && row.MonthSecs > 0 {
+				cents, err := money.PriceCents(row.MonthSecs, *p.BillableRateCents)
+				if err != nil {
+					s.writeInternalError(w, fmt.Errorf("price project %d month: %w", p.ID, err))
+					return
+				}
+				row.MonthAmount = moneyL(lang, cents, budget.Currency)
+				monthCents[budget.Currency] += cents
+			}
 		}
 		for _, a := range snapshot.ActivitiesByProject[p.ID] {
 			row.ActivityNames = append(row.ActivityNames, projectListActivity{Name: a.Name, Color: a.Color, Hidden: a.Hidden})
@@ -119,6 +142,9 @@ func (s *Server) handleProjectsList(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row)
 	}
 
+	for _, row := range rows {
+		monthSecs += row.MonthSecs
+	}
 	data := projectsPageData{
 		Title:        "Projects",
 		Active:       "projects",
@@ -126,6 +152,12 @@ func (s *Server) handleProjectsList(w http.ResponseWriter, r *http.Request) {
 		Projects:     rows,
 		ShowArchived: showArchived,
 		CanManage:    canManage(r),
+		MonthTotal:   fmtDur(r, monthSecs),
+	}
+	if len(monthCents) == 1 {
+		for currency, cents := range monthCents {
+			data.MonthAmount = moneyL(resolveLang(r), cents, currency)
+		}
 	}
 	if flash := r.URL.Query().Get("flash"); flash != "" {
 		data.Flash, data.FlashOK = decodeFlash(flash, resolveLang(r))

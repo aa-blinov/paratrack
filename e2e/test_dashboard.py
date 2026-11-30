@@ -393,12 +393,15 @@ def main() -> int:
         print("\n== 3. Pause one of the active sessions")
         first_pause = page.locator('button:has-text("Pause")').first
         first_pause.click()
-        page.wait_for_timeout(300)  # htmx settle
-        check(
-            "exactly one paused badge",
-            page.locator(".status-pill.is-paused").count() == 1,
-            f"got {page.locator('.status-pill.is-paused').count()}",
-        )
+        # The badge follows a refetch of the active list, not the click: poll it
+        # instead of guessing how long the round trip takes.
+        paused = 0
+        for _ in range(20):
+            paused = page.locator(".status-pill.is-paused").count()
+            if paused:
+                break
+            page.wait_for_timeout(150)
+        check("exactly one paused badge", paused == 1, f"got {paused}")
         shot(page, "03-dashboard-after-pause")
         # /stats only shows closed sessions, so we close the paused session
         # (and any others) via the API before step 4 navigates there. The

@@ -79,7 +79,8 @@ func (s *Server) handleInvoiceCreate(w http.ResponseWriter, r *http.Request) {
 	clientEmail := strings.TrimSpace(r.PostForm.Get("client_email"))
 	created, err := s.services.Invoicing.Drafts.CreateDraftWithOverlapCheck(operationContext(r), appmodel.InvoiceDraftRequest{
 		TeamID: teamID(r), CallerID: authenticatedUserID(r), Client: client, Notes: notes,
-		Start: start, End: end,
+		DueDate: strings.TrimSpace(r.PostForm.Get("due")),
+		Start:   start, End: end,
 		Options: appmodel.InvoiceOptions{
 			ClientDetails: clientDetails, ClientEmail: clientEmail,
 			Contract:       strings.TrimSpace(r.PostForm.Get("contract")),
@@ -106,6 +107,10 @@ func (s *Server) handleInvoiceCreate(w http.ResponseWriter, r *http.Request) {
 	if errors.As(err, &unapproved) {
 		msg := fmt.Sprintf(i18n.T(resolveLang(r), "inv.unapprovedFlash"), strings.Join(unapprovedWeekLabels(resolveLang(r), unapproved.Weeks), ", "))
 		http.Redirect(w, r, "/invoices?flash="+encodeFlash(false, msg), http.StatusSeeOther)
+		return
+	}
+	if errors.Is(err, appmodel.ErrInvalidDue) {
+		http.Redirect(w, r, "/invoices?flash="+encodeFlash(false, i18n.T(resolveLang(r), "inv.dueInvalid")), http.StatusSeeOther)
 		return
 	}
 	if errors.Is(err, appmodel.ErrMixedCurrency) {

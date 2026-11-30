@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/aa-blinov/paratrack/internal/model"
+	"github.com/aa-blinov/paratrack/internal/money"
 )
 
 func TestSummarizeTotalsSharesAndStableOrdering(t *testing.T) {
@@ -138,5 +139,58 @@ func TestHourlyGraphCountsRunningTimer(t *testing.T) {
 	}
 	if graph.TotalSeconds != 1800 {
 		t.Fatalf("running timer total = %d, want 1800", graph.TotalSeconds)
+	}
+}
+
+func TestPriceProjectsUsesEachRateAndKeepsCurrenciesApart(t *testing.T) {
+	rate := 350000 // 3 500,00 ₽ an hour
+	dollars := 5000
+	summary := StatsSummary{
+		TotalSeconds: 10800,
+		Projects: []ProjectStats{
+			{ID: 1, Name: "Romashka", Seconds: 7200},
+			{ID: 2, Name: "Overseas", Seconds: 3600},
+			{ID: 3, Name: "No rate", Seconds: 3600},
+			{ID: 0, Name: "Uncategorized", Seconds: 600},
+		},
+	}
+	projects := map[int64]model.Project{
+		1: {ID: 1, Billable: true, BillableRateCents: &rate},
+		2: {ID: 2, Billable: true, BillableRateCents: &dollars},
+		3: {ID: 3},
+	}
+	currencies := map[int64]string{2: "USD"}
+
+	if err := PriceProjects(&summary, projects, currencies, "RUB", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := summary.Projects[0]; !got.Priced || got.AmountCents != 700000 || got.Currency != "RUB" {
+		t.Fatalf("first project = %#v, want 7000.00 RUB", got)
+	}
+	if got := summary.Projects[1]; !got.Priced || got.AmountCents != 5000 || got.Currency != "USD" {
+		t.Fatalf("second project = %#v, want 50.00 USD", got)
+	}
+	// A project without a rate and uncategorized time are counted, not
+	// priced: a zero there would read as work done for free.
+	if summary.Projects[2].Priced || summary.Projects[3].Priced || summary.Unpriced != 2 {
+		t.Fatalf("unpriced = %d, projects = %#v", summary.Unpriced, summary.Projects[2:])
+	}
+	if summary.Amounts["RUB"] != 700000 || summary.Amounts["USD"] != 5000 {
+		t.Fatalf("amounts = %v, want 700000 RUB and 5000 USD", summary.Amounts)
+	}
+}
+
+func TestPriceProjectsAppliesTheRoundingRule(t *testing.T) {
+	rate := 60000 // 600,00 ₽ an hour
+	summary := StatsSummary{Projects: []ProjectStats{{ID: 1, Name: "Romashka", Seconds: 30 * 60}}}
+	projects := map[int64]model.Project{1: {ID: 1, Billable: true, BillableRateCents: &rate}}
+	round := func(seconds int) int { return money.RoundBilledSeconds(seconds, 60, "up") }
+
+	if err := PriceProjects(&summary, projects, nil, "RUB", round); err != nil {
+		t.Fatal(err)
+	}
+	// Half an hour rounded up to the hour is one hour at 600,00 ₽.
+	if got := summary.Projects[0].AmountCents; got != 60000 {
+		t.Fatalf("amount = %d, want 60000", got)
 	}
 }

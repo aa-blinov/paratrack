@@ -273,10 +273,13 @@ def main() -> int:
     r = post("/api/timesheet/approve", data={"start": LW_FROM, "end": LW_TO})
     check("approve the completed week", r.status_code == 200, f"{r.status_code}")
 
-    # Invoice over the same week, for the portal project and its client.
+    # Invoice over the same week, for the portal project and its client. The
+    # payment term is part of the document: an invoice without one cannot be
+    # called overdue, and the list would have a filter that never matches.
+    due = str(last_monday + dt.timedelta(days=6 + 10))
     r = post("/invoices", data={
         "client": "ООО Ромашка", "start": LW_FROM, "end": LW_TO,
-        "project_id": str(projects.get("client-portal", 0)),
+        "project_id": str(projects.get("client-portal", 0)), "due": due,
     })
     inv = re.search(r"/invoices/(\d+)$", r.url)
     if not inv:

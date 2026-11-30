@@ -812,10 +812,10 @@ async def check_the_breakdown_holds_a_long_name(browser):
                   docOver: document.documentElement.scrollWidth - limit,
                   rows: rows.length,
                   valuesVisible: rows.every(r => {
-                    const v = r.lastElementChild.getBoundingClientRect();
+                    const v = r.querySelector('[data-share]').getBoundingClientRect();
                     return v.width > 0 && v.right <= limit + 1;
                   }),
-                  values: rows.map(r => (r.lastElementChild.textContent || '').trim()),
+                  values: rows.map(r => (r.querySelector('[data-share]').textContent || '').trim()),
                   clipped: names.some(n => n && n.scrollWidth > n.clientWidth + 1),
                   lines: names.map(n => n ? Math.round(n.getBoundingClientRect().height /
                                      parseFloat(getComputedStyle(n).lineHeight)) : 0)};

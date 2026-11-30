@@ -90,8 +90,11 @@ type dashboardData struct {
 	// setting, so the line says «вам открыто».
 	SectionsPersonal bool
 
-	HasProject     bool
-	HasSession     bool
-	Unbilled       []unbilledView // "not invoiced yet", when there is any
-	DefaultProject int64          // user's project for new timers (prefs), 0 = remember the last
+	HasProject bool
+	HasSession bool
+	Unbilled   []unbilledView // "not invoiced yet", when there is any
+	// UnbilledTotal is what those rows add up to, in the workspace currency:
+	// the card that made the reader add 112 000 and 60 000 in their head.
+	UnbilledTotal  string
+	DefaultProject int64 // user's project for new timers (prefs), 0 = remember the last
 }

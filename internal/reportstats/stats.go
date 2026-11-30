@@ -200,3 +200,42 @@ func shareOf(value, total int) float64 {
 	}
 	return float64(value) / float64(total) * 100
 }
+
+// PriceProjects adds the money each project's hours come to, so one screen
+// answers both "where did the time go" and "what is it worth". The rate is the
+// project's own, the rounding rule is the workspace's, and both are what an
+// invoice for the same hours uses. A project with no rate stays unpriced
+// instead of reading as free work; hours billed in different currencies stay
+// apart, because they cannot be added.
+func PriceProjects(summary *StatsSummary, projects map[int64]model.Project, currencies map[int64]string, teamCurrency string, roundSeconds func(int) int) error {
+	if summary.Amounts == nil {
+		summary.Amounts = make(map[string]int)
+	}
+	for i := range summary.Projects {
+		project := &summary.Projects[i]
+		item, ok := projects[project.ID]
+		if !ok || !item.Billable || item.BillableRateCents == nil || *item.BillableRateCents <= 0 {
+			summary.Unpriced++
+			continue
+		}
+		seconds := project.Seconds
+		if roundSeconds != nil {
+			seconds = roundSeconds(seconds)
+		}
+		cents, err := money.PriceCents(seconds, *item.BillableRateCents)
+		if err != nil {
+			return fmt.Errorf("price project %d: %w", project.ID, err)
+		}
+		currency := currencies[project.ID]
+		if currency == "" {
+			currency = teamCurrency
+		}
+		project.AmountCents, project.Currency, project.Priced = cents, currency, true
+		sum, err := money.AddCents(summary.Amounts[currency], cents)
+		if err != nil {
+			return fmt.Errorf("sum project %d amount: %w", project.ID, err)
+		}
+		summary.Amounts[currency] = sum
+	}
+	return nil
+}

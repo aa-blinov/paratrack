@@ -407,6 +407,10 @@ export function SchedulePage({ initial }: { initial: ScheduleData }) {
       </div>}
 
       {data.CanManage && data.People.length === 1 && <p className="text-sm text-muted-foreground">{t(lang, "sch.onlyOwner")} <a href="/settings/invites" className="font-medium text-foreground underline underline-offset-4">{t(lang, "sch.inviteTeam")}</a></p>}
+      {/* A week with no lines draws seven empty days and nothing to type into:
+          the grid is there, the rows are not. Saying which control adds them
+          turns an empty screen into one step. */}
+      {!data.People.some(person => (person.Lines ?? []).length > 0) && <p data-plan-empty className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">{t(lang, data.CanManage ? "sch.emptyWeek" : "sch.emptyWeekMember")}</p>}
 
       {!data.CanManage && <p data-readonly-note className="flex items-center gap-2 text-sm text-muted-foreground"><Eye aria-hidden="true" className="size-4 shrink-0" />{t(lang, "sch.readOnly")}</p>}
 

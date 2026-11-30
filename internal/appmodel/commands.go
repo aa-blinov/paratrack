@@ -108,9 +108,13 @@ type InvoiceDraftRequest struct {
 	CallerID int64
 	Client   string
 	Notes    string
-	Start    time.Time
-	End      time.Time
-	Options  InvoiceOptions
+	// DueDate is the day the payment is due (YYYY-MM-DD, empty for none). It
+	// is part of the document from the moment it is made: a term that can
+	// only be added to a draft saved earlier is a term nobody sets.
+	DueDate string
+	Start   time.Time
+	End     time.Time
+	Options InvoiceOptions
 	// ConfirmUnapproved is the manager's answer to the unapproved-weeks warning
 	// (FIN-12): without it a period with unapproved billable time is refused.
 	ConfirmUnapproved bool

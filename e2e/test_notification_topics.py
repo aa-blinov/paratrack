@@ -40,7 +40,15 @@ DEADLINE = "Срок проекта близко (за три дня)"
 OVERLOAD = "Участник запланирован больше, чем у него есть на неделе"
 TASK_DUE = "Срок задачи близко или задача просрочена"
 TASK_WATCH = "Изменения в задаче, за которой следите"
-SELECTABLE = [SESSION_STOPPED, GOAL_MET, PAYROLL_PAID, DEADLINE, OVERLOAD, TASK_DUE, TASK_WATCH]
+CRM_NEXT_STEP = "Срок следующего шага по сделке или лиду"
+DAY_FILL = "Напоминание заполнить день, если за день нет записей"
+LONG_TIMER = "Таймер идёт слишком долго"
+GOAL_LIMIT = "Лимит цели почти исчерпан или превышен"
+PROJECT_BUDGET = "Проект подходит к пределу оценки или бюджета"
+# Every event the application really sends: the list grew from seven to twelve
+# as the reminders landed, and the screen has to offer each one.
+SELECTABLE = [SESSION_STOPPED, GOAL_MET, PAYROLL_PAID, DEADLINE, OVERLOAD, TASK_DUE, TASK_WATCH,
+              CRM_NEXT_STEP, DAY_FILL, LONG_TIMER, GOAL_LIMIT, PROJECT_BUDGET]
 INVOICE_PAID = "Счёт помечен оплаченным"
 
 results: list[tuple[str, bool, str]] = []
@@ -110,14 +118,14 @@ def main() -> int:
         sign_in(page)
 
         # ------------------------------------------------------------------ 1
-        print("\n== 1. The seven events the app really sends are listed and on")
+        print("\n== 1. The twelve events the app really sends are listed and on")
         before = stored_topics(page)
         page.goto(BASE + "/settings/notifications")
         page.locator("#main h1").wait_for()
         for label in SELECTABLE:
             expect(checkbox_for(page, label)).to_be_visible()
             check(f"«{label}» is offered and on", checkbox_for(page, label).is_checked())
-        check("the screen offers exactly the seven events", page.get_by_role("checkbox").count() == len(SELECTABLE),
+        check("the screen offers exactly the twelve events", page.get_by_role("checkbox").count() == len(SELECTABLE),
               f"{page.get_by_role('checkbox').count()} checkboxes")
         # The app only ever sends these six, so the screen must not offer one
         # nobody delivers — not even with a "coming soon" note.

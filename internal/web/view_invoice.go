@@ -376,6 +376,30 @@ func unbilledViewsFrom(list []appmodel.UnbilledProject, r *http.Request) []unbil
 	return out
 }
 
+// unbilledTotalLabel sums what has not been billed, and says nothing when the
+// rows are in different currencies: a total across two currencies is a lie.
+func unbilledTotalLabel(list []appmodel.UnbilledProject, r *http.Request) string {
+	sum := 0
+	currency := ""
+	found := false
+	for _, item := range list {
+		if item.Hundredths == 0 || item.AmountCents == 0 {
+			continue
+		}
+		if currency == "" {
+			currency = item.Currency
+		} else if currency != item.Currency {
+			return ""
+		}
+		sum += item.AmountCents
+		found = true
+	}
+	if !found || sum <= 0 {
+		return ""
+	}
+	return moneyL(resolveLang(r), sum, currency)
+}
+
 func (s *Server) sellerName(r *http.Request) string {
 	t, ok := TeamFrom(r.Context())
 	if !ok {

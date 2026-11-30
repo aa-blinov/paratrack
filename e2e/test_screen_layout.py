@@ -11,8 +11,23 @@ def invoice_document():
     end=html.index('</div>',start)
     bootstrap=json.loads(html[start:end])
     bootstrap['shell'].update(active='invoices',requestPath='/invoices',title='Счета')
-    bootstrap['data']={'InvoicesReact':True,'Lang':'ru','CSRFToken':'test','Billable':True,'Items':[{'ID':1,'Number':'INV-2026-001','Client':'Клиент','Status':'draft','Period':'1–5 октября','Hours':'2','Total':'5000 ₽'}],'Projects':[],'Prefill':{'ClientName':'','ClientEmail':'','ClientDetails':''},'Unbilled':[],'Unassigned':[],'DefStart':'2026-10-01','DefEnd':'2026-10-05','Flash':'','FlashOK':True}
+    bootstrap['data']={'InvoicesReact':True,'Lang':'ru','CSRFToken':'test','Billable':True,'Items':[{'ID':1,'Number':'INV-2026-001','Client':'Клиент','Status':'draft','Period':'1–5 октября','Hours':'2','Total':'5000 ₽'}],'Projects':[],'Prefill':{'ClientName':'','ClientEmail':'','ClientDetails':''},'Unbilled':[],'Unassigned':[],'DefStart':'2026-10-01','DefEnd':'2026-10-05','Flash':'','FlashOK':True,'CanManage':True}
     return html[:start]+json.dumps(bootstrap)+html[end:]
+
+
+async def open_details(page, block):
+    """Open a <details> and confirm React agrees it is open.
+
+    A click that lands before hydration toggles the native element, and the
+    controlled state puts it straight back: the click is lost. Repeating it
+    after the first paint makes the check about the screen, not about timing.
+    """
+    for _ in range(10):
+        if await block.get_attribute('data-state') == 'open':
+            return
+        await block.locator(':scope > summary').first.click()
+        await page.wait_for_timeout(150)
+    assert await block.get_attribute('data-state') == 'open', 'the block could not be opened'
 
 
 async def check(browser,width):
@@ -38,22 +53,23 @@ async def check(browser,width):
     header_link=page.get_by_role('link',name='Новый счёт',exact=True)
     if await header_link.count() and await header_link.first.is_visible():
         await header_link.first.click()
-    else:
-        await form.get_by_role('button').first.click()
-    assert await form.get_attribute('data-state') == 'open'
+    await open_details(page,form)
     await page.locator('#inv-client').fill('Новый клиент')
     optional=form.locator('[data-disclosure]')
     assert await optional.get_attribute('data-state') == 'closed'
-    await optional.locator(':scope > button').click()
+    await open_details(page, optional)
     await page.locator('#inv-email').fill('invalid')
-    await optional.locator(':scope > button').click()
+    await optional.locator(':scope > summary').click()
+    await page.wait_for_timeout(150)
     await form.get_by_role('button',name='Сформировать',exact=True).click()
     assert await page.locator('#inv-email').is_visible(), 'Invalid hidden fields must be revealed'
     assert not submitted.is_set()
     await page.locator('#inv-email').fill('client@example.test')
     await page.locator('#inv-client-details').fill('Реквизиты клиента')
     await page.locator('#inv-notes').fill('Комментарий')
-    await optional.locator(':scope > button').click()
+    if await optional.get_attribute('data-state') == 'open':
+        await optional.locator(':scope > summary').click()
+    await page.wait_for_timeout(150)
     await form.get_by_role('button',name='Сформировать',exact=True).click()
     await asyncio.wait_for(submitted.wait(),5)
     assert fields['client']==['Новый клиент']
@@ -92,11 +108,13 @@ async def check_timer(browser, width):
     await page.goto('http://paratrack.test/')
     await page.locator('#activity').fill('Work')
     details = page.locator('#main form [data-disclosure]')
-    await details.locator(':scope > button').click()
+    await open_details(page, details)
     await page.locator('#project_id').click()
     await page.get_by_role('option', name='Client project', exact=True).click()
     await page.locator('#timer-note').fill('Meeting notes')
-    await details.locator(':scope > button').click()
+    if await details.get_attribute('data-state') == 'open':
+        await details.locator(':scope > summary').click()
+    await page.wait_for_timeout(150)
     await page.get_by_role('button', name='Старт', exact=True).click()
     await asyncio.wait_for(submitted.wait(), 5)
     assert payload['activity'] == ['Work']

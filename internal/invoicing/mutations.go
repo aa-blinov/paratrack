@@ -43,6 +43,10 @@ func (s *Service) CreateDraftWithOverlapCheck(ctx context.Context, request appmo
 	if bad := model.RequisiteProblems(request.Options.ClientDetails); len(bad) > 0 {
 		return DraftCreation{}, &model.RequisitesError{Client: true, Fields: bad}
 	}
+	request.DueDate = strings.TrimSpace(request.DueDate)
+	if _, err := time.Parse("2006-01-02", request.DueDate); request.DueDate != "" && err != nil {
+		return DraftCreation{}, ErrInvalidDue
+	}
 	// Unapproved time is a warning, not a lock: the manager confirms it once (D-3).
 	// The count stays on the invoice, so the accountant's export can tell a draft
 	// made over unapproved weeks from a clean one.

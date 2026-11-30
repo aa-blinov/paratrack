@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Table, TableHeader, TableBody, TableRow, TableHead } from "@/components/ui/table"
-import { Disclosure, DisclosureTrigger } from "@/components/ui/disclosure"
+import { DisclosureSection } from "@/components/disclosure-section"
 import { translate as t } from "@/i18n"
 import type { ClientRow, ClientsPageData, CurrencyOption } from "@/dashboard/types"
 
@@ -136,7 +136,7 @@ function ClientRows({ client, lang, csrf, currencies, canManage, editing, onTogg
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {/* The name is the way into the client's own page: its projects,
               its documents and the notes that only make sense there. */}
-          <a href={`/clients/${client.ID}`} className="font-medium hover:underline [overflow-wrap:anywhere]">{client.Name}</a>
+          <a href={`/clients/${client.ID}`} className="font-medium underline decoration-border underline-offset-4 hover:decoration-foreground [overflow-wrap:anywhere]">{client.Name}</a>
           {client.Archived && <Badge variant="secondary">{t(lang, "projects.archivedBadge")}</Badge>}
         </div>
         {client.Email && <p className="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{client.Email}</p>}
@@ -188,7 +188,11 @@ export function ClientsPage({ data }: { data: ClientsPageData }) {
   // Правка открывается строкой под клиентом: список остаётся на экране, и
   // видно, к кому относится правка.
   const [editing, setEditing] = React.useState<number | null>(null)
+  // Creating a client used to be one fold among the rows and nothing else: no
+  // button in the header, no way out of the form. It opens from the header now,
+  // like the project list, and closes with Отмена.
   const clients = data.Clients ?? []
+  const [creating, setCreating] = React.useState(!clients.length)
   const archivedURL = data.ShowArchived ? "/clients" : "/clients?archived=1"
 
   return <main className="mx-auto w-full max-w-6xl space-y-5">
@@ -198,20 +202,22 @@ export function ClientsPage({ data }: { data: ClientsPageData }) {
         <Button asChild variant="outline" size="sm">
           <a href={archivedURL}>{t(lang, data.ShowArchived ? "clients.hideArchived" : "clients.showArchived")}</a>
         </Button>
+        {data.CanManage && <Button type="button" size="sm" onClick={() => setCreating(true)}><Plus aria-hidden="true" />{t(lang, "clients.new")}</Button>}
       </div>
     </header>
 
     <Flash message={data.Flash} ok={data.FlashOK} />
 
-    {data.CanManage && <Disclosure id="client-new" open={!clients.length} className="group rounded-xl border bg-card text-card-foreground"><DisclosureTrigger className="flex cursor-pointer items-center gap-2 p-4 font-medium marker:hidden"><Plus aria-hidden="true" className="size-4" />{t(lang, "clients.new")}</DisclosureTrigger><div className="p-5 pt-0 sm:p-6 sm:pt-0">
+    {data.CanManage && <DisclosureSection id="client-new" title={t(lang, "clients.new")} open={creating} onOpenChange={setCreating} className="text-card-foreground">
       <form method="POST" action="/clients" className="grid gap-5 sm:grid-cols-2">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <ClientFields id="new-client" lang={lang} currencies={data.Currencies} values={blankClient} autoFocus={!clients.length} />
-        <div className="flex justify-end border-t pt-4 sm:col-span-2">
+        <div className="flex justify-end gap-2 border-t pt-4 sm:col-span-2">
+          <Button type="button" variant="ghost" onClick={() => setCreating(false)}>{t(lang, "clients.cancel")}</Button>
           <Button type="submit"><Plus aria-hidden="true" />{t(lang, "clients.save")}</Button>
         </div>
       </form>
-    </div></Disclosure>}
+    </DisclosureSection>}
 
     {clients.length ? <Card><CardContent className="p-0">
       <div className="overflow-x-auto">

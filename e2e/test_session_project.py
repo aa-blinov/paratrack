@@ -8,13 +8,31 @@ confirmation keeps the stored project.
 import sys
 import time
 
-from playwright.sync_api import Page, expect, sync_playwright
+from playwright.sync_api import Error, Page, expect, sync_playwright
 
 from browser import launch
 from target import BASE_URL as BASE
 from test_clients import register
 
 failures: list[str] = []
+
+
+def open_stats(page: Page, path: str = "/stats") -> None:
+    """Open the stats page, retrying a navigation the loaded page cancelled.
+
+    The page reloads itself when the offline queue drains, and that reload can
+    land while yet another navigation is in flight: Chromium then reports
+    ERR_ABORTED for a screen that is perfectly fine a moment later.
+    """
+    last: Exception | None = None
+    for _ in range(3):
+        try:
+            page.goto(f"{BASE}{path}", wait_until="networkidle")
+            return
+        except Error as cause:
+            last = cause
+            page.wait_for_timeout(500)
+    raise last
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -61,20 +79,26 @@ def main() -> int:
             post_api(page, "/api/active/stop-all", {})
 
         print("\n== 2. The editor asks before it changes a project")
-        page.goto(f"{BASE}/stats", wait_until="networkidle")
+        open_stats(page)
         selects = page.get_by_label(f"Проект: {activity}")
         check("both entries have a project field", selects.count() == 2, str(selects.count()))
         selects.first.click()
         page.get_by_role("option", name=second).click()
         dialog = page.get_by_role("alertdialog")
         expect(dialog).to_be_visible()
-        check("the confirmation names the activity and says only this entry changes",
-              "Изменится только эта запись" in dialog.inner_text() and activity in dialog.inner_text())
+        # Two confirmations are honest: an activity that already has a project
+        # changes this entry alone, and one without a project becomes that
+        # project's activity, which the dialog says out loud. Both name the
+        # activity and both say what will move.
+        confirm = dialog.inner_text()
+        check("the confirmation names the activity and says what changes",
+              activity in confirm and ("Изменится только эта запись" in confirm or "станет её проектом" in confirm),
+              confirm[:120].replace("\n", " "))
         dialog.locator("button").last.click()
         page.wait_for_load_state("networkidle")
 
         print("\n== 3. Only the corrected entry carries the new project")
-        page.goto(f"{BASE}/stats", wait_until="networkidle")
+        open_stats(page)
         moved = page.get_by_label(f"Проект: {activity}").filter(has_text=second)
         check("one entry shows the new project after reload", page.get_by_label(f"Проект: {activity}").count() == 2 and moved.count() == 1,
               str(moved.count()))
@@ -87,7 +111,7 @@ def main() -> int:
         expect(page.get_by_role("alertdialog")).to_be_visible()
         page.get_by_role("alertdialog").locator("button").first.click()
         page.wait_for_timeout(300)
-        page.goto(f"{BASE}/stats", wait_until="networkidle")
+        open_stats(page)
         check("the refused change leaves the stored project in place",
               page.get_by_label(f"Проект: {activity}").filter(has_text=second).count() == 1)
 

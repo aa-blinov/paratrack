@@ -73,10 +73,14 @@ func (s *Server) buildStatsData(r *http.Request) (statsData, error) {
 		ProjectFilter: projectFilter,
 		Sessions:      shown,
 		Total:         fmtDur(r, stats.Summary.TotalSeconds),
+		Unpriced:      stats.Summary.Unpriced,
 		SessionCount:  len(rows),
 		TagFilter:     tagFilter,
 		AllTagNames:   statsTagNames(stats.Tags),
 		SavedReports:  savedReportViews(savedReports),
+	}
+	if len(stats.Summary.Amounts) > 0 {
+		data.AmountTotal = moneyByCurrency(resolveLang(r), stats.Summary.Amounts)
 	}
 	if tagFilter == "" {
 		count, secs, err := s.runningInStats(r, period, now, stats.PersonFilter, stats.Project.ID)
@@ -304,6 +308,7 @@ func approvedWeekOf(approvals []appmodel.TimesheetApproval, start time.Time) (ap
 }
 
 func statsAggregateViews(r *http.Request, colors map[string]string, summary appmodel.ReportStatsSummary) ([]aggRow, []projectAggRow) {
+	lang := resolveLang(r)
 	activities := make([]aggRow, 0, len(summary.Activities))
 	for _, activity := range summary.Activities {
 		activities = append(activities, aggRow{
@@ -319,6 +324,9 @@ func statsAggregateViews(r *http.Request, colors map[string]string, summary appm
 			ProjectID: project.ID, ProjectName: project.Name, Slug: project.Slug,
 			Color: project.Color, Duration: fmtDur(r, project.Seconds), Share: project.Share,
 			Activities: make([]aggRow, 0, len(project.Activities)),
+		}
+		if project.Priced {
+			row.Amount = moneyL(lang, project.AmountCents, project.Currency)
 		}
 		for _, activity := range project.Activities {
 			row.Activities = append(row.Activities, aggRow{

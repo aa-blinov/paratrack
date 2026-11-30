@@ -13,13 +13,26 @@ import re
 import sys
 import time
 
-from playwright.sync_api import Page, expect, sync_playwright
+from playwright.sync_api import Error, Page, expect, sync_playwright
 
 from browser import launch
 from target import BASE_URL as BASE
 from test_clients import register
 
 failures: list[str] = []
+
+
+def open_stats(page: Page, path: str = "/stats") -> None:
+    """Open the stats page, retrying a navigation the loaded page cancelled."""
+    last: Exception | None = None
+    for _ in range(3):
+        try:
+            page.goto(f"{BASE}{path}", wait_until="networkidle")
+            return
+        except Error as cause:
+            last = cause
+            page.wait_for_timeout(500)
+    raise last
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -72,7 +85,7 @@ def main() -> int:
         print("\n== 1. One finished entry")
         check("the timer starts", post_api(page, "/api/start", {"activity": activity}) in (200, 204))
         post_api(page, "/api/active/stop-all", {})
-        page.goto(f"{BASE}/stats", wait_until="networkidle")
+        open_stats(page)
         duration = page.get_by_label(re.compile(rf"Длительность.*{re.escape(activity)}"))
         before_value = stored_duration(page, activity)
 
@@ -90,7 +103,7 @@ def main() -> int:
         dialog.locator("button").first.click()
         page.wait_for_timeout(500)
         check("refusing sends nothing", len(saves) == before)
-        page.goto(f"{BASE}/stats", wait_until="networkidle")
+        open_stats(page)
         check("the stored duration is unchanged", stored_duration(page, activity) == before_value,
               stored_duration(page, activity))
 
@@ -101,14 +114,14 @@ def main() -> int:
         expect(page.get_by_role("alertdialog")).to_be_visible()
         page.get_by_role("alertdialog").locator("button").last.click()
         page.wait_for_load_state("networkidle")
-        page.goto(f"{BASE}/stats", wait_until="networkidle")
+        open_stats(page)
         check("the stored duration is 10:30", stored_duration(page, activity) == "10:30",
               stored_duration(page, activity))
 
         print("\n== 5. A manual entry of more than ten hours asks before it saves")
         page.goto(f"{BASE}/", wait_until="networkidle")
         manual = f"Вручную {stamp}"
-        page.get_by_text("Добавить прошедшую сессию").click()
+        page.get_by_text("Добавить прошедшую сессию", exact=True).click()
         page.fill("#b-activity", manual)
         page.fill("#b-start", local_stamp(30 * 3600))
         page.fill("#b-end", local_stamp(18 * 3600))
@@ -122,7 +135,9 @@ def main() -> int:
               "больше 10 часов" in page.get_by_role("alertdialog").inner_text())
         page.get_by_role("alertdialog").locator("button").last.click()
         page.wait_for_function("document.querySelector('#b-activity').value === ''")
-        page.goto(f"{BASE}/stats?period=week", wait_until="networkidle")
+        # The entry sits 18–30 hours back, which is yesterday and, on a Monday
+        # morning, outside the week that starts today: the month covers it.
+        open_stats(page, "/stats?period=month")
         check("the confirmed manual entry is saved",
               any(s["ActivityName"] == manual for s in page_data(page)["Sessions"]))
 

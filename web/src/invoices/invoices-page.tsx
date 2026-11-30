@@ -279,6 +279,10 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
         <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-client-details">{t(lang, "inv.clientDetails")} <span className="text-muted-foreground">({t(lang, "projects.optional")})</span></Label><Textarea id="inv-client-details" name="client_details" rows={3} maxLength={2000} placeholder={t(lang, "inv.clientDetailsPh")} value={client.details} onChange={event => editClientField("details", event.target.value)} /></div>
         {data.Projects.find(item => String(item.ID) === project)?.HasClientCard && <label className="flex cursor-pointer items-start gap-2 text-sm sm:col-span-2"><Checkbox name="update_client_card" value="1" className="mt-0.5" /><span>{t(lang, "inv.updateClientCard")}<span className="mt-1 block text-xs text-muted-foreground">{t(lang, "inv.updateClientCardHint")}</span></span></label>}
         <label className="flex cursor-pointer items-start gap-2 text-sm sm:col-span-2"><Checkbox name="by_person" value="1" className="mt-0.5" /><span>{t(lang, "inv.byPerson")}<span className="mt-1 block text-xs text-muted-foreground">{t(lang, "inv.byPersonHint")}</span></span></label>
+        {/* The payment term is set with the document, not after it: a sent
+            invoice keeps its look, so a term added later never reaches the
+            client's copy and the «просрочен» filter has nothing to match. */}
+        <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-due">{t(lang, "inv.due")} <span className="text-muted-foreground">({t(lang, "projects.optional")})</span></Label><DateField id="inv-due" name="due" /><p className="text-xs text-muted-foreground">{t(lang, "inv.dueHint")}</p></div>
         <div className="space-y-2 sm:col-span-2"><Label htmlFor="inv-notes">{t(lang, "stats.note")}</Label><Input id="inv-notes" type="text" name="notes" placeholder={t(lang, "inv.notesPh")} /></div>
           </div>
         </Disclosure>

@@ -12,7 +12,10 @@
 @custom-variant dark (&:where([data-theme=paratrack-dark], [data-theme=paratrack-dark] *));
 
 @theme inline {
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Inter follows the mono face for the glyphs the mono subset does not draw:
+     the rouble sign is one of them, and without it ₽ fell to a system font at
+     6.9px beside an 8.4px digit, which read as a typo next to every amount. */
+  --font-mono: "JetBrains Mono", Inter, ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -331,6 +334,7 @@
    same words twice, so there the name stays for screen readers only. */
 #paratrack-react-root .app-shell-inset:has(#main h1) .app-shell-breadcrumb { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 #paratrack-react-root .app-shell-sidebar-trigger { flex: 0 0 auto; }
+#paratrack-react-root .app-shell-main [id] { scroll-margin-top: 4.5rem; }
 #paratrack-react-root .app-shell-main { flex: 1 0 auto; width: min(100%, 72rem); min-width: 0; margin-inline: auto; padding: 1.5rem 1rem 2rem; }
 /* A public door (sign in, invite, denied) is one card in the middle of the
    screen, so its column has to be the viewport and its gutters have to be
@@ -1023,7 +1027,10 @@
 }
 @media print {
 html,body{background:#fff!important}
-.no-print,.app-shell-footer,#toast,.minibar,.mobile-nav{display:none!important}
+.no-print,.app-shell-footer,#toast,.minibar,[data-minibar],.mobile-nav,.app-shell-header,[data-slot="sidebar"],.app-shell-skip{display:none!important}
+/* A printed document is the document: the strip of running timers used to
+   land under the totals, counted in minutes by the person holding the sheet. */
+#paratrack-react-root .app-shell-main{padding:0!important}
 #paratrack-react-root{color:#000!important;background:#fff!important}
 #paratrack-react-root *{color:#000!important;background-color:transparent!important;border-color:#999!important;box-shadow:none!important}
 }

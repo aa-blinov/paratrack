@@ -98,6 +98,8 @@ export interface DashboardData {
   TodayTotal: string
   DayNormLabel: string
   Earned?: string
+  /** What the rows of the unbilled card add up to, when they share a currency. */
+  UnbilledTotal?: string
   TodaySecs: number
   TopToday: string
   Goals: Goal[]
@@ -128,6 +130,8 @@ export interface ProjectListRow {
   ClientName: string
   /** Hourly rate in the billing currency; managers only, empty when unset. */
   RateLabel: string
+  /** What the last 30 days come to at that rate; empty when the project has none. */
+  MonthAmount: string
   /** Activities behind the count; a row opens into them. */
   ActivityNames: ProjectListActivity[]
 }
@@ -140,6 +144,10 @@ export interface ProjectListData {
   Flash: string
   FlashOK: boolean
   CanManage: boolean
+  /** Hours over the last 30 days across the listed projects. */
+  MonthTotal: string
+  /** Their money at the projects' rates; empty when they bill in several currencies. */
+  MonthAmount: string
 }
 
 /** Shared currency picker entry. Label is display-ready, e.g. "RUB (₽)". */
@@ -908,13 +916,15 @@ export interface StatsData {
   PeriodStartInput: string
   PeriodEndInput: string
   Aggregated: Array<{ ActivityName: string; Color: string; Duration: string; Share: number }>
-  ByProject: Array<{ ProjectID: number; ProjectName: string; Slug: string; Color: string; Duration: string; Share: number; Activities: Array<{ ActivityName: string; Color: string; Duration: string; Share: number }> }>
+  ByProject: Array<{ ProjectID: number; ProjectName: string; Slug: string; Color: string; Duration: string; Share: number; Amount?: string; Activities: Array<{ ActivityName: string; Color: string; Duration: string; Share: number }> }>
   Projects: Project[]
   ProjectFilter: string
   People: Array<{ ID: number; Name: string; Selected: boolean }>
   PersonFilter: number
   Sessions: Session[]
   Total: string
+  AmountTotal?: string
+  Unpriced?: number
   SessionCount: number
   RunningCount: number
   RunningTotal: string

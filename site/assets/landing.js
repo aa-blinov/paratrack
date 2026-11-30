@@ -1,7 +1,8 @@
-// The landing's live ledger: a small copy of the app's «Идут сейчас»
-// (pause, «Только эта», stop) whose minutes flow into the week timesheet
+// The landing's live ledger: a small copy of the app's running list
+// (pause, only this one, stop) whose minutes flow into the week timesheet
 // and the invoice draft below, with the app's money rule: hours rounded
-// to 0.01 h (36 s), amount = hours × rate per line.
+// to 0.01 h (36 s), amount = hours × rate per line. The page is
+// English, so the words a reader sees here are the page's words too.
 (function () {
   const RATE = 350000; // 3 500,00 ₽ in kopecks
   const rows = [...document.querySelectorAll("#ledger .row")];
@@ -13,13 +14,13 @@
   const clock = (s) => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
   const dur = (s) => {
     const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60;
-    return h ? (r ? `${h} ч ${r} мин` : `${h} ч`) : `${r} мин`;
+    return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`;
   };
   const hundredths = (s) => Math.round(s / 36); // 0.01 h = 36 s, half up
-  const hours = (h) => (h / 100).toFixed(2).replace(".", ",");
+  const hours = (h) => (h / 100).toFixed(2);
   const money = (k) => {
     const [r, c] = (k / 100).toFixed(2).split(".");
-    return r.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "," + c + " ₽";
+    return r.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + c + " ₽";
   };
 
   // Today's column in the week (Mon..Fri; a weekend lands on Friday).
@@ -27,7 +28,7 @@
   const todayCol = Math.min(dow, 4) + 1; // cell index after the name
   const week = document.getElementById("week");
   const head = week?.querySelectorAll("thead th")[todayCol];
-  if (head) { head.classList.add("is-today"); head.insertAdjacentHTML("beforeend", "<small>сегодня</small>"); }
+  if (head) { head.classList.add("is-today"); head.insertAdjacentHTML("beforeend", "<small>today</small>"); }
   // On a phone only the name, today and the total stay visible.
   week?.querySelectorAll("tr").forEach((tr) => {
     [...tr.children].forEach((cell, i) => { if (i >= 1 && i <= 5 && i !== todayCol) cell.classList.add("off"); });
@@ -50,9 +51,9 @@
       r.querySelector(".clock").textContent = clock(s.sec);
       r.classList.toggle("paused", !s.run && !s.stopped);
       r.classList.toggle("stopped", s.stopped);
-      r.querySelector(".st").textContent = s.stopped ? "Остановлена" : s.run ? "Активна" : "Пауза";
+      r.querySelector(".st").textContent = s.stopped ? "Stopped" : s.run ? "Running" : "Paused";
       const t = r.querySelector('[data-act="toggle"]');
-      t.querySelector("span").textContent = s.run ? "Пауза" : "Продолжить";
+      t.querySelector("span").textContent = s.run ? "Pause" : "Resume";
       t.querySelector("use").setAttribute("href", t.querySelector("use").getAttribute("href").replace(/#i-\w+/, s.run ? "#i-pause" : "#i-play"));
       total += s.sec;
       if (!s.stopped) s.run ? running++ : paused++;

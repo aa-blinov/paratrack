@@ -345,11 +345,12 @@ func (d *DB) CreateInvoiceDraft(ctx context.Context, request appmodel.InvoiceDra
 	var invoiceID int64
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO invoices (team_id, number, client_name, period_start, period_end, status, notes,
-			currency, seller_details, client_details, contract, vat_note, vat_rate, project_id, client_email, by_person, created_at, revision, client_entity_id)
-		VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?) RETURNING id`,
+			currency, seller_details, client_details, contract, vat_note, vat_rate, project_id, client_email, by_person, created_at, revision, client_entity_id, due_date)
+		VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?) RETURNING id`,
 		teamID, number, strings.TrimSpace(clientName), FormatTime(start), FormatTime(end), strings.TrimSpace(notes),
 		currency, sellerDetails, strings.TrimSpace(options.ClientDetails), strings.TrimSpace(options.Contract), vatNote, vatRate,
 		nullableInt64(projectID), strings.TrimSpace(options.ClientEmail), boolInt(byPerson), createdAt, nullableInt64(entity.ID),
+		strings.TrimSpace(request.DueDate),
 	).Scan(&invoiceID)
 	if err != nil {
 		if isUniqueViolation(err) {

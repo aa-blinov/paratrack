@@ -29,9 +29,14 @@ type statsData struct {
 	// Overview is the manager's read of the week: plan against fact per project and load per person (PLAN-05).
 	Overview *overviewView
 	// MarkWeek is the viewer's own week for marking an overload or idle day (TIME-13).
-	MarkWeek     *markWeekView
-	Sessions     []sessionView
-	Total        string
+	MarkWeek *markWeekView
+	Sessions []sessionView
+	Total    string
+	// AmountTotal sums what the priced projects earned in the period, per
+	// currency. Unpriced counts the projects the total leaves out, so a
+	// short total never reads as a deflated one.
+	AmountTotal  string
+	Unpriced     int
 	SessionCount int
 	// Running timers are not in the totals until they stop; the page says
 	// how many run and how much time they hold in this period.
@@ -78,6 +83,9 @@ type projectAggRow struct {
 	Duration    string
 	Share       float64
 	Activities  []aggRow
+	// Amount is the money the project's hours come to at the project's own
+	// rate; empty when the project has no rate and its hours are unpriced.
+	Amount string
 }
 
 // graphData feeds graph.html.

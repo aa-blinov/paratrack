@@ -19,7 +19,11 @@ export function AccountingPage({ data }: { data: AccountingData }) {
       <p className="text-sm text-muted-foreground">{t(lang, "acct.hint")}</p>
     </header>
     {data.None
-      ? <EmptyState title={t(lang, "acct.none")} text={t(lang, "acct.noneHint")} />
+      ? <><EmptyState title={t(lang, "acct.none")} text={t(lang, "acct.noneHint")} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm"><a href="/settings/members">{t(lang, "acct.inviteCta")}</a></Button>
+          <Button asChild variant="ghost" size="sm"><a href="/help">{t(lang, "acct.howCta")}</a></Button>
+        </div></>
       : <Card><CardHeader><CardTitle>{t(lang, "acct.workspaces", rows.length)}</CardTitle></CardHeader><CardContent className="grid gap-3">
         {rows.map(row => <article key={row.TeamID} className="grid gap-2 border-b pb-3 last:border-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <div className="grid gap-1">
