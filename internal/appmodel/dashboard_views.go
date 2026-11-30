@@ -25,8 +25,12 @@ type DashboardSnapshot struct {
 	// EarnedCents is the payment journal over the current month, not invoice
 	// status: partially paid documents paid partly. The overview's answer to
 	// «сколько уже заработал» for the person who never opens the money section.
-	EarnedCents       int
-	EarnedCurrency    string
+	EarnedCents    int
+	EarnedCurrency string
+	// OwedCents is what issued invoices still owe. Beside the collected money
+	// it answers the other half of «сколько мы заработали».
+	OwedCents         int
+	OwedCurrency      string
 	TodayStart        time.Time
 	TodayEnd          time.Time
 	RecentStart       time.Time

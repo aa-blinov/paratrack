@@ -9,7 +9,7 @@ type TeamWeek = NonNullable<StatsData["TeamWeek"]>
 // passed, or is today, under the daily norm carries the word as well as the colour.
 export function TeamWeekCard({ week, lang }: { week: TeamWeek; lang: string }) {
   return <Card>
-    <CardHeader><CardTitle>{t(lang, "stats.teamWeekTitle")}</CardTitle><CardDescription>{t(lang, "stats.teamWeekBlurb", week.Norm)}</CardDescription></CardHeader>
+    <CardHeader><CardTitle>{t(lang, "stats.teamWeekTitle")}{week.Span && <span className="ms-2 text-sm font-normal text-muted-foreground">{week.Span}</span>}</CardTitle><CardDescription>{t(lang, "stats.teamWeekBlurb", week.Norm)}</CardDescription></CardHeader>
     <CardContent className="overflow-x-auto p-0">
       <Table density="dense" className="min-w-[44rem]">
         <TableHeader><TableRow className="border-b text-muted-foreground">

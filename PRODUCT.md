@@ -359,7 +359,14 @@ Confirmed by the code:
   is worse than none.
 - An act carries the signatures of both sides and a place for each seal: the
   contractor above one rule, the customer above the other, the names printed
-  with them, because a certificate nobody can sign is a draft.
+  with them, because a certificate nobody can sign is a draft. The screen and
+  the PDF say the same thing: the basis, the breakdown of the work behind the
+  hours, and the two signature blocks, so a printed page never says less than
+  the file beside it.
+- The overview names both halves of the month's money: what was paid
+  («Оплачено за месяц», the payment journal) and what issued invoices still
+  owe («Ждут оплаты»), because a single «заработано» line reads as revenue
+  while the debt stays hidden.
 - An issued invoice can be sent again through the queue as it went out; an
   invoice's client links are listed and one can be closed alone. The
   accountant's export has a 1С format, Excel's with bare codes, and the

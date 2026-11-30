@@ -47,6 +47,16 @@ func fmtDurF(lang i18n.Lang, f string, sec int) string {
 	return fmtDurL(lang, sec)
 }
 
+// fmtDurSigned is a difference that may run backwards: the reconciliation used
+// to print "0 мин" beside a red "есть расхождение" whenever the invoices billed
+// more than the window held, which reads as a defect in the table itself.
+func fmtDurSigned(r *http.Request, sec int) string {
+	if sec < 0 {
+		return "\u2212" + fmtDur(r, -sec)
+	}
+	return fmtDur(r, sec)
+}
+
 // fmtDurL is the single duration label used everywhere: "1h 30m" /
 // "1 ч 30 мин". timeparse.ParseDuration reads both back.
 func fmtDurL(lang i18n.Lang, sec int) string {

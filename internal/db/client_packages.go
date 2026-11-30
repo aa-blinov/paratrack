@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/model"
@@ -237,16 +238,16 @@ func (d *DB) InvoicePackageDraw(ctx context.Context, query appmodel.InvoiceLooku
 func (d *DB) drawPackageTx(ctx context.Context, tx *Tx, teamID, invoiceID int64) error {
 	// The first day of the billed period decides which package pays: the
 	// document covers a window, and the retainer that window belongs to is the
-	// one it spends. The column is a canonical UTC timestamp, hence the ten
-	// characters that are its day.
+	// one it spends. The column is a canonical UTC instant, so its day is only
+	// known once the workspace's zone is applied.
 	var clientID int64
-	var billedFrom string
+	var periodStart string
 	var billable int
-	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(p.client_id, 0), substr(i.period_start, 1, 10),
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(p.client_id, 0), i.period_start,
 		(SELECT COALESCE(SUM(l.seconds), 0) FROM invoice_lines l WHERE l.invoice_id = i.id)
 		FROM invoices i
 		LEFT JOIN projects p ON p.id = i.project_id AND p.team_id = i.team_id
-		WHERE i.id = ? AND i.team_id = ?`, invoiceID, teamID).Scan(&clientID, &billedFrom, &billable); err != nil {
+		WHERE i.id = ? AND i.team_id = ?`, invoiceID, teamID).Scan(&clientID, &periodStart, &billable); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -255,12 +256,25 @@ func (d *DB) drawPackageTx(ctx context.Context, tx *Tx, teamID, invoiceID int64)
 	if clientID == 0 || billable <= 0 {
 		return nil
 	}
-	day := billedFrom
-	if day == "" {
-		day = d.currentTime().UTC().Format("2006-01-02")
+	// The period's first day is the day it starts in the workspace, not the
+	// UTC day of the stored instant: midnight on the 1st in Moscow is the 31st
+	// in UTC, and the package that covers the 1st was missed, so a billed
+	// month was charged instead of drawn from a retainer the client had
+	// already paid for.
+	zone, err := workspaceZone(ctx, tx, teamID)
+	if err != nil {
+		return fmt.Errorf("read the workspace zone for the package draw: %w", err)
+	}
+	day := d.currentTime().In(zone).Format("2006-01-02")
+	if at, perr := ParseTime(periodStart); perr == nil {
+		day = at.In(zone).Format("2006-01-02")
+	} else if at, perr := time.ParseInLocation("2006-01-02", strings.TrimSpace(periodStart), zone); perr == nil {
+		// A row written when the period was kept as a plain day and not as an
+		// instant names the workspace's day already.
+		day = at.Format("2006-01-02")
 	}
 	var packageID int64
-	err := tx.QueryRowContext(ctx, `SELECT id FROM client_hour_packages
+	err = tx.QueryRowContext(ctx, `SELECT id FROM client_hour_packages
 		WHERE team_id = ? AND client_id = ? AND archived = 0 AND starts_on <= ? AND ends_on >= ?
 		ORDER BY starts_on DESC, id DESC LIMIT 1`, teamID, clientID, day, day).Scan(&packageID)
 	if errors.Is(err, sql.ErrNoRows) {

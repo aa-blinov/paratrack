@@ -17,6 +17,9 @@ import (
 // a column per day, and what each one tracked. A day that has passed, or is today, and
 // falls under the daily norm is marked, so the manager sees it before the week ends.
 type teamWeekView struct {
+	// Span names the week the card describes, for the same reason the overview
+	// carries one: the page's filter is a different period.
+	Span string
 	Norm string
 	Days []teamWeekDay
 	Rows []teamWeekRow
@@ -41,6 +44,12 @@ type teamWeekCell struct {
 	Note  string
 }
 
+// weekSpan names the seven days a week card covers: "30 ноя — 6 дек". The card
+// is a week while the page's filter may be a month, so it says which week.
+func weekSpan(lang i18n.Lang, start time.Time) string {
+	return fmtDay(lang, start) + " — " + fmtDay(lang, start.AddDate(0, 0, 6))
+}
+
 // teamWeekOf builds the week that holds today for the workspace. The week starts where
 // the workspace starts its weeks (ADM-07), and the days are the viewer's own.
 func (s *Server) teamWeekOf(r *http.Request, now time.Time) (*teamWeekView, error) {
@@ -48,7 +57,7 @@ func (s *Server) teamWeekOf(r *http.Request, now time.Time) (*teamWeekView, erro
 	today := startOfDay(now)
 	start := startOfWeek(r, today)
 	days := make([]time.Time, 7)
-	view := &teamWeekView{Norm: fmtDur(r, dayNormSeconds), Rows: []teamWeekRow{}} // never null: the page reads it as a list
+	view := &teamWeekView{Span: weekSpan(lang, start), Norm: fmtDur(r, dayNormSeconds), Rows: []teamWeekRow{}} // never null: the page reads it as a list
 	for i := range days {
 		days[i] = start.AddDate(0, 0, i)
 		view.Days = append(view.Days, teamWeekDay{Label: fmtWeekday(lang, days[i]), Date: fmtDay(lang, days[i]), Today: days[i].Equal(today)})

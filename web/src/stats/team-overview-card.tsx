@@ -10,7 +10,7 @@ type Overview = NonNullable<StatsData["Overview"]>
 // plan and overloaded or idle are said in words, not only in colour.
 export function TeamOverviewCard({ overview, lang }: { overview: Overview; lang: string }) {
   return <Card>
-    <CardHeader><CardTitle>{t(lang, "stats.overviewTitle")}</CardTitle><CardDescription>{t(lang, "stats.overviewBlurb", overview.DayNorm)}</CardDescription></CardHeader>
+    <CardHeader><CardTitle>{t(lang, "stats.overviewTitle")}{overview.Span && <span className="ms-2 text-sm font-normal text-muted-foreground">{overview.Span}</span>}</CardTitle><CardDescription>{t(lang, "stats.overviewBlurb", overview.DayNorm)}</CardDescription></CardHeader>
     <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <section aria-label={t(lang, "stats.overviewProjects")} className="grid gap-2 overflow-x-auto">
         <h2 className="type-subsection">{t(lang, "stats.overviewProjects")}</h2>

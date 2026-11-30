@@ -52,7 +52,7 @@ func (s *Server) reconcileOf(r *http.Request, now time.Time) (*reconcileView, er
 			Worked:     fmtDur(r, row.WorkedSeconds),
 			Billed:     fmtDur(r, row.BilledSeconds),
 			NotBilled:  fmtDur(r, row.NotBilledSeconds),
-			Difference: fmtDur(r, row.DiffSeconds),
+			Difference: fmtDurSigned(r, row.DiffSeconds),
 			Mismatched: row.DiffSeconds != 0,
 		})
 	}

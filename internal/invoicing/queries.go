@@ -297,6 +297,19 @@ func (s *Service) PaidCentsInMonth(ctx context.Context, teamID int64, fromDay, t
 	return total, currency, nil
 }
 
+// OutstandingCents is the money issued documents still owe: what the overview
+// says beside the money already collected.
+func (s *Service) OutstandingCents(ctx context.Context, teamID int64) (int, string, error) {
+	if teamID <= 0 {
+		return 0, "", ErrInvalidInvoice
+	}
+	total, currency, err := s.reader.OutstandingCents(ctx, teamID)
+	if err != nil {
+		return 0, "", fmt.Errorf("sum outstanding invoices: %w", err)
+	}
+	return total, currency, nil
+}
+
 // PaymentLedger lists the payments received on the workspace's invoices, by
 // the day they were paid, within the query's period (From inclusive, To
 // exclusive; zero means open) and for one client when named. This is what an

@@ -199,6 +199,29 @@ func (d *DB) PaidCentsInMonth(ctx context.Context, teamID int64, fromDay, toDay 
 	return total, currency, nil
 }
 
+// OutstandingCents is what the workspace is still owed: every line of a sent
+// document minus what its journal holds. The overview shows it beside the
+// collected money, because «заработано 22 400 ₽» alone reads as a month's
+// revenue while 100 800 ₽ of issued work waits unpaid.
+func (d *DB) OutstandingCents(ctx context.Context, teamID int64) (int, string, error) {
+	if teamID <= 0 {
+		return 0, "", ErrNotFound
+	}
+	var total int64
+	var currency string
+	err := d.sql.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(
+		   (SELECT COALESCE(SUM(l.amount_cents), 0) FROM invoice_lines l WHERE l.invoice_id = i.id)
+		 - (SELECT COALESCE(SUM(p.amount_cents), 0) FROM invoice_payments p WHERE p.team_id = i.team_id AND p.invoice_id = i.id)
+		 ), 0), (SELECT currency FROM teams WHERE id = ?)
+		 FROM invoices i WHERE i.team_id = ? AND i.status = 'sent'`,
+		teamID, teamID).Scan(&total, &currency)
+	if err != nil {
+		return 0, "", fmt.Errorf("sum outstanding invoices for team %d: %w", teamID, err)
+	}
+	return int(total), currency, nil
+}
+
 // ReverseInvoicePayment books a storno of a payment entered by mistake: a
 // negative entry of the same amount, dated today, with the reason as its note.
 // The journal only grows, so the mistake stays visible. A payment dated into

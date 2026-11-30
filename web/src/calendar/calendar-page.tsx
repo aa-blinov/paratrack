@@ -181,7 +181,7 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
   const pickedList = byDay.get(selectedDay) ?? []
   const pickedTitle = capitalize(dayName(locale, selectedDay, { weekday: "long", day: "numeric", month: "long" }))
 
-  return <main className="mx-auto w-full max-w-3xl space-y-5">
+  return <main className="mx-auto w-full max-w-6xl space-y-5">
     <header><h1 className="type-page">{t(lang, "nav.calendar")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "cal.zoneLabel")}: {data.Zone}</p></header>
     {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     <DisclosureSection title={t(lang, "cal.newEvent")}>

@@ -66,7 +66,7 @@ export function ClientDetailPage({ data }: { data: ClientDetailData }) {
   const projects = data.Projects ?? []
   const invoices = data.Invoices ?? []
 
-  return <main className="mx-auto w-full max-w-5xl space-y-5">
+  return <main className="mx-auto w-full max-w-6xl space-y-5">
     <header className="space-y-3">
       <Button asChild variant="outline" size="sm">
         <a href="/clients"><ArrowLeft aria-hidden="true" />{t(lang, "clients.heading")}</a>

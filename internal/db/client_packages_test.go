@@ -181,3 +181,45 @@ func TestWorkPastThePackageReadsAsAnOverrun(t *testing.T) {
 		t.Fatalf("packages = %+v, want a five-hour overrun", packages)
 	}
 }
+
+// The period's first day is the day it starts in the workspace. Midnight on the
+// 1st in Moscow is the 31st in UTC, so reading the stored instant's UTC day
+// looked for a package that ended the month before and drew nothing: the client
+// was charged for hours a retainer had already paid for.
+func TestAnIssuedInvoiceDrawsFromThePackageThatCoversItsFirstDay(t *testing.T) {
+	f := newPackageFixture(t)
+	ctx := requestctx.WithActor(t.Context(), f.ownerID)
+	if _, err := f.db.TestSQL().ExecContext(ctx,
+		`UPDATE teams SET timezone = 'Europe/Moscow' WHERE id = ?`, f.teamID); err != nil {
+		t.Fatalf("workspace zone: %v", err)
+	}
+	pkg := f.openPackage(t, 40*3600, 0)
+	zone, err := time.LoadLocation("Europe/Moscow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 9, 1, 0, 0, 0, 0, zone)
+	invoice, _, err := f.db.CreateInvoiceDraft(ctx, appmodel.InvoiceDraftRequest{
+		TeamID: f.teamID, CallerID: f.ownerID, Client: "Ромашка",
+		Start: start, End: start.AddDate(0, 1, 0),
+		Options: appmodel.InvoiceOptions{ProjectID: f.projectID},
+	})
+	if err != nil {
+		t.Fatalf("draft: %v", err)
+	}
+	if err := f.db.MarkInvoiceSentOnce(ctx, appmodel.InvoiceMutationRequest{
+		TeamID: f.teamID, CallerID: f.ownerID, InvoiceID: invoice.ID,
+	}); err != nil {
+		t.Fatalf("issue: %v", err)
+	}
+	draw, err := f.db.InvoicePackageDraw(ctx, appmodel.InvoiceLookupQuery{TeamID: f.teamID, InvoiceID: invoice.ID})
+	if err != nil {
+		t.Fatalf("draw: %v", err)
+	}
+	if draw == nil {
+		t.Fatalf("the document starting on %s drew nothing from the package %d", start.Format("2006-01-02"), pkg.ID)
+	}
+	if draw.PackageID != pkg.ID || draw.Seconds != 9*3600 {
+		t.Fatalf("draw = %+v, want the nine billed hours of package %d", draw, pkg.ID)
+	}
+}

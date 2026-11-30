@@ -100,6 +100,8 @@ type invoicesStub struct {
 	earnedCents          int
 	earnedTeam           int64
 	earnedFrom, earnedTo string
+	owedCents            int
+	owedTeam             int64
 }
 
 func (s *invoicesStub) UnbilledProjectTime(_ context.Context, query appmodel.UnbilledProjectQuery) ([]appmodel.UnbilledProject, error) {
@@ -312,4 +314,9 @@ func TestBuildActiveListUsesFirstRunFallback(t *testing.T) {
 func (s *invoicesStub) PaidCentsInMonth(_ context.Context, teamID int64, fromDay, toDay string) (int, string, error) {
 	s.earnedTeam, s.earnedFrom, s.earnedTo = teamID, fromDay, toDay
 	return s.earnedCents, "RUB", nil
+}
+
+func (s *invoicesStub) OutstandingCents(_ context.Context, teamID int64) (int, string, error) {
+	s.owedTeam = teamID
+	return s.owedCents, "RUB", nil
 }

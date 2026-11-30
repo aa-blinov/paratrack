@@ -57,7 +57,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
         </ol>
       </EmptyState>
     </CardContent></Card>}
-    {data.CanManage && <DisclosureSection id="new-payroll" title={t(lang, "pay.generate")} description={t(lang, "pay.newHint")} defaultOpen={!data.Items.length || Boolean(data.Overlap) || !data.FlashOK && Boolean(data.Flash)}>
+    {data.CanManage && <DisclosureSection id="new-payroll" title={t(lang, "pay.generate")} description={t(lang, "pay.newHint")} defaultOpen>
       <form method="POST" action="/payroll" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <div className="space-y-2"><Label htmlFor="pay-start">{t(lang, "inv.from")}</Label><DateField id="pay-start" name="start" required defaultValue={data.DefStart} /></div>
@@ -84,21 +84,20 @@ export function PayrollPage({ data }: { data: PayrollData }) {
       </form>
       <p className="mt-3 text-xs text-muted-foreground">{t(lang, "pay.rateHint")} <a href="/settings/members" className="underline underline-offset-4">{t(lang, "pay.rateLink")}</a></p>
     </DisclosureSection>}
+    {/* The window of the check is its own question, so it keeps its own card: beside
+        the lists' title it read as a filter of the card below it. No action attribute:
+        the form comes back to this page. */}
+    <Card aria-labelledby="check-range-title" className="gap-3 p-4">
+      <h2 id="check-range-title" className="type-section">{t(lang, "pay.checkRange")}</h2>
+      <form method="GET" className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} /></div>
+        <div className="space-y-1"><Label htmlFor="unapproved-to">{t(lang, "inv.to")}</Label><DateField id="unapproved-to" name="unapproved_to" required defaultValue={data.UnapprovedTo} /></div>
+        <Button type="submit" size="default" variant="outline">{t(lang, "pay.checkPeriod")}</Button>
+      </form>
+      <p className="text-xs text-muted-foreground">{t(lang, "pay.checkRangeHint")}</p>
+    </Card>
     <Card aria-labelledby="unapproved-title" className="gap-3 p-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="unapproved-title" className="type-section">{t(lang, "pay.unapprovedTitle")}</h2>
-        {/* No action attribute: the form goes back to this page, and the generate form keeps its own selector. */}
-        {/* The period of the check, not of the run: the fields floated beside the
-            title with nothing above them and read as a filter of the card below. */}
-        <div className="grid gap-1">
-          <span className="text-xs font-medium text-muted-foreground">{t(lang, "pay.checkRange")}</span>
-          <form method="GET" className="flex flex-wrap items-end gap-2">
-            <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} /></div>
-            <div className="space-y-1"><Label htmlFor="unapproved-to">{t(lang, "inv.to")}</Label><DateField id="unapproved-to" name="unapproved_to" required defaultValue={data.UnapprovedTo} /></div>
-            <Button type="submit" size="default" variant="outline">{t(lang, "pay.checkPeriod")}</Button>
-          </form>
-        </div>
-      </div>
+      <h2 id="unapproved-title" className="type-section">{t(lang, "pay.unapprovedTitle")}</h2>
       {data.UnapprovedWeeks?.length ? <div role="status" className="space-y-2">
         <p>{t(lang, "pay.unapprovedHint")}</p>
         <ul className="flex flex-col gap-2">{data.UnapprovedWeeks.map(week => <li key={week.Date} className="flex flex-wrap items-center gap-x-4 gap-y-2">

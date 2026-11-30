@@ -6,7 +6,7 @@ import { AlertTriangle, ChevronDown, Download, Link as LinkIcon, Mail, Plus, Pri
 import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -172,7 +172,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
     </div>}
 
     {!!data.Unbilled.length && <Card>
-      <CardHeader><CardTitle className="text-base">{t(lang, "inv.unbilled")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="text-base">{t(lang, "inv.unbilled")}</CardTitle><CardDescription>{t(lang, "inv.unbilledHint")}</CardDescription></CardHeader>
       <CardContent><ul className="divide-y">
         {data.Unbilled.map(item => <li key={item.ProjectID} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 first:pt-0 last:pb-0">
           <div className="grid min-w-0 flex-1 basis-40">
@@ -269,7 +269,10 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
             правило, иначе подставленный конец периода выглядит случайным. */}
         {(() => {
           const selected = data.Projects.find(item => String(item.ID) === project)
-          if (!selected?.BillingLabel || (selected.BillingDay === 1 && (selected.BillingEndDay ?? 31) >= 31)) return null
+          // A project with no client card bills the calendar month: it has no
+          // period of its own, and «с 0-го числа» was the card's zero leaking out.
+          if (!selected?.BillingLabel || (selected.BillingDay ?? 0) < 1) return null
+          if (selected.BillingDay === 1 && (selected.BillingEndDay ?? 31) >= 31) return null
           return <p className="text-xs text-muted-foreground sm:col-span-2">{t(lang, "inv.clientPeriod", selected.BillingLabel)}</p>
         })()}
         <Disclosure open={Boolean(client.email || client.details)} className="sm:col-span-2">
@@ -321,7 +324,7 @@ function InvoiceActions({ data }: { data: InvoiceDetailData }) {
 export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
   const { Inv: inv } = data
   const lang = data.Lang
-  return <main className="mx-auto w-full max-w-5xl space-y-5">
+  return <main className="mx-auto w-full max-w-6xl space-y-5">
     <InvoiceFlash data={data} />
     <InvoiceActions data={data} />
 
@@ -414,6 +417,11 @@ export function InvoiceDetailPage({ data }: { data: InvoiceDetailData }) {
 
 export function InvoiceActPage({ data }: { data: InvoiceDetailData }) {
   const { Inv: invoice, Seller: seller, Lang: lang = "en" } = data
+  // The act carries its own proof. A month of tracked time is many rows and a
+  // column of dashes says less than none: the person column goes when every
+  // name was left off the document (FIN-15).
+  const sessions = invoice.Sessions ?? []
+  const withPeople = invoice.SessionsWithPeople === true
   return <main className="mx-auto grid w-full max-w-4xl gap-4">
     <div className="no-print flex flex-wrap items-center gap-2"><a href={`/invoices/${invoice.ID}`} className="text-sm text-muted-foreground underline underline-offset-4">{t(lang, "inv.invoice")} {invoice.Number}</a><a href={`/invoices/${invoice.ID}/act.pdf`} className="ms-auto inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"><Download aria-hidden="true" />PDF</a><Button type="button" size="sm" variant="ghost" data-print><Printer aria-hidden="true" />{t(lang, "inv.print")}</Button></div>
     <Card className="print:border-0"><CardContent className="grid gap-4 p-6">
@@ -424,7 +432,32 @@ export function InvoiceActPage({ data }: { data: InvoiceDetailData }) {
       <InvoiceLineCards data={data} />
       <div className="hidden overflow-x-auto sm:block print:block"><Table className="doc-table"><TableHeader><TableRow><TableHead>{t(lang, "pdf.work")}</TableHead><TableHead className="text-right">{t(lang, "inv.hours")}</TableHead><TableHead className="text-right">{t(lang, "inv.rate")}</TableHead><TableHead className="text-right">{t(lang, "inv.amount")}</TableHead></TableRow></TableHeader><TableBody>{invoice.Lines.map((line, index) => <TableRow key={`${line.Label}-${index}`}><TableCell>{line.Label}</TableCell><TableCell className="whitespace-nowrap text-right font-mono">{line.Hours}</TableCell><TableCell className="whitespace-nowrap text-right font-mono">{line.Rate}</TableCell><TableCell className="whitespace-nowrap text-right font-mono">{line.Amount}</TableCell></TableRow>)}</TableBody><TableFooter><TableRow className="border-t font-semibold"><TableCell>{t(lang, "pdf.total")}</TableCell><TableCell className="text-right font-mono">{invoice.Hours}</TableCell><TableCell></TableCell><TableCell className="text-right font-mono">{invoice.Total}</TableCell></TableRow></TableFooter></Table></div>
       {invoice.VATNote && <p className="text-sm">{invoice.VATNote}</p>}{invoice.Receipt && <p className="break-all text-sm"><span className="text-muted-foreground">{t(lang, "inv.receipt")}:</span> {invoice.Receipt}</p>}
-      <p className="text-sm">{t(lang, "act.statement")}</p><div className="grid grid-cols-2 gap-8 pt-6 text-sm"><div><div className="text-xs text-muted-foreground">{t(lang, "pdf.from")}</div><div className="h-8 border-b border-foreground/40"></div></div><div><div className="text-xs text-muted-foreground">{t(lang, "pdf.billedTo")}</div><div className="h-8 border-b border-foreground/40"></div></div></div>
+      <p className="text-sm">{t(lang, "act.statement")}</p>
+      {invoice.Contract && <p className="text-sm">{t(lang, "act.grounds")}: {invoice.Contract}</p>}
+      {sessions.length > 0 && <div className="grid gap-2">
+        <h2 className="type-subsection">{t(lang, "act.breakdown")}</h2>
+        <div className="overflow-x-auto"><Table density="dense" className="doc-table min-w-[32rem]">
+          <TableHeader><TableRow className="text-left text-muted-foreground">
+            <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "csv.date")}</TableHead>
+            {withPeople && <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "csv.person")}</TableHead>}
+            <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "csv.project")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "csv.activity")}</TableHead>
+            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "csv.hours")}</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>{sessions.map((row, index) => <TableRow key={`${row.Day}-${index}`} className="border-b last:border-0">
+            <TableCell className="whitespace-nowrap px-2 py-1.5 tabular-nums">{row.Day}</TableCell>
+            {withPeople && <TableCell className="px-2 py-1.5">{row.Person}</TableCell>}
+            <TableCell className="px-2 py-1.5">{row.Project}</TableCell>
+            <TableCell className="px-2 py-1.5">{row.Activity}</TableCell>
+            <TableCell className="whitespace-nowrap px-2 py-1.5 text-right font-mono tabular-nums">{row.Hours}</TableCell>
+          </TableRow>)}</TableBody>
+        </Table></div>
+      </div>}
+      <div className="grid gap-8 pt-6 text-sm sm:grid-cols-2">{[[t(lang, "act.executor"), seller], [t(lang, "act.customer"), invoice.ClientName]].map(([role, name]) => <div key={role} className="grid gap-1">
+        <div className="text-xs text-muted-foreground">{role}: {name}</div>
+        <div className="h-8 border-b border-foreground/40"></div>
+        <div className="flex justify-between text-xs text-muted-foreground"><span>{t(lang, "act.signature")}</span><span>{t(lang, "act.stamp")}</span></div>
+      </div>)}</div>
     </CardContent></Card>
   </main>
 }

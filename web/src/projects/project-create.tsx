@@ -23,14 +23,16 @@ export function ProjectCreate({ data }: { data: ProjectCreateData }) {
   const [optionalOpen, setOptionalOpen] = React.useState(Boolean(data.Mods?.invoices))
   const lang = data.Lang
 
-  return <main className="mx-auto w-full max-w-3xl space-y-6">
+  // The page takes the standard container; the form inside keeps a readable measure,
+  // because a field stretched to 1152px is a line to read across, not a form.
+  return <main className="mx-auto w-full max-w-6xl space-y-6">
     <a href="/projects" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft aria-hidden="true" className="size-4" />{t(lang, "nav.projects")}</a>
     <header>
       <h1 className="type-page">{t(lang, "projects.new")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t(lang, "projects.slugHint")}</p>
     </header>
     <Card><CardContent className="p-5 sm:p-6">
-      <form method="POST" action="/projects/new" className="grid gap-5 sm:grid-cols-2">
+      <form method="POST" action="/projects/new" className="grid max-w-3xl gap-5 sm:grid-cols-2">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
         <div className="space-y-2 sm:col-span-2"><Label htmlFor="new-project-name">{t(lang, "projects.name")}</Label><Input id="new-project-name" name="name" required minLength={1} placeholder={t(lang, "ph.project")} autoFocus /></div>
         <div className="space-y-2">

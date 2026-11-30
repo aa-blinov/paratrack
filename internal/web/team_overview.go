@@ -13,6 +13,10 @@ import (
 // project's plan against what was tracked on it, and each person's planned load against the
 // time they have for clients. Overload and idle follow the schedule's rules.
 type overviewView struct {
+	// Span names the week the card describes («30 ноя — 6 дек»). The card is a
+	// week whatever period the page's filter is on, and without the dates it
+	// read as a filtered total that disagreed with the breakdown below it.
+	Span     string
 	DayNorm  string
 	Projects []overviewProject
 	People   []overviewPerson
@@ -50,7 +54,7 @@ func (s *Server) overviewOf(r *http.Request, now time.Time) (*overviewView, erro
 	if err != nil {
 		return nil, err
 	}
-	view := &overviewView{DayNorm: fmtDur(r, dayNormSeconds), Projects: []overviewProject{}, People: []overviewPerson{}}
+	view := &overviewView{Span: weekSpan(lang, start), DayNorm: fmtDur(r, dayNormSeconds), Projects: []overviewProject{}, People: []overviewPerson{}}
 	planned := map[int64]int{}
 	for _, row := range snapshot.Rows {
 		for projectID, perDay := range row.ByProject {

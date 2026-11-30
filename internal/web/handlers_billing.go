@@ -430,6 +430,10 @@ func (s *Server) handleInvoiceAct(w http.ResponseWriter, r *http.Request) {
 		s.invoiceLoadError(w, r, err)
 		return
 	}
+	// The act prints its own proof: the breakdown of the work behind the hours.
+	// The PDF always had it and the screen did not, so a printed act said less
+	// than the file beside it.
+	vm.Sessions, vm.SessionsWithPeople = s.actSessions(r, inv.ID, resolveLang(r))
 	data := invoiceDetailPage{pageData: pageData{Title: inv.Number, Active: "invoices", Lang: string(resolveLang(r))}, InvoiceActReact: true, Inv: vm}
 	data.Seller = vm.Seller
 	s.renderPageForRequest(w, r, inv.Number, "invoices", &data)

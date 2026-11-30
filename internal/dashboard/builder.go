@@ -36,6 +36,7 @@ type SessionDecorationBuilder interface {
 type InvoiceReader interface {
 	UnbilledProjectTime(context.Context, appmodel.UnbilledProjectQuery) ([]appmodel.UnbilledProject, error)
 	PaidCentsInMonth(ctx context.Context, teamID int64, fromDay, toDay string) (int, string, error)
+	OutstandingCents(ctx context.Context, teamID int64) (int, string, error)
 }
 
 type Logger interface {
@@ -159,6 +160,13 @@ func (b *Builder) Build(ctx context.Context, query Query) (Snapshot, error) {
 		if err != nil {
 			b.logger.Printf("dashboard: sum paid invoices for team %d: %v", query.TeamID, err)
 			snapshot.EarnedCents, snapshot.EarnedCurrency = 0, ""
+		}
+		// The other half of the same answer: money issued and not yet paid.
+		// A failed read hides the line, like the earned one.
+		snapshot.OwedCents, snapshot.OwedCurrency, err = b.invoices.OutstandingCents(ctx, query.TeamID)
+		if err != nil {
+			b.logger.Printf("dashboard: sum outstanding invoices for team %d: %v", query.TeamID, err)
+			snapshot.OwedCents, snapshot.OwedCurrency = 0, ""
 		}
 	}
 	return snapshot, nil

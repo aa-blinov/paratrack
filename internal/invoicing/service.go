@@ -32,6 +32,9 @@ type Reader interface {
 	OverlappingInvoices(context.Context, appmodel.InvoiceOverlapQuery) ([]string, error)
 	TrackedSecondsForInvoice(ctx context.Context, teamID, invoiceID int64) (int, error)
 	PaidCentsInMonth(ctx context.Context, teamID int64, fromDay, toDay string) (int, string, error)
+	// OutstandingCents is what issued invoices still owe: the other half of
+	// the money line on the overview (FIN-04).
+	OutstandingCents(ctx context.Context, teamID int64) (int, string, error)
 	// InvoicePackageDraw is what an issued document took from a client's
 	// prepaid hours (FIN-20).
 	InvoicePackageDraw(context.Context, appmodel.InvoiceLookupQuery) (*appmodel.InvoicePackageDraw, error)

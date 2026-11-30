@@ -98,6 +98,8 @@ export interface DashboardData {
   TodayTotal: string
   DayNormLabel: string
   Earned?: string
+  /** What issued invoices still owe: the other half of a month's money. */
+  Owed?: string
   /** What the rows of the unbilled card add up to, when they share a currency. */
   UnbilledTotal?: string
   TodaySecs: number
@@ -870,6 +872,8 @@ export interface InvoiceDetailData {
     ClientDetails: string
   HasClientCard?: boolean
     VATNote: string
+    /** The agreement the act cites as its basis, when the client's card carried one. */
+    Contract?: string
     ClientEmail: string
     Receipt: string
     DueISO: string
@@ -882,6 +886,10 @@ export interface InvoiceDetailData {
     VoidReason: string
     TodayISO: string
     Payments: Array<{ Date: string; Amount: string; Note: string; Source: string; ID: number; CanReverse: boolean }>
+    /** The act's proof: the sessions behind the hours, filled on /invoices/<id>/act only. */
+    Sessions?: Array<{ Day: string; Person: string; Project: string; Activity: string; Hours: string }> | null
+    /** False when the invoice leaves the executors' names out, and the column goes (FIN-15). */
+    SessionsWithPeople?: boolean
     Logo: string
   }
   Seller: string
@@ -894,11 +902,15 @@ export interface InvoiceDetailData {
 
 export interface StatsData {
   Overview?: {
+    /** The week the card describes, e.g. «30 ноя — 6 дек»: the filter may be a month. */
+    Span?: string
     DayNorm: string
     Projects: Array<{ Name: string; Plan: string; Fact: string; Over: boolean }>
     People: Array<{ Name: string; Planned: string; Available: string; Tracked: string; Mark: string }>
   } | null
   TeamWeek?: {
+    /** The week the card describes, e.g. «30 ноя — 6 дек». */
+    Span?: string
     Norm: string
     Days: Array<{ Label: string; Date: string; Today: boolean }>
     Rows: Array<{ Name: string; Cells: Array<{ Label: string; Below: boolean; Mark: string; Note: string }>; Total: string }>

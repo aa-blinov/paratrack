@@ -171,6 +171,19 @@ func dialectOf(r *http.Request) csvDialect {
 	return csvDialect{excel: format == "excel" || format == "1c" || q.Get("excel") == "1", oneC: format == "1c", lang: resolveLang(r)}
 }
 
+// status names the document's state. A program reads the stored code; a person
+// opening the file in Excel or 1С needs the word the screen uses, because
+// "sent" and "paid" beside "аннулирован" is one column in two languages.
+func (d csvDialect) status(code string) string {
+	if !d.excel || code == "" {
+		return code
+	}
+	if name := i18n.T(d.lang, "status."+code); name != "status."+code {
+		return name
+	}
+	return code
+}
+
 // excelDialect is the dialect of a file meant for a person, whatever the address says.
 func excelDialect(r *http.Request) csvDialect { return csvDialect{excel: true, lang: resolveLang(r)} }
 
@@ -259,7 +272,7 @@ func writeInvoicesExportCSV(w io.Writer, rows []appmodel.InvoiceExportLine, exec
 			csvNeutralizeCell(row.Label), d.number(formatHoursDecimal(row.Seconds)),
 			d.number(money.FormatCents(row.RateCents)), d.number(money.FormatCents(row.AmountCents)),
 			d.number(strconv.Itoa(max(row.VATRate, 0))), d.number(money.FormatCents(vat[i])),
-			row.Currency, row.Status, unapprovedWeeksCell(row.UnapprovedWeeks),
+			row.Currency, d.status(row.Status), unapprovedWeeksCell(row.UnapprovedWeeks),
 		}
 		if err := out.Write(line); err != nil {
 			return err

@@ -73,10 +73,11 @@ type invoiceVM struct {
 	Payments       []paymentVM
 	// Sessions is the act's breakdown, filled only where the act is drawn: the
 	// invoice page and the letter do not need a month of rows to show a table.
-	Sessions []actSession `json:"-"`
+	// Both the PDF and the screen read it, so it travels to the page as it is.
+	Sessions []actSession
 	// SessionsWithPeople is false when the invoice leaves the executors' names
 	// out, and then the breakdown has no person column at all.
-	SessionsWithPeople bool `json:"-"`
+	SessionsWithPeople bool
 	// PackageDrawnLabel is what this document took from the client's prepaid
 	// hours, and PackageLeftLabel what the package has after it (FIN-39). Both
 	// are empty for a document that drew nothing.
@@ -327,14 +328,15 @@ func invoiceOverdue(status, due, today string) bool {
 	return due != "" && due < today && status != "draft" && status != "paid" && status != "void"
 }
 
-// invoiceDueLabel prints the due day the way the document prints its dates,
-// or nothing when the invoice has no due day.
+// invoiceDueLabel prints the due day with its year, or nothing when the
+// invoice has no due day. A term of payment is a date somebody has to act on:
+// "до 20 ноя" beside an invoice dated a year earlier named the wrong November.
 func invoiceDueLabel(lang i18n.Lang, due string) string {
 	day, err := time.Parse("2006-01-02", due)
 	if due == "" || err != nil {
 		return ""
 	}
-	return fmtDay(lang, day)
+	return fmtDate(lang, day)
 }
 
 // issuedDayLabel prints the issue day of an invoice, empty for a draft: a

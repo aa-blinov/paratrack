@@ -31,7 +31,7 @@ function loadLabel(trackedSecs: number, plannedSecs: number, lang: string): stri
 
 export function ReportsPage({ data }: { data: ReportsData }) {
   const lang = data.Lang || "en"
-  return <main className="mx-auto grid w-full max-w-5xl gap-4">
+  return <main className="mx-auto grid w-full max-w-6xl gap-4">
     <Flash message={data.Flash ?? ""} ok={data.FlashOK ?? false} />
     <header><h1 className="type-page">{t(lang, "rep.title")}</h1></header>
     <div className="grid gap-4 sm:grid-cols-2 [&>:last-child:nth-child(odd)]:sm:col-span-2">{data.Templates.map(template => {
@@ -56,7 +56,7 @@ export function ReportRunPage({ data }: { data: ReportRunData }) {
   const scope = (report.ProjectID ? `&project_id=${report.ProjectID}` : "") + (report.ClientID ? `&client_id=${report.ClientID}` : "")
   const csv = `/reports/run?id=${encodeURIComponent(report.Template.id)}&from=${encodeURIComponent(report.From)}&to=${encodeURIComponent(report.To)}${scope}&format=csv`
   const selectClass = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-  return <main className="mx-auto grid w-full max-w-5xl gap-4">
+  return <main className="mx-auto grid w-full max-w-6xl gap-4">
     <div className="no-print flex flex-wrap items-center justify-between gap-3 text-sm"><div><a href="/reports" className="text-muted-foreground underline-offset-4 hover:underline">{t(lang, "rep.title")}</a><span className="mx-2 text-muted-foreground">/</span><span>{t(lang, `rep.${report.Template.id}.name`)}</span></div><div className="flex flex-wrap items-center gap-2"><Button asChild variant="ghost" size="sm"><a href={csv}><Download aria-hidden="true" />CSV</a></Button><Button asChild variant="ghost" size="sm"><a href={csv.replace("format=csv", "format=excel")}><Download aria-hidden="true" />{t(lang, "rep.csvExcel")}</a></Button><Button asChild variant="ghost" size="sm"><a href={csv.replace("format=csv", "format=excel") + "&money=0"}><Download aria-hidden="true" />{t(lang, "rep.csvClient")}</a></Button><Button type="button" variant="ghost" size="sm" onClick={() => window.print()}><Printer aria-hidden="true" />{t(lang, "inv.print")}</Button></div></div>
     <Card className="print:border-0"><CardHeader className="gap-1"><h1 className="type-page leading-snug tracking-tight">{t(lang, `rep.${report.Template.id}.name`)}</h1>{report.Scope && <p className="text-sm font-medium">{report.Scope}</p>}<p className="font-mono text-xs text-muted-foreground">{report.PeriodLabel}</p></CardHeader><CardContent className="grid gap-4">
       {/* One project or one client's projects: the report a PM sends that

@@ -75,9 +75,12 @@ type dashboardData struct {
 	DayNormLabel string
 	TodaySecs    int // seed for the live-ticking «учтено»
 	TopToday     string
-	// Earned is the paid-amount line («заработано за месяц»), formatted with
-	// the workspace currency; empty when the month has no payments yet.
+	// Earned is the money collected this month, formatted with the workspace
+	// currency; empty when the month has no payments yet. Owed is what issued
+	// invoices still owe: the two lines together answer «сколько заработали и
+	// сколько нам должны» without leaving the screen.
 	Earned   string
+	Owed     string
 	Goals    []goalView
 	ActiveVM activeListVM // wrapper so active-list can call {{.T}}
 	GoalsVM  goalsListVM  // wrapper so goals-list can call {{.T}}
