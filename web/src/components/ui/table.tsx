@@ -37,11 +37,14 @@ function Table({
     if (node.firstElementChild) observer.observe(node.firstElementChild)
     return () => observer.disconnect()
   }, [])
+  const regionLabel = props["aria-label"] || translate(document.documentElement.lang || "ru", "table.region")
   return (
     <DensityContext.Provider value={density}>
       <div
         ref={container}
         data-slot="table-container"
+        role="region"
+        aria-label={regionLabel}
         tabIndex={0}
         className="relative w-full overflow-x-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >

@@ -99,6 +99,7 @@ export interface DashboardData {
   DayNormLabel: string
   MonthTotal?: string
   MonthAmount?: string
+  MonthUnpriced?: number
   Earned?: string
   /** What issued invoices still owe: the other half of a month's money. */
   Owed?: string
@@ -819,6 +820,7 @@ export interface InvoicesData {
     From: string
     To: string
     Note: string
+    Notes?: string[]
     Rows: Array<{ Client: string; Worked: string; Billed: string; NotBilled: string; Difference: string; WorkedMoney: string; BilledMoney: string; NotBilledMoney: string; Mismatched: boolean }>
   } | null
   ReactApp: boolean

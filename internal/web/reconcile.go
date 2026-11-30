@@ -1,7 +1,9 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
@@ -11,10 +13,11 @@ import (
 // reconcileView is the reconciliation card on the invoices page (FIN-04): one row per
 // client for the window the manager asked for, with the time in each column.
 type reconcileView struct {
-	From string
-	To   string
-	Rows []reconcileRow
-	Note string
+	From  string
+	To    string
+	Rows  []reconcileRow
+	Note  string
+	Notes []string
 }
 
 type reconcileRow struct {
@@ -70,6 +73,9 @@ func (s *Server) reconcileOf(r *http.Request, now time.Time) (*reconcileView, er
 			rowView.NotBilledMoney = moneyByCurrency(resolveLang(r), notBilled)
 		}
 		view.Rows = append(view.Rows, rowView)
+		if len(row.PartialInvoices) > 0 {
+			view.Notes = append(view.Notes, fmt.Sprintf(i18n.T(resolveLang(r), "fin.reconcilePartial"), strings.Join(row.PartialInvoices, ", ")))
+		}
 	}
 	return view, nil
 }

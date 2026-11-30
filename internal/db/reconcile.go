@@ -53,6 +53,54 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 	if err != nil {
 		return nil, fmt.Errorf("load reconciliation billing rules: %w", err)
 	}
+	invoiceRows, err := d.sql.QueryContext(ctx,
+		`SELECT id, number, client_name, period_start, period_end
+		   FROM invoices
+		  WHERE team_id = ? AND status NOT IN ('draft', 'void') AND period_start < ? AND period_end > ?
+		  ORDER BY id`,
+		query.TeamID, FormatTime(query.Until), FormatTime(query.From))
+	if err != nil {
+		return nil, fmt.Errorf("read invoices for the reconciliation: %w", err)
+	}
+	fullInvoices := map[int64]bool{}
+	partialInvoices := map[int64]bool{}
+	partialByClient := map[int64][]string{}
+	for invoiceRows.Next() {
+		var id int64
+		var number, name, startRaw, endRaw string
+		if err := invoiceRows.Scan(&id, &number, &name, &startRaw, &endRaw); err != nil {
+			invoiceRows.Close()
+			return nil, err
+		}
+		start, err := ParseTime(startRaw)
+		if err != nil {
+			invoiceRows.Close()
+			return nil, fmt.Errorf("parse reconciliation invoice start: %w", err)
+		}
+		end, err := ParseTime(endRaw)
+		if err != nil {
+			invoiceRows.Close()
+			return nil, fmt.Errorf("parse reconciliation invoice end: %w", err)
+		}
+		if !start.Before(query.From) && !end.After(query.Until) {
+			fullInvoices[id] = true
+			continue
+		}
+		partialInvoices[id] = true
+		for clientID, client := range byID {
+			if strings.EqualFold(client.ClientName, name) {
+				partialByClient[clientID] = append(partialByClient[clientID], number)
+			}
+		}
+	}
+	if err := invoiceRows.Err(); err != nil {
+		invoiceRows.Close()
+		return nil, err
+	}
+	invoiceRows.Close()
+	for _, numbers := range partialByClient {
+		sort.Strings(numbers)
+	}
 	sessionRows, err := d.sql.QueryContext(ctx,
 		`SELECT s.invoice_id, p.client_id, p.id, s.user_id, a.name,
 		        COALESCE(p.billable_rate_cents, 0), COALESCE(p.billable, 1),
@@ -99,6 +147,9 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		)
 		if err := sessionRows.Scan(&invoiceID, &clientID, &projectID, &userID, &activity, &rate, &billable, &currency, &memberRate, &startAt, &endAt, &accumulated, &paused, &lastResumeAt); err != nil {
 			return nil, err
+		}
+		if invoiceID.Valid && partialInvoices[invoiceID.Int64] {
+			continue
 		}
 		client, ok := byID[clientID]
 		if !ok {
@@ -176,20 +227,24 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 	}
 
 	billedRows, err := d.sql.QueryContext(ctx,
-		`SELECT i.client_name, COALESCE(NULLIF(i.currency, ''), 'RUB'), COALESCE(SUM(l.seconds), 0), COALESCE(SUM(l.amount_cents), 0)
+		`SELECT l.invoice_id, i.client_name, COALESCE(NULLIF(i.currency, ''), 'RUB'), COALESCE(SUM(l.seconds), 0), COALESCE(SUM(l.amount_cents), 0)
 		   FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id
 		  WHERE i.team_id = ? AND i.status NOT IN ('draft', 'void') AND i.period_start < ? AND i.period_end > ?
-		  GROUP BY i.client_name, COALESCE(NULLIF(i.currency, ''), 'RUB')`,
+		  GROUP BY l.invoice_id, i.client_name, COALESCE(NULLIF(i.currency, ''), 'RUB')`,
 		query.TeamID, FormatTime(query.Until), FormatTime(query.From))
 	if err != nil {
 		return nil, fmt.Errorf("read invoice lines for the reconciliation: %w", err)
 	}
 	defer billedRows.Close()
 	for billedRows.Next() {
+		var invoiceID int64
 		var name, currency string
 		var seconds, cents int64
-		if err := billedRows.Scan(&name, &currency, &seconds, &cents); err != nil {
+		if err := billedRows.Scan(&invoiceID, &name, &currency, &seconds, &cents); err != nil {
 			return nil, err
+		}
+		if !fullInvoices[invoiceID] {
+			continue
 		}
 		for id, client := range byID {
 			if !strings.EqualFold(client.ClientName, name) {
@@ -215,7 +270,8 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 	out := make([]appmodel.ClientReconciliation, 0, len(byID))
 	for id, client := range byID {
 		client.DiffSeconds = client.WorkedSeconds - client.BilledSeconds - client.NotBilledSeconds
-		if client.WorkedSeconds == 0 && client.BilledSeconds == 0 {
+		client.PartialInvoices = partialByClient[id]
+		if client.WorkedSeconds == 0 && client.BilledSeconds == 0 && len(client.PartialInvoices) == 0 {
 			continue
 		}
 		for _, amount := range amounts[id] {

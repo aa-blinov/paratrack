@@ -11,6 +11,34 @@ import (
 
 // The pay form previews the same hours and money the run will carry, without
 // writing a draft while the manager is still choosing the period.
+func TestPayrollPreviewSeparatesUnapprovedTime(t *testing.T) {
+	e := newAPIEnv(t)
+	e.register("payroll-preview-blocked@x.test")
+	readBody(t, e.do("POST", "/api/team/calendar", url.Values{"timezone": {"UTC"}, "week_start": {"mon"}}, nil))
+	var me apiMeResponse
+	if err := json.Unmarshal([]byte(readBody(t, e.do("GET", "/api/me", nil, nil))), &me); err != nil || me.User.ID == 0 {
+		t.Fatalf("read the current member: %+v, %v", me, err)
+	}
+	userID := strconv.FormatInt(me.User.ID, 10)
+	readBody(t, e.do("POST", "/api/member/pay", url.Values{"user_id": {userID}, "hourly_pay": {"1200"}}, nil))
+	readBody(t, e.do("POST", "/api/sessions/backfill", url.Values{
+		"activity": {"Одобрено"}, "start": {"2020-03-04T10:00"}, "end": {"2020-03-04T12:00"},
+	}, nil))
+	readBody(t, e.do("POST", "/api/sessions/backfill", url.Values{
+		"activity": {"Ждёт"}, "start": {"2020-03-11T10:00"}, "end": {"2020-03-11T11:00"},
+	}, nil))
+	readBody(t, e.do("POST", "/api/timesheet/approve", url.Values{"start": {"2020-03-02"}, "end": {"2020-03-08"}}, nil))
+
+	preview := payrollPreviewResponse{}
+	body := readBody(t, e.do("GET", "/payroll/preview?start=2020-03-02&end=2020-03-15&user_id="+userID, nil, nil))
+	if err := json.Unmarshal([]byte(body), &preview); err != nil {
+		t.Fatalf("decode preview: %v\n%s", err, body)
+	}
+	if preview.Hours != "2,00" || preview.Amount != moneyL(i18n.Ru, 240000, "RUB") || preview.BlockedHours != "1,00" || preview.BlockedAmount != moneyL(i18n.Ru, 120000, "RUB") {
+		t.Fatalf("preview = %+v, want 2 h approved and 1 h blocked", preview)
+	}
+}
+
 func TestPayrollPreviewMatchesTheCreatedRun(t *testing.T) {
 	e := newAPIEnv(t)
 	e.register("payroll-preview@x.test")

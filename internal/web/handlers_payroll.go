@@ -238,9 +238,11 @@ func (s *Server) unapprovedPayrollWeeks(r *http.Request, thisWeek, from, to time
 }
 
 type payrollPreviewResponse struct {
-	Hours  string `json:"hours"`
-	Amount string `json:"amount"`
-	Lines  int    `json:"lines"`
+	Hours         string `json:"hours"`
+	Amount        string `json:"amount"`
+	Lines         int    `json:"lines"`
+	BlockedHours  string `json:"blockedHours"`
+	BlockedAmount string `json:"blockedAmount"`
 }
 
 func (payrollPreviewResponse) isJSONResponse() {}
@@ -269,14 +271,70 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 		s.writeInternalError(w, err)
 		return
 	}
-	seconds := 0
-	amount := 0
-	for _, line := range lines {
-		if seconds, err = money.AddInt(seconds, line.Seconds); err != nil {
+	now := userNow(r)
+	unapproved, err := s.services.Payroll.UnapprovedPayrollSessions(r.Context(), teamID(r), start, end)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	unapprovedByUser := map[int64]int{}
+	for _, item := range unapproved {
+		seconds := item.Session.TrackedSecondsInWindow(start, end, now)
+		if seconds <= 0 {
+			continue
+		}
+		unapprovedByUser[item.Session.UserID], err = money.AddInt(unapprovedByUser[item.Session.UserID], seconds)
+		if err != nil {
 			s.writeInternalError(w, err)
 			return
 		}
-		if amount, err = money.AddCents(amount, line.AmountCents); err != nil {
+	}
+	rateByUser := map[int64]int{}
+	for _, line := range lines {
+		if line.RateCents > 0 {
+			rateByUser[line.UserID] = line.RateCents
+		}
+	}
+	blockedSeconds, blockedAmount := 0, 0
+	for userID, seconds := range unapprovedByUser {
+		if blockedSeconds, err = money.AddInt(blockedSeconds, seconds); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+		if rate := rateByUser[userID]; rate > 0 {
+			cents, err := money.PriceCents(seconds, rate)
+			if err != nil {
+				s.writeInternalError(w, err)
+				return
+			}
+			if blockedAmount, err = money.AddCents(blockedAmount, cents); err != nil {
+				s.writeInternalError(w, err)
+				return
+			}
+		}
+	}
+	seconds, amount := 0, 0
+	for _, line := range lines {
+		lineSeconds, lineAmount := line.Seconds, line.AmountCents
+		if line.RateCents > 0 {
+			lineSeconds = max(0, lineSeconds-unapprovedByUser[line.UserID])
+			lineAmount, err = money.PriceCents(lineSeconds, line.RateCents)
+			if err != nil {
+				s.writeInternalError(w, err)
+				return
+			}
+		} else if line.AmountCents > 0 && unapprovedByUser[line.UserID] > 0 {
+			if blockedAmount, err = money.AddCents(blockedAmount, line.AmountCents); err != nil {
+				s.writeInternalError(w, err)
+				return
+			}
+			lineAmount = 0
+		}
+		if seconds, err = money.AddInt(seconds, lineSeconds); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+		if amount, err = money.AddCents(amount, lineAmount); err != nil {
 			s.writeInternalError(w, err)
 			return
 		}
@@ -286,7 +344,12 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 		currency = settings.Currency
 	}
 	lang := resolveLang(r)
-	s.writeJSON(w, payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines)})
+	response := payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines)}
+	if blockedSeconds > 0 {
+		response.BlockedHours = fmtHoursL(lang, money.HoursHundredths(blockedSeconds))
+		response.BlockedAmount = moneyL(lang, blockedAmount, currency)
+	}
+	s.writeJSON(w, response)
 }
 
 type payrollSummary struct {

@@ -248,7 +248,9 @@ Confirmed by the code:
   writing a document. The «Не выставлено» card and the reconciliation count the
   same finished and running time; the reconciliation keeps money per currency,
   with worked time at the current rate and billed time at the document's kept
-  amount.
+  amount. Only invoices wholly inside the chosen window count; documents crossing
+  its edge and their sessions are named separately and left out, so a boundary
+  does not invent a discrepancy.
 - A session edit is written to the audit log field by field (start, end,
   duration, project, note) with what it was and what it became, and the log
   is open to managers; the hint above the editor says the edit is visible
@@ -489,12 +491,14 @@ Deliberately not true, and worth knowing before a change:
   days instead of flagging them. The schedule counts a week's capacity on
   its working days only (a holiday or an absence takes the day out, admin
   time shrinks with it), names the absences on the person's row, and the
-  overload reminder reads the same numbers. Approved
-  and on track have different marks.
+  overload reminder reads the same numbers. When both a plan and tracked time exist,
+  the load cell names both percentages. Approved and on track have different marks.
 - A pay run cannot cover the current week, because the week has to end and be
   approved first. The payroll page lists each unapproved week with its session
   count, tracked hours and the amount those hours come to at current hourly
-  rates; monthly pay is not estimated there. A pay run can cover a chosen set of members, or only the
+  rates; monthly pay is not estimated there. The new-run preview excludes that
+  unapproved time from its total and shows it separately as waiting for approval.
+  A pay run can cover a chosen set of members, or only the
   hourly or only the salaried ones, and the overlap check compares only the
   same members. Draft pay runs can include one-off bonus or deduction
   adjustments per member, as an amount or as a percent of what the member

@@ -23,6 +23,9 @@ type ClientReconciliation struct {
 	NotBilledSeconds int
 	DiffSeconds      int
 	Amounts          []ClientReconciliationAmounts
+	// PartialInvoices are documents that cross the window's edge. Their lines
+	// and sessions stay out of the totals and are named separately.
+	PartialInvoices []string
 }
 
 type ClientReconciliationAmounts struct {

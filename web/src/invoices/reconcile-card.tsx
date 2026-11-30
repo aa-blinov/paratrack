@@ -21,6 +21,7 @@ export function ReconcileCard({ lang, reconcile }: { lang: string; reconcile?: R
         <Button type="submit" variant="outline" size="default">{t(lang, "fin.reconcileShow")}</Button>
       </form>
       {reconcile?.Note && <p role="alert" className="text-sm text-destructive">{reconcile.Note}</p>}
+      {reconcile?.Notes?.map(note => <p key={note} role="note" className="rounded-xl border bg-muted/40 p-3 text-sm text-muted-foreground">{note}</p>)}
       {reconcile && !reconcile.Note && (reconcile.Rows.length === 0
         ? <p className="text-sm text-muted-foreground">{t(lang, "fin.reconcileEmpty")}</p>
         : <div className="overflow-x-auto">

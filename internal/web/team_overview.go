@@ -146,6 +146,8 @@ func loadMark(lang i18n.Lang, planned, tracked, available int) string {
 	switch {
 	case used > available:
 		return fmt.Sprintf("%s, %d%%", i18n.T(lang, "overview.overload"), share)
+	case planned > 0 && tracked > 0:
+		return fmt.Sprintf(i18n.T(lang, "overview.planFact"), planned*100/available, tracked*100/available)
 	case used*2 < available:
 		return fmt.Sprintf("%s, %d%%", i18n.T(lang, "overview.idle"), share)
 	}

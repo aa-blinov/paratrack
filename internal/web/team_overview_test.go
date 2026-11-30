@@ -18,6 +18,7 @@ func TestTheLoadCellNamesTheStateAndNotOnlyTheException(t *testing.T) {
 		{"a full week in the middle", 0, 38 * 60, 40 * 60, "95%"},
 		{"over the available time", 0, 45 * 60, 40 * 60, "перегрузка, 112%"},
 		{"a plan over the available time", 45 * 60, 0, 40 * 60, "перегрузка, 112%"},
+		{"a plan and a smaller fact", 14 * 60, 156, 40 * 60, "план 35%, факт 6%"},
 		{"nothing done and nothing planned", 0, 0, 40 * 60, "простой, 0%"},
 		{"no available time at all", 0, 0, 0, ""},
 	}

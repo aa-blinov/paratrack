@@ -24,7 +24,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if canManage(r) && s.userModules(r)["invoices"] {
-		data.MonthTotal, data.MonthAmount = s.monthWorkedSummary(r, now)
+		data.MonthTotal, data.MonthAmount, data.MonthUnpriced = s.monthWorkedSummary(r, now)
 	}
 	data.Mode = presetKeyForModules(s.teamModules(r))
 	data.OpenTasks = s.openTaskOptions(r)
@@ -50,7 +50,7 @@ func (s *Server) handleAPIDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if canManage(r) && s.userModules(r)["invoices"] {
-		data.MonthTotal, data.MonthAmount = s.monthWorkedSummary(r, now)
+		data.MonthTotal, data.MonthAmount, data.MonthUnpriced = s.monthWorkedSummary(r, now)
 	}
 	data.Mode = presetKeyForModules(s.teamModules(r))
 	data.OpenTasks = s.openTaskOptions(r)
@@ -70,7 +70,7 @@ func (s *Server) handleAPIDashboard(w http.ResponseWriter, r *http.Request) {
 // monthWorkedSummary is the month's tracked time and its current price. It is
 // deliberately separate from «Оплачено за месяц» and «Ждут оплаты»: work is not
 // revenue until a document is issued and paid.
-func (s *Server) monthWorkedSummary(r *http.Request, now time.Time) (string, string) {
+func (s *Server) monthWorkedSummary(r *http.Request, now time.Time) (string, string, int) {
 	start := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	stats, err := s.services.ReportBuilder.BuildStats(r.Context(), appmodel.ReportStatsQuery{
 		TeamID: teamID(r), From: start, To: now, Now: now,
@@ -78,11 +78,11 @@ func (s *Server) monthWorkedSummary(r *http.Request, now time.Time) (string, str
 	})
 	if err != nil {
 		s.logInternalError(err)
-		return "", ""
+		return "", "", 0
 	}
 	total := fmtDur(r, stats.Summary.TotalSeconds)
 	if len(stats.Summary.Amounts) == 0 {
-		return total, ""
+		return total, "", stats.Summary.Unpriced
 	}
-	return total, moneyByCurrency(resolveLang(r), stats.Summary.Amounts)
+	return total, moneyByCurrency(resolveLang(r), stats.Summary.Amounts), stats.Summary.Unpriced
 }

@@ -10,6 +10,70 @@ import (
 // The reconciliation sets the time worked for a client against what its invoices bill
 // (FIN-04): four hours worked, two of them on an invoice whose line bills one hour, and two
 // on no invoice, leave one hour of difference.
+func TestReconciliationExcludesPartialOverlapAndNamesIt(t *testing.T) {
+	ctx := t.Context()
+	d := openTestDB(t)
+	teamID := seedTeam(t, d, "Сверка границы", "reconcile-edge")
+	ownerID := teamOwner(t, d, teamID)
+	project, err := d.CreateProjectWithBilling(ctx, appmodel.ProjectCreateRequest{TeamID: teamID, CallerID: ownerID, Name: "Сайт", Color: "#7c3aed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rate := 3000
+	if err := d.SetProjectRate(ctx, appmodel.ProjectRateRequest{TeamID: teamID, ProjectID: project.ID, CallerID: ownerID, RateCents: &rate}); err != nil {
+		t.Fatal(err)
+	}
+	var clientID int64
+	if err := d.TestSQL().QueryRowContext(ctx, `INSERT INTO clients (team_id, name) VALUES (?, 'Ромашка') RETURNING id`, teamID).Scan(&clientID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.TestSQL().ExecContext(ctx, `UPDATE projects SET client_id = ? WHERE id = ?`, clientID, project.ID); err != nil {
+		t.Fatal(err)
+	}
+	activity := newTestActivity(t, d, ctx, teamID, ownerID, "Вёрстка")
+	if err := d.AssignActivityProject(ctx, appmodel.AssignActivityProjectRequest{TeamID: teamID, ActivityID: activity, ProjectID: project.ID, CallerID: ownerID}); err != nil {
+		t.Fatal(err)
+	}
+
+	day := time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)
+	fullSession := seedClosedSession(t, d, teamID, ownerID, activity, day.Add(9*time.Hour))
+	partialSession := seedClosedSession(t, d, teamID, ownerID, activity, day.AddDate(0, 0, 1).Add(9*time.Hour))
+	insertInvoice := func(number string, start, end time.Time, sessionID int64) int64 {
+		t.Helper()
+		var id int64
+		if err := d.TestSQL().QueryRowContext(ctx,
+			`INSERT INTO invoices (team_id, number, client_name, period_start, period_end, status, created_at)
+			 VALUES (?, ?, 'Ромашка', ?, ?, 'sent', ?) RETURNING id`,
+			teamID, number, FormatTime(start), FormatTime(end), FormatTime(start)).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.TestSQL().ExecContext(ctx, `INSERT INTO invoice_lines (invoice_id, label, seconds, rate_cents, amount_cents) VALUES (?, 'Сайт · Вёрстка', 3600, 3000, 3000)`, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.TestSQL().ExecContext(ctx, `UPDATE sessions SET invoice_id = ? WHERE id = ?`, id, sessionID); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	insertInvoice("INV-FULL", day, day.AddDate(0, 0, 1), fullSession)
+	insertInvoice("INV-PARTIAL", day.AddDate(0, 0, 1), day.AddDate(0, 0, 3), partialSession)
+
+	rows, err := d.ReconcileClients(ctx, appmodel.ReconcileQuery{TeamID: teamID, From: day, Until: day.AddDate(0, 0, 2), Now: day.AddDate(0, 0, 4)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("reconciliation rows = %+v, want one", rows)
+	}
+	got := rows[0]
+	if got.WorkedSeconds != 3600 || got.BilledSeconds != 3600 || got.NotBilledSeconds != 0 || got.DiffSeconds != 0 {
+		t.Fatalf("boundary reconciliation = %+v, want only the whole invoice's hour", got)
+	}
+	if len(got.PartialInvoices) != 1 || got.PartialInvoices[0] != "INV-PARTIAL" {
+		t.Fatalf("partial invoices = %v, want [INV-PARTIAL]", got.PartialInvoices)
+	}
+}
+
 func TestReconciliationSetsWorkedAgainstBilled(t *testing.T) {
 	ctx := t.Context()
 	d := openTestDB(t)
@@ -50,7 +114,7 @@ func TestReconciliationSetsWorkedAgainstBilled(t *testing.T) {
 	if err := d.TestSQL().QueryRowContext(ctx,
 		`INSERT INTO invoices (team_id, number, client_name, period_start, period_end, status, created_at)
 		 VALUES (?, 'INV-RECON', 'Ромашка', ?, ?, 'sent', ?) RETURNING id`,
-		teamID, FormatTime(day), FormatTime(day.AddDate(0, 0, 7)), FormatTime(day)).Scan(&invoiceID); err != nil {
+		teamID, FormatTime(day), FormatTime(day.AddDate(0, 0, 1)), FormatTime(day)).Scan(&invoiceID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := d.TestSQL().ExecContext(ctx, `UPDATE sessions SET invoice_id = ? WHERE id = ?`, invoiceID, billedSession); err != nil {
