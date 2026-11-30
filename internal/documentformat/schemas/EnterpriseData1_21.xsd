@@ -1,4 +1,4 @@
-﻿<xs:schema xmlns:ns1="http://www.1c.ru/SSL/Exchange/Message" xmlns:tns="http://v8.1c.ru/edi/edi_stnd/EnterpriseData/1.21" xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="http://v8.1c.ru/edi/edi_stnd/EnterpriseData/1.21" attributeFormDefault="unqualified" elementFormDefault="qualified">
+<xs:schema xmlns:ns1="http://www.1c.ru/SSL/Exchange/Message" xmlns:tns="http://v8.1c.ru/edi/edi_stnd/EnterpriseData/1.21" xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="http://v8.1c.ru/edi/edi_stnd/EnterpriseData/1.21" attributeFormDefault="unqualified" elementFormDefault="qualified">
 	<xs:import namespace="http://www.1c.ru/SSL/Exchange/Message"/>
 	<xs:simpleType name="ТипGLN">
 		<xs:restriction base="xs:string">
