@@ -321,6 +321,8 @@ func (s *Server) handleAPILogout(w http.ResponseWriter, r *http.Request) {
 // a human-friendly sentence shown above the form.
 func humaniseAuthError(code string, lang i18n.Lang) string {
 	switch code {
+	case "rate_limited":
+		return i18n.T(lang, "err.rateLimited")
 	case "bad_credentials":
 		return i18n.T(lang, "err.badCredentials")
 	case "missing_fields":

@@ -347,7 +347,7 @@ export function TaskDetailPage({ data }: { data: TaskDetailData }) {
     <section aria-label={t(lang, "tasks.activities")} className="space-y-3">
       <h2 className="type-subsection">{t(lang, "tasks.activities")}</h2>
       {activities.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "tasks.noActivities")}</p> : <ul className="flex flex-wrap gap-2">
-        {activities.map(activity => <li key={activity.ID} className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm">
+        {activities.map(activity => <li key={activity.ID} className="inline-flex items-center gap-2 rounded-md border px-3 py-1 text-sm">
           <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: activity.Color }} />{activity.Name}
         </li>)}
       </ul>}

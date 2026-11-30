@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
+import { translate } from "@/i18n"
 
 /**
  * Two densities, one table. `default` is the comfortable one; `dense` is the
@@ -20,9 +21,26 @@ function Table({
   density = "default",
   ...props
 }: React.ComponentProps<"table"> & { density?: TableDensity }) {
+  // A wide table is cut at the card's edge, and nothing on screen says the rest
+  // is one swipe away: measured, the deviation column of a project and four of
+  // the settings tabs were simply invisible on a phone. The hint appears only
+  // while there is something to scroll to.
+  const container = React.useRef<HTMLDivElement>(null)
+  const [overflowing, setOverflowing] = React.useState(false)
+  React.useEffect(() => {
+    const node = container.current
+    if (!node) return
+    const measure = () => setOverflowing(node.scrollWidth > node.clientWidth + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    if (node.firstElementChild) observer.observe(node.firstElementChild)
+    return () => observer.disconnect()
+  }, [])
   return (
     <DensityContext.Provider value={density}>
       <div
+        ref={container}
         data-slot="table-container"
         className="relative w-full overflow-x-auto"
       >
@@ -37,6 +55,11 @@ function Table({
           {...props}
         />
       </div>
+      {overflowing && (
+        <p data-slot="table-scroll-hint" className="mt-1 text-xs text-muted-foreground print:hidden">
+          {translate(document.documentElement.lang || "ru", "table.scrollHint")}
+        </p>
+      )}
     </DensityContext.Provider>
   )
 }
@@ -97,8 +120,11 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
-        density === "dense" && "h-auto px-3 py-2 text-left font-medium text-muted-foreground",
+        // The header is a label, not data: measured before this, the same
+        // caption was 12px and muted on one screen and 14px at full contrast
+        // on the next, so a person re-learned how to read every table.
+        "h-10 px-2 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        density === "dense" && "h-auto px-3 py-2",
         className
       )}
       {...props}

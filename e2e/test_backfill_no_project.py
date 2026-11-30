@@ -49,7 +49,7 @@ def main() -> int:
         page.goto(f"{BASE}/", wait_until="networkidle")
 
         print("\n== 1. The first save asks")
-        page.get_by_text("Добавить прошедшую сессию").click()
+        page.get_by_text("Добавить прошедшую сессию", exact=True).click()
         page.fill("#b-activity", activity)
         page.fill("#b-start", stamp(3 * 3600))
         page.fill("#b-end", stamp(2 * 3600))
@@ -63,7 +63,7 @@ def main() -> int:
 
         print("\n== 2. The second save creates the session")
         page.goto(f"{BASE}/", wait_until="networkidle")
-        page.get_by_text("Добавить прошедшую сессию").click()
+        page.get_by_text("Добавить прошедшую сессию", exact=True).click()
         page.fill("#b-activity", activity)
         page.fill("#b-start", stamp(3 * 3600))
         page.fill("#b-end", stamp(2 * 3600))

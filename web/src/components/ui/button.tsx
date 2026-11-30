@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,outline-color,text-decoration-color,fill,stroke] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-xl)] border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,outline-color,text-decoration-color,fill,stroke] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -19,14 +19,17 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
       },
-      // One radius per size, taken from the token scale: everything smaller
-      // than the default action keeps the tighter --radius-md corner, the
-      // default keeps --radius. Measured before this: at 32px the same
-      // height carried both — the icon buttons were rounded at 10px while a
-      // button resized to 32px elsewhere in the header was rounded at 8px,
-      // and the two stood next to each other.
+      // The corner is the panel corner, the same one a field and a card carry:
+      // a person reads a button and the field beside it as one row, and a pill
+      // button next to a 12px field is two shapes in one line. Measured before
+      // this: every button was `rounded-full`, so the app had a stadium for
+      // actions and a rounded rectangle for the inputs they sit next to, plus a
+      // stray 10px chip somewhere in the middle.
       //
-      // The sizes below used to write that corner as
+      // Only an icon-only button keeps the circle, because it is square and
+      // carries no text to line up with anything.
+      //
+      // The sizes below once wrote that corner as
       // `rounded-[min(var(--radius-md),Npx)]`, which is not a clamp: with
       // --radius at 10px, --radius-md is 8px, and min(8,10) and min(8,12)
       // are the same 8px written two ways. The guard it pretended to give
@@ -40,8 +43,8 @@ const buttonVariants = cva(
         default:
           "h-10 gap-2 px-6 has-[>svg]:pl-4 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 [&_svg:not([class*='size-'])]:size-4.5",
         sm: "h-8 gap-1.5 px-4 has-[>svg]:pl-3 [&_svg:not([class*='size-'])]:size-4.5",
-        icon: "size-10",
-                "icon-sm": "size-8",
+        icon: "size-10 rounded-full",
+        "icon-sm": "size-8 rounded-full",
       },
     },
     defaultVariants: {
@@ -84,8 +87,7 @@ function Button({
  * is how they drift apart.
  *
  * The height stays because the row sits on the navigation line beside it; the
- * corner does not, because `size="sm"` already rounds at --radius-md and this
- * control is now 32px tall like the icon buttons in the header.
+ * corner comes from the button itself, so this row carries no shape of its own.
  */
 const sidebarRow =
   "h-8 w-full justify-start gap-2 px-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center"

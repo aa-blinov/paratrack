@@ -114,6 +114,14 @@ func (s *Server) rateLimitKeyed(bucket string, limit int, window time.Duration, 
 			key := bucket + "|" + keyOf(r)
 			if !lim.allow(hashRateLimitKey(key)) {
 				w.Header().Set("Retry-After", "60")
+				// The sign-in form is a plain POST, so a JSON body left the person
+				// on a blank page showing {"error":"too many requests"} with no way
+				// back to the form. A browser gets the form again, with the reason
+				// in it; an API client still gets JSON.
+				if r.URL.Path == "/api/login" && strings.Contains(r.Header.Get("Accept"), "text/html") {
+					http.Redirect(w, r, "/login?error=rate_limited", http.StatusSeeOther)
+					return
+				}
 				if strings.HasPrefix(r.URL.Path, "/api/") {
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusTooManyRequests)

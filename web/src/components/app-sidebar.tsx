@@ -193,7 +193,7 @@ function NavigationGroup({ title, items, shell, groupKey, collapsible = false }:
   const heading = title && !onlyItemNamesGroup ? title : null
   // Tighter vertical padding between groups: six groups at p-2 push the folded menu past a 900px screen.
   return <SidebarGroup className="py-1">
-    {heading && collapsible && !holdsCurrent ? <SidebarGroupLabel asChild><button type="button" aria-expanded={open} className="flex w-full items-center justify-between" onClick={toggle}>{heading}<ChevronDown aria-hidden="true" className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} /></button></SidebarGroupLabel> : heading ? <SidebarGroupLabel>{heading}</SidebarGroupLabel> : null}
+    {heading && collapsible && !holdsCurrent ? <SidebarGroupLabel asChild><button type="button" aria-expanded={open} className="flex w-full items-center justify-between" onClick={toggle}>{heading}{!open && <span className="ml-auto me-1 text-xs font-normal text-muted-foreground" data-group-count>{visible.length}</span>}<ChevronDown aria-hidden="true" className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} /></button></SidebarGroupLabel> : heading ? <SidebarGroupLabel>{heading}</SidebarGroupLabel> : null}
     {/* A folded group keeps its links in the page but out of sight: height 0 with the
         contents clipped, and inert so they neither take focus nor reach assistive tech. */}
     <div className={`grid ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} inert={!open}><div className="min-h-0 overflow-hidden"><SidebarGroupContent><SidebarMenu>{visible.map(item => <SidebarMenuItem key={item.key}>

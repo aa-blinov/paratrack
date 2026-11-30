@@ -120,14 +120,14 @@ function useFinePointer() {
 export function ApplicationShell({ shell, children }: { shell: AppShellData; children: ReactNode }) {
   useShellShortcuts()
   const finePointer = useFinePointer()
-  const [shortcutsSheet, openShortcutsSheet] = useShortcutsSheet(shell.lang)
   // A build without a stamped version reports "dev"; that is not a version to show.
   const releaseVersion = Boolean(shell.appVersion) && shell.appVersion !== "dev"
+  const [shortcutsSheet, openShortcutsSheet] = useShortcutsSheet(shell.lang, releaseVersion ? shell.appVersion : "")
   // /welcome is where the sections get picked; a menu of all nine before that
   // choice promised what the choice might take away.
   const navigable = Boolean(shell.user) && shell.active !== "welcome"
   return <TooltipProvider><SidebarProvider className="app-shell-provider min-h-svh bg-background text-foreground">
-    <ConfirmationDialog lang={shell.lang}/>{navigable && <GlobalSearch lang={shell.lang} />}<a href="#main" className="app-shell-skip">{t(shell.lang, "nav.skip")}</a>
+    <ConfirmationDialog lang={shell.lang}/>{navigable && <GlobalSearch lang={shell.lang} />}<a href="#main" className="app-shell-skip">{t(shell.lang, "nav.skip")}</a><a href="#shell-nav" className="app-shell-skip">{t(shell.lang, "nav.skipNav")}</a>
     {navigable && <AppSidebar shell={shell} themeControl={<ThemeControl shell={shell} />} />}
     <div data-slot="sidebar-inset" className="app-shell-inset relative flex w-full min-w-0 flex-1 flex-col bg-background">
       {shell.user && <header className="app-shell-header no-print">
@@ -141,7 +141,7 @@ export function ApplicationShell({ shell, children }: { shell: AppShellData; chi
       <OfflineBanner lang={shell.lang} />
       <div id="main" tabIndex={-1} className={`app-shell-main ${shell.user ? "" : "app-shell-public"}`}>{children}</div>
       {navigable && <MobileNav shell={shell} />}
-      {shortcutsSheet}{shell.user && <footer className="app-shell-footer">{releaseVersion && <span>{shell.appVersion}</span>}{finePointer && shell.requestPath !== "/welcome" && <span className="hidden sm:inline">{t(shell.lang, "kbd.title")}: N {t(shell.lang, "kbd.new")}, D {t(shell.lang, "kbd.overview")}, S {t(shell.lang, "kbd.stats")}, G {t(shell.lang, "kbd.graph")}, P {t(shell.lang, "kbd.pause")}, T {t(shell.lang, "kbd.theme")}, <button type="button" className="cursor-pointer underline underline-offset-4" onClick={openShortcutsSheet}>{t(shell.lang, "kbd.all")}</button></span>}<div className="flex-1" /><Button variant="ghost" type="button" data-install hidden className="text-sm underline">{t(shell.lang, "pwa.install")}</Button></footer>}
+      {shortcutsSheet}{shell.user && <footer className="app-shell-footer">{finePointer && shell.requestPath !== "/welcome" && <Button variant="ghost" size="sm" type="button" data-shortcuts-hint aria-label={t(shell.lang, "kbd.title")} title={t(shell.lang, "kbd.title")} onClick={openShortcutsSheet}>{t(shell.lang, "kbd.hintShort")}</Button>}<div className="flex-1" /><Button variant="ghost" type="button" data-install hidden className="text-sm underline">{t(shell.lang, "pwa.install")}</Button></footer>}
     </div>
   </SidebarProvider></TooltipProvider>
 }

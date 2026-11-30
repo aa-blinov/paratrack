@@ -100,7 +100,7 @@ export function GoalsPage({ data }: { data: GoalsData }) {
     return () => window.clearInterval(timer)
   }, [])
 
-  return <main className="mx-auto w-full max-w-5xl space-y-5">
+  return <main className="mx-auto w-full max-w-6xl space-y-5">
     <header><h1 className="type-page">{t(lang, "nav.goals")}</h1><p className="mt-1 text-sm text-muted-foreground">{t(lang, "goals.blurbFull")}{!data.CanManage && ` ${t(lang, "goals.managersSet")}`}</p></header>
     {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     {data.CanManage && <DisclosureSection title={t(lang, "goals.new")} defaultOpen={!goals.length}>

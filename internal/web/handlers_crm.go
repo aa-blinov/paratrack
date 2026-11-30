@@ -51,7 +51,7 @@ func (s *Server) handleCalendarPage(w http.ResponseWriter, r *http.Request) {
 	now := userNow(r)
 	data := calendarPageData{
 		pageData: pageData{Title: i18n.T(resolveLang(r), "nav.calendar"), Active: "calendar", Lang: string(resolveLang(r))},
-		Zone:     userLoc(r).String(), Today: now.Format(time.DateOnly), NowLocal: now.Format(calendarWallClock),
+		Zone:     zoneLabel(userLoc(r), now), Today: now.Format(time.DateOnly), NowLocal: now.Format(calendarWallClock),
 		WeekStartsSunday: weekStartsSunday(r),
 		// An empty list is sent as [], not null: the event form reads its length.
 		SyncProviders: []string{},

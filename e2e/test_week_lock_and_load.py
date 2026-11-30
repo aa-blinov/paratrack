@@ -79,8 +79,13 @@ def main() -> int:
         page.goto(f"{BASE}/projects", wait_until="networkidle")
         project_id = next(row["ID"] for row in page_data(page)["Projects"] if row["Name"] == project_name)
 
-        friday = monday + timedelta(days=4)
-        for day, minutes in ((monday, "600"), (friday, "1200")):
+        # The week is the one before this one: a session cannot end in the
+        # future, so a check that tracked «this week's Monday» was red whenever
+        # the suite ran on a Monday morning. The last whole week is always past,
+        # and the report takes the window in its address.
+        week_start = monday - timedelta(days=7)
+        friday = week_start + timedelta(days=4)
+        for day, minutes in ((week_start, "600"), (friday, "1200")):
             cell = send(page, "POST", "/api/schedule/cell", {
                 "user_id": str(owner_id), "project_id": str(project_id), "date": day.isoformat(), "minutes": minutes,
             })
@@ -90,12 +95,12 @@ def main() -> int:
         # Two six-hour sessions make the twelve hours the check is about.
         for start, end in (("08:00", "14:00"), ("15:00", "21:00")):
             tracked = send(page, "POST", "/api/sessions/backfill", {
-                "activity": activity, "start": f"{monday.isoformat()}T{start}", "end": f"{monday.isoformat()}T{end}",
+                "activity": activity, "start": f"{week_start.isoformat()}T{start}", "end": f"{week_start.isoformat()}T{end}",
                 "note": "", "project_id": str(project_id),
             })
-        check("12 hours are tracked on Monday", 200 <= tracked["status"] < 300 and "Сохранить как есть" not in tracked["text"], f"status={tracked['status']} {tracked['text'][:120]}")
+        check("12 hours are tracked on Monday", 200 <= tracked["status"] < 300 and tracked["text"].strip() == "", f"status={tracked['status']} {tracked['text'][:120]}")
 
-        page.goto(f"{BASE}/reports/run?id=utilization", wait_until="networkidle")
+        page.goto(f"{BASE}/reports/run?id=utilization&from={week_start.isoformat()}&to={(week_start + timedelta(days=6)).isoformat()}", wait_until="networkidle")
         load_header = page.get_by_role("columnheader", name="Загрузка")
         check("the report shows the load column", load_header.count() == 1)
         check("the report has no share column for the plan", page.get_by_role("columnheader", name="Доля").count() == 0)

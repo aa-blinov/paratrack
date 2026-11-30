@@ -78,7 +78,7 @@ export function CRMPage({ data, viewerID }: { data: CRMData; viewerID: number })
 
   const emptyText = loaded && deals.length === 0 ? (stage || overdueOnly ? t(lang, "crm.emptyFiltered") : t(lang, "crm.empty")) : ""
 
-  return <main className="mx-auto w-full max-w-5xl space-y-5">
+  return <main className="mx-auto w-full max-w-6xl space-y-5">
     <header><h1 className="type-page">{t(lang, "nav.crm")}</h1></header>
     {error && <p role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
     <ClientSearch lang={lang} />

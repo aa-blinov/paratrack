@@ -34,10 +34,10 @@ export function AccountantExport({ lang, clients }: { lang: string; clients: str
             <option value="">CSV</option>
           </select>
         </label>
-        <Button type="submit" variant="outline" size="sm"><Download aria-hidden="true" />{t(lang, "inv.exportDownload")}</Button>
+        <Button type="submit" variant="outline" size="default"><Download aria-hidden="true" />{t(lang, "inv.exportDownload")}</Button>
         {/* The same period and client, the payments received instead of the
             lines invoiced: what is set against the bank statement. */}
-        <Button type="submit" variant="outline" size="sm" formAction="/invoices/payments.csv"><Download aria-hidden="true" />{t(lang, "inv.exportPayments")}</Button>
+        <Button type="submit" variant="outline" size="default" formAction="/invoices/payments.csv"><Download aria-hidden="true" />{t(lang, "inv.exportPayments")}</Button>
       </form>
     </CardContent>
   </Card>

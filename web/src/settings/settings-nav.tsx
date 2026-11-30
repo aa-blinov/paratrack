@@ -65,7 +65,7 @@ function TabRow({ label, tabs, active, lang }: { label: string; tabs: ReadonlyAr
   return <nav aria-label={label} className="grid gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
     <span className="text-xs font-medium text-muted-foreground">{label}</span>
     <div ref={row} className={`flex gap-1 overflow-x-auto [scrollbar-width:none] ${more && earlier ? "[mask-image:linear-gradient(to_right,transparent,#000_12%,#000_85%,transparent)]" : more ? "[mask-image:linear-gradient(to_right,#000_85%,transparent)]" : earlier ? "[mask-image:linear-gradient(to_right,transparent,#000_12%)]" : ""}`}>
-      {tabs.map(([id, href, key]) => <a key={id} href={href} aria-current={active === id ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm ${active === id ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>{t(lang, key)}</a>)}
+      {tabs.map(([id, href, key]) => <a key={id} href={href} aria-current={active === id ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm ${active === id ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>{t(lang, key)}</a>)}
     </div>
   </nav>
 }

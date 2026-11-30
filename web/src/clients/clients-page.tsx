@@ -191,7 +191,7 @@ export function ClientsPage({ data }: { data: ClientsPageData }) {
   const clients = data.Clients ?? []
   const archivedURL = data.ShowArchived ? "/clients" : "/clients?archived=1"
 
-  return <main className="mx-auto w-full max-w-5xl space-y-5">
+  return <main className="mx-auto w-full max-w-6xl space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <h1 className="type-page">{t(lang, "clients.heading")}</h1>
       <div className="flex flex-wrap items-center gap-2">

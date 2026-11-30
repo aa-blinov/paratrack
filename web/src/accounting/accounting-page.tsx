@@ -13,7 +13,7 @@ import type { AccountingData } from "@/dashboard/types"
 export function AccountingPage({ data }: { data: AccountingData }) {
   const lang = data.Lang || "en"
   const rows = data.Rows ?? []
-  return <main className="mx-auto grid w-full max-w-5xl gap-4">
+  return <main className="mx-auto grid w-full max-w-6xl gap-4">
     <header className="grid gap-1">
       <h1 className="type-page">{t(lang, "acct.title")}</h1>
       <p className="text-sm text-muted-foreground">{t(lang, "acct.hint")}</p>

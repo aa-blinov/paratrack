@@ -125,7 +125,13 @@
   --radius: 0.625rem;
   /* Ledger paper: the page is a warm sheet, not white. Hue 85 at a low chroma
      keeps it neutral enough that the activity colours still read as the only
-     colour on a screen. Ink is warm too, so text and paper belong together. */
+     colour on a screen. Ink is warm too, so text and paper belong together.
+
+     Every neutral in this theme carries that hue, dividers and control edges
+     included: measured before this, the paper was warm while the hairlines and
+     the sidebar ink were pure grey, and a warm sheet crossed by cold lines
+     reads as two products stacked. The dark theme stays neutral on purpose —
+     at L 0.145 a warm tint reads as dirt rather than as paper. */
   --background: oklch(0.975 0.012 85);
   --foreground: oklch(0.17 0.008 75);
   --card: oklch(0.99 0.008 85);
@@ -137,13 +143,13 @@
   --primary: oklch(0.52 0.185 284);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.945 0.013 85);
-  --secondary-foreground: oklch(0.205 0 0);
+  --secondary-foreground: oklch(0.205 0.008 85);
   --muted: oklch(0.945 0.013 85);
   --muted-foreground: oklch(0.49 0.01 75);
   --accent: oklch(0.945 0.013 85);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent-foreground: oklch(0.205 0.008 85);
   --destructive: oklch(0.505 0.213 27.518);
-  --border: oklch(0.922 0 0);
+  --border: oklch(0.922 0.008 85);
   /* The boundary of a form control, not a divider. WCAG 1.4.11 asks 3:1 for
      the edge you have to see in order to identify a control; a divider only
      has to separate, so --border stays pale on purpose. Measured at the old
@@ -154,7 +160,7 @@
      against that the same border measured 2.85:1. The border has to clear
      3:1 on the darkest background it is ever painted on, not the lightest.
      0.62 gives 3.64:1 on the card and 3.34:1 on the row. */
-  --input: oklch(0.62 0 0);
+  --input: oklch(0.62 0.01 85);
   --ring: oklch(0.55 0.16 284);
   /* The activity palette as tokens. These ten are the same hues the Go
      palette has always handed out (#6366f1 … #ec4899) — same name, same
@@ -202,12 +208,12 @@
   /* Draft documents have no money in them yet, so they stay neutral — but
      they need to read as a state rather than as missing text. */
   --draft-ink: oklch(0.47 0 0);
-  --draft-wash: oklch(0.955 0 0);
+  --draft-wash: oklch(0.955 0.008 85);
   --sidebar: oklch(0.975 0.012 85);
-  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-foreground: oklch(0.145 0.008 85);
   --sidebar-accent: oklch(0.945 0.013 85);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0.008 85);
+  --sidebar-border: oklch(0.922 0.008 85);
   --sidebar-ring: oklch(0.708 0 0);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "cv11", "ss01";
@@ -359,6 +365,10 @@
 #paratrack-react-root .app-shell-footer { display: none; }
 #paratrack-react-root .app-shell-skip { position: absolute; left: .75rem; top: -5rem; z-index: 100; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); padding: .5rem .75rem; display: inline-flex; align-items: center; min-height: 48px; }
 #paratrack-react-root .app-shell-skip:focus { top: .5rem; }
+/* The navigation skip lands under the content one while that one holds focus,
+   so the two never cover each other. */
+#paratrack-react-root .app-shell-skip + .app-shell-skip { top: -6rem; }
+#paratrack-react-root .app-shell-skip:focus + .app-shell-skip { top: 3.5rem; }
 #paratrack-react-root .app-shell-workspace, #paratrack-react-root .app-shell-account { display: flex; align-items: center; gap: .45rem; max-width: 14rem; min-height: 2.25rem; cursor: pointer; list-style: none; border-radius: var(--radius-md); padding: .4rem .55rem; font-size: .85rem; }
 #paratrack-react-root .app-shell-workspace-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 14rem; color: var(--muted-foreground); padding-inline: .5rem; line-height: 1.3; font-size: .85rem; }
 #paratrack-react-root summary::-webkit-details-marker { display: none; }
@@ -661,8 +671,12 @@
   }
   #paratrack-react-root .mobile-nav-fab svg { width: 1.5rem; height: 1.5rem; }
 
-  /* Room for the bar so the last row of a screen is never under it. */
-  #paratrack-react-root .app-shell-main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
+  /* Room for the bar so the last row of a screen is never under it. Two bars
+     stand there while a timer runs — the timer strip (65px) above the
+     navigation (80px) — and 6.5rem covered only the lower one: measured, the
+     last button on the invoices screen sat 25px under the strip and the
+     «Пропустить» on the welcome screen could not be pressed at all. */
+  #paratrack-react-root .app-shell-main { padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px)); }
   /* A bottom sheet covers at most part of the screen: the page behind stays
      visible so the person keeps their place while choosing. */
   #paratrack-react-root .mobile-nav-sheet { max-height: 72svh; }
@@ -1128,7 +1142,7 @@ body {
    The project chip in a running-timer row is a compact control too. A file picker
    keeps the native control. */
 #paratrack-react-root [data-slot="input"]:not([type="file"]),
-#paratrack-react-root [data-slot="select-trigger"]:not(.ledger-project),
+#paratrack-react-root [data-slot="select-trigger"],
 #paratrack-react-root select:not([data-slot]) { border-radius: var(--radius-xl); }
 /* A native select ignores border-radius while the OS draws its arrow, so it takes
    no appearance of its own: the arrow is a background image and the corner shows. */
@@ -1144,6 +1158,9 @@ body {
 }
 @media (max-width: 1023px), (pointer: coarse) {
   #paratrack-react-root [data-slot="input"]:not([type="file"]):not(:is(td, th) *),
+  /* The project chip inside a running timer is a compact control on its own
+     line; the 56dp field height belongs to fields a person types into, and
+     the chip already carries a 48dp hit area of its own. */
   #paratrack-react-root [data-slot="select-trigger"]:not(:is(td, th) *):not(.ledger-project),
   #paratrack-react-root select:not([data-slot]) { height: 56px; }
   /* The timesheet's day list: the clear button sits centred on a 56dp minutes field. */

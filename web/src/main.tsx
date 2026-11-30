@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal } from "lucide-react"
+import { ChevronDown, MoreHorizontal } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { loadDictionary, translate as t } from "@/i18n"
 import { ApplicationShell } from "@/shell/app-shell"
@@ -100,6 +100,10 @@ function timerIsLong(session: { StartISO: string }) {
 function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; restoreFocus: boolean }) {
   const [data, setData] = useState(initial)
   const [activity, setActivity] = useState("")
+  // Which task the shortcut picked. Leaving the select's value empty was the
+  // reason its trigger kept showing «Выберите задачу» after a choice: the
+  // fields around it filled in and the control said nothing.
+  const [chosenTask, setChosenTask] = useState("")
   const [project, setProject] = useState(String(initial.DefaultProject || ""))
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
@@ -354,14 +358,14 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
           {data.OpenTasks?.length ? <div className="grid gap-1.5">
             <Label htmlFor="start-task" className="text-xs">{t(lang, "dash.taskChoose")}</Label>
             {/* Choosing a task starts the time on its own activity; the task moves to "in progress" (TIME-04). */}
-            <Select value="" onValueChange={value => { const task = (data.OpenTasks ?? []).find(item => String(item.ID) === value); if (task) { setActivity(task.Title); setActivityRequired(false); setProject(String(task.ProjectID)) } }}>
+            <Select value={chosenTask} onValueChange={value => { setChosenTask(value); const task = (data.OpenTasks ?? []).find(item => String(item.ID) === value); if (task) { setActivity(task.Title); setActivityRequired(false); setProject(String(task.ProjectID)) } }}>
               <SelectTrigger id="start-task" className="w-full"><SelectValue placeholder={t(lang, "dash.taskPlaceholder")} /></SelectTrigger>
               <SelectContent>{data.OpenTasks.map(task => <SelectItem key={task.ID} value={String(task.ID)}>{task.Title}</SelectItem>)}</SelectContent>
             </Select>
           </div> : null}
           <Label htmlFor="activity">{labels.what}</Label>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-            <Input id="activity" name="activity" list="known-activities" autoComplete="off" value={activity} onChange={e => { setActivity(e.target.value); setActivityRequired(false); const known = activities.find(item => item.Name.toLocaleLowerCase() === e.target.value.trim().toLocaleLowerCase()); setRebindWarning(Boolean(known && String(known.ProjectID) !== (project || "0"))) }} placeholder={t(lang, "dash.activityHint")} required aria-invalid={activityRequired || undefined} aria-describedby={activityRequired ? "activity-required" : undefined} />
+            <Input id="activity" name="activity" list="known-activities" autoComplete="off" value={activity} onChange={e => { setActivity(e.target.value); setChosenTask(""); setActivityRequired(false); const known = activities.find(item => item.Name.toLocaleLowerCase() === e.target.value.trim().toLocaleLowerCase()); setRebindWarning(Boolean(known && String(known.ProjectID) !== (project || "0"))) }} placeholder={t(lang, "dash.activityHint")} required aria-invalid={activityRequired || undefined} aria-describedby={activityRequired ? "activity-required" : undefined} />
             <datalist id="known-activities">{activities.map(item => <option key={item.ID} value={item.Name} data-project={item.ProjectID} />)}</datalist>
             <Button type="submit" disabled={busy} data-action-primary>{labels.start}</Button>
           </div>
@@ -370,7 +374,9 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
               adds nothing to the layout. */}
           <p id="activity-required" role="alert" className="text-sm text-destructive">{activityRequired ? t(lang, "dash.activityRequired") : ""}</p>
           <Disclosure open={optionalOpen || Boolean(data.DefaultProject)} onOpenChange={setOptionalOpen} className="group border-t pt-3">
-            <DisclosureTrigger className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground sm:min-h-0">{t(lang, "dash.optionalFields")}{project && <span className="ml-2 font-medium text-foreground">{projects.find(item => item.ID === Number(project))?.Name}</span>}</DisclosureTrigger>
+            {/* A disclosure without a chevron reads as a caption: measured, the person who
+                starts a timer did not open it, and the session landed without a project. */}
+            <DisclosureTrigger className="flex min-h-11 cursor-pointer items-center gap-1 text-sm text-muted-foreground sm:min-h-0">{t(lang, "dash.optionalFields")}{project && <span className="ml-1 font-medium text-foreground">{projects.find(item => item.ID === Number(project))?.Name}</span>}<ChevronDown aria-hidden="true" className={`size-4 transition-transform ${optionalOpen || Boolean(data.DefaultProject) ? "rotate-180" : ""}`} /></DisclosureTrigger>
             <div className="ledger-split grid mt-3 gap-3">
               <div className="grid gap-2"><Label htmlFor="project_id">{t(lang, "dash.fieldProject")}</Label>
             <Select value={project || "none"} onValueChange={value => { setProject(value === "none" ? "" : value); const known = activities.find(item => item.Name.toLocaleLowerCase() === activity.trim().toLocaleLowerCase()); setRebindWarning(Boolean(known && String(known.ProjectID) !== (value === "none" ? "0" : value))) }}>
@@ -398,12 +404,18 @@ function DashboardApp({ initial, restoreFocus }: { initial: DashboardData; resto
             <div className="min-w-0"><div className="flex min-w-0 items-baseline gap-2"><ColorMark color={activityColor(session.Color)} /><strong className="ledger-activity min-w-0 break-words">{session.ActivityName}</strong><LiveClock session={session} className={`ms-auto shrink-0 text-base font-semibold sm:ms-2 ${session.Paused ? "text-muted-foreground" : ""}`} /></div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">{session.Paused && <Badge variant="secondary" className="status-pill is-paused" data-state="paused">{t(lang, "dash.statusPaused")}</Badge>}{projects.length > 0 ? <Select value={String(session.ProjectID || 0)} onValueChange={value => void mutate(`/api/activities/${session.ActivityID}/project`, { project_id: value })}><SelectTrigger aria-label={labels.project} className="ledger-project h-7 w-fit max-w-40 border-0 bg-transparent px-2 text-xs sm:max-w-40 dark:bg-transparent" data-value={session.ProjectID || 0}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="0">{labels.uncategorized}</SelectItem>{projects.map(item => <SelectItem key={item.ID} value={String(item.ID)}>{item.Name}</SelectItem>)}</SelectContent></Select> : session.ProjectName && <span>{session.ProjectName}</span>}<span>{t(lang, "dash.started")} {session.StartLocal}</span></div></div>
             {sessionActions(session)}
-          </div> : <div key={session.ID} data-session-id={session.ID} data-focus-name={session.ActivityName} {...focusSwipe} data-timer-compact className="max-lg:order-first flex items-center gap-2 border-t border-border/70 py-2 first:border-t-0 first:pt-0">
+          </div> : <div key={session.ID} data-session-id={session.ID} data-focus-name={session.ActivityName} {...focusSwipe} data-timer-compact className="max-lg:order-first flex items-center gap-x-2 border-t border-border/70 py-2 first:border-t-0 first:pt-0">
             {/* Ревизия ЦА (UX-45): на телефоне вторая идущая карточка начиналась
                 за нижним краем экрана. Одна полная карточка — у первой строки;
                 остальные — одной строкой имя, часы и те же действия. */}
-            <ColorMark color={activityColor(session.Color)} /><strong className="min-w-0 truncate text-sm">{session.ActivityName}</strong>{session.Paused && <Badge variant="secondary" className="status-pill is-paused shrink-0" data-state="paused">{t(lang, "dash.statusPaused")}</Badge>}<LiveClock session={session} className={`ms-auto shrink-0 font-mono text-sm tabular-nums ${session.Paused ? "text-muted-foreground" : ""}`} />
-            {sessionActions(session, true)}
+            <ColorMark color={activityColor(session.Color)} /><strong className="min-w-0 truncate text-sm">{session.ActivityName}</strong>{session.Paused && <Badge variant="secondary" className="status-pill is-paused shrink-0" data-state="paused">{t(lang, "dash.statusPaused")}</Badge>}
+            {/* The first card says which project the time goes to and when it started;
+                the compact ones used to say neither, so two of three timers could not
+                be attributed without opening the projects screen. */}
+            <span className="hidden min-w-0 truncate text-xs text-muted-foreground sm:inline">{session.ProjectName || labels.uncategorized}</span>
+            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{t(lang, "dash.started")} {session.StartLocal}</span>
+            <LiveClock session={session} className={`ms-auto shrink-0 font-mono text-sm tabular-nums ${session.Paused ? "text-muted-foreground" : ""}`} />
+            {<div className="flex shrink-0 items-center gap-1 max-lg:ms-auto">{sessionActions(session, true)}</div>}
           </div>)}</div> : <div className="py-5 text-sm text-muted-foreground"><p>{labels.noActive}</p><p>{labels.noActiveHint}</p></div>}
           {focusNote && <p role="status" className="text-sm text-muted-foreground">{focusNote}</p>}
         </section>

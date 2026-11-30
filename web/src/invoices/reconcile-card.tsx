@@ -18,7 +18,7 @@ export function ReconcileCard({ lang, reconcile }: { lang: string; reconcile?: R
       <form method="get" className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5"><Label htmlFor="reconcile-from" className="text-xs">{t(lang, "fin.reconcileFrom")}</Label><DateField id="reconcile-from" name="reconcile_from" defaultValue={reconcile?.From} required /></div>
         <div className="grid gap-1.5"><Label htmlFor="reconcile-to" className="text-xs">{t(lang, "fin.reconcileTo")}</Label><DateField id="reconcile-to" name="reconcile_to" defaultValue={reconcile?.To} required /></div>
-        <Button type="submit" variant="outline" size="sm">{t(lang, "fin.reconcileShow")}</Button>
+        <Button type="submit" variant="outline" size="default">{t(lang, "fin.reconcileShow")}</Button>
       </form>
       {reconcile?.Note && <p role="alert" className="text-sm text-destructive">{reconcile.Note}</p>}
       {reconcile && !reconcile.Note && (reconcile.Rows.length === 0

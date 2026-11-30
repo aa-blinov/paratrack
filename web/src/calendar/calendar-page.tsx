@@ -224,7 +224,7 @@ export function CalendarPage({ data, viewerID }: { data: CalendarData; viewerID:
             const picked = day === selectedDay
             const inMonth = day.slice(0, 7) === monthStart.slice(0, 7)
             return <button key={day} type="button" aria-pressed={picked} aria-label={`${capitalize(dayName(locale, day, { weekday: "long", day: "numeric", month: "long" }))}, ${list.length}`} onClick={() => { setSelectedDay(day); resetPicks() }} className={`grid min-h-16 content-start gap-1 bg-background p-1 text-left sm:min-h-24 ${inMonth ? "" : "text-muted-foreground/60"} ${picked ? "ring-2 ring-inset ring-ring" : ""}`}>
-              <span className={`w-fit rounded-full px-1.5 text-xs font-medium ${day === data.Today ? "bg-primary text-primary-foreground" : ""}`}>{Number(day.slice(8))}</span>
+              <span className={`w-fit rounded-md px-1.5 text-xs font-medium ${day === data.Today ? "bg-primary text-primary-foreground" : ""}`}>{Number(day.slice(8))}</span>
               {list.slice(0, 2).map(event => <span key={event.id} className="truncate rounded bg-muted px-1 text-xs leading-4">{event.title}</span>)}
               {list.length > 2 && <span className="text-xs text-muted-foreground">{t(lang, "cal.moreEvents", String(list.length - 2))}</span>}
             </button>

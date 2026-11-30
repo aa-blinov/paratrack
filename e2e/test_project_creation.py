@@ -36,7 +36,7 @@ def register(page: Page, name: str, email: str, password: str) -> None:
     page.wait_for_load_state("networkidle")
     if "/welcome" in page.url:
         # On /welcome the skip control is a button that keeps the defaults.
-        skip = page.get_by_role("button", name="Пропустить — пока для себя")
+        skip = page.get_by_role("button", name="Пропустить: пока для себя")
         expect(skip).to_be_visible(timeout=5000)
         skip.click()
         page.wait_for_url(lambda url: "/welcome" not in url, timeout=10000)

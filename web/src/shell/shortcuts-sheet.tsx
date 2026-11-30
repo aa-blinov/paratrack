@@ -9,7 +9,7 @@ import { translate as t } from "@/i18n"
 
 // Returns the sheet itself and the way to open it from the pointer (the
 // footer's "все клавиши"): the keyboard's way is the `?` key anywhere.
-export function useShortcutsSheet(lang: string): [ReactNode, () => void] {
+export function useShortcutsSheet(lang: string, version = ""): [ReactNode, () => void] {
   const [open, setOpen] = React.useState(false)
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -39,6 +39,7 @@ export function useShortcutsSheet(lang: string): [ReactNode, () => void] {
           ))}
         </dl>
         <p className="text-xs text-muted-foreground">{t(lang, "kbd.sheetHint")}</p>
+        {version && <p className="font-mono text-xs text-muted-foreground">{t(lang, "kbd.version", version)}</p>}
       </SheetContent>
     </Sheet>
   )

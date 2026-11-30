@@ -84,14 +84,14 @@ export function PayrollPage({ data }: { data: PayrollData }) {
       </form>
       <p className="mt-3 text-xs text-muted-foreground">{t(lang, "pay.rateHint")} <a href="/settings/members" className="underline underline-offset-4">{t(lang, "pay.rateLink")}</a></p>
     </DisclosureSection>}
-    <section aria-labelledby="unapproved-title" className="space-y-3 rounded-xl border border-border p-4 text-sm">
+    <Card aria-labelledby="unapproved-title" className="gap-3 p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="unapproved-title" className="type-section">{t(lang, "pay.unapprovedTitle")}</h2>
         {/* No action attribute: the form goes back to this page, and the generate form keeps its own selector. */}
         <form method="GET" className="flex flex-wrap items-end gap-2">
           <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} /></div>
           <div className="space-y-1"><Label htmlFor="unapproved-to">{t(lang, "inv.to")}</Label><DateField id="unapproved-to" name="unapproved_to" required defaultValue={data.UnapprovedTo} /></div>
-          <Button type="submit" size="sm" variant="outline">{t(lang, "pay.checkPeriod")}</Button>
+          <Button type="submit" size="default" variant="outline">{t(lang, "pay.checkPeriod")}</Button>
         </form>
       </div>
       {data.UnapprovedWeeks?.length ? <div role="status" className="space-y-2">
@@ -107,15 +107,15 @@ export function PayrollPage({ data }: { data: PayrollData }) {
           </form>}
         </li>)}</ul>
       </div> : data.UnapprovedAsked ? <p className="text-muted-foreground">{t(lang, "pay.unapprovedNone")}</p> : null}
-    </section>
-    <section id="period" aria-labelledby="period-title" className="space-y-3 rounded-xl border border-border p-4 text-sm">
+    </Card>
+    <Card id="period" aria-labelledby="period-title" className="gap-3 p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="period-title" className="type-section">{t(lang, "pay.periodTitle")}</h2>
         {/* Any day in the month names the month; the store closes the whole month. */}
         <form method="POST" action="/api/period/close" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="csrf_token" value={data.CSRFToken} />
           <div className="space-y-1"><Label htmlFor="period-day">{t(lang, "pay.periodMonthLabel")}</Label><DateField id="period-day" name="month" required /></div>
-          <Button type="submit" size="sm" variant="outline">{t(lang, "pay.periodCloseAction")}</Button>
+          <Button type="submit" size="default" variant="outline">{t(lang, "pay.periodCloseAction")}</Button>
         </form>
       </div>
       <p className="text-muted-foreground">{t(lang, "pay.periodHint")}</p>
@@ -124,10 +124,10 @@ export function PayrollPage({ data }: { data: PayrollData }) {
         {month.CanReopen && <form method="POST" action="/api/period/reopen" className="inline">
           <input type="hidden" name="csrf_token" value={data.CSRFToken} />
           <input type="hidden" name="month" value={month.Month} />
-          <Button type="submit" size="sm" variant="outline">{t(lang, "pay.periodReopenAction")}</Button>
+          <Button type="submit" size="default" variant="outline">{t(lang, "pay.periodReopenAction")}</Button>
         </form>}
       </li>)}</ul> : <p className="text-muted-foreground">{t(lang, "pay.periodNone")}</p>}
-    </section>
+    </Card>
   </main>
 }
 
@@ -142,11 +142,11 @@ export function PayrollDetail({ data }: { data: PayrollDetailData }) {
     <div className="no-print space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm"><a href="/payroll" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><ArrowLeft aria-hidden="true" className="size-4" />{t(lang, "pay.title")}</a><span aria-hidden="true" className="text-muted-foreground">/</span><span className="font-mono">{data.Run.Number}</span><Status lang={lang} status={data.Run.Status} /></div>
       <div className="flex flex-wrap items-center gap-2">
-        {data.Run.Status !== "paid" && <form method="POST" action={`/payroll/${data.Run.ID}/paid`} className="flex flex-wrap items-center gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><DateField name="paid_on" ariaLabel={t(lang, "pay.paidOn")} defaultValue={data.Run.TodayISO} className="w-36" /><Button type="submit" size="sm">{t(lang, "pay.markPaid")}</Button></form>}
+        {data.Run.Status !== "paid" && <form method="POST" action={`/payroll/${data.Run.ID}/paid`} className="flex flex-wrap items-center gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><DateField name="paid_on" ariaLabel={t(lang, "pay.paidOn")} defaultValue={data.Run.TodayISO} className="w-36" /><Button type="submit" size="default">{t(lang, "pay.markPaid")}</Button></form>}
         {data.Run.Status === "paid" && data.Run.PaidOn && <span className="text-sm text-muted-foreground">{t(lang, "pay.paidOnLabel")}: {data.Run.PaidOn}</span>}
         {/* A payout marked by mistake, or on the wrong day, goes back to a
             draft with a reason; a payout in a closed month stays. */}
-        {data.Run.Status === "paid" && <Disclosure className="text-sm"><DisclosureTrigger className="cursor-pointer text-muted-foreground">{t(lang, "pay.unpaid")}</DisclosureTrigger><form method="POST" action={`/payroll/${data.Run.ID}/unpaid`} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="reason" required maxLength={200} placeholder={t(lang, "inv.reverseReasonPh")} aria-label={t(lang, "inv.reverseReasonPh")} className="h-8 min-w-48" /><Button type="submit" size="sm" variant="outline">{t(lang, "pay.unpaid")}</Button></form></Disclosure>}
+        {data.Run.Status === "paid" && <Disclosure className="text-sm"><DisclosureTrigger className="cursor-pointer text-muted-foreground">{t(lang, "pay.unpaid")}</DisclosureTrigger><form method="POST" action={`/payroll/${data.Run.ID}/unpaid`} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="csrf_token" value={data.CSRFToken} /><Input name="reason" required maxLength={200} placeholder={t(lang, "inv.reverseReasonPh")} aria-label={t(lang, "inv.reverseReasonPh")} className="h-8 min-w-48" /><Button type="submit" size="default" variant="outline">{t(lang, "pay.unpaid")}</Button></form></Disclosure>}
         {/* After a timesheet edit the draft would otherwise pay the old
             hours, and a percent bonus would stay worked out from them. */}
         {data.CanManage && data.Run.Status === "draft" && !data.RecalcPreview && <Button asChild size="sm" variant="outline" title={t(lang, "pay.recalculateHint")}><a href={`/payroll/${data.Run.ID}?preview=recalculate#recalc-preview`}>{t(lang, "pay.recalculate")}</a></Button>}

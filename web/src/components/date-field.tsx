@@ -332,7 +332,7 @@ function DateControl({ kind, fieldProps }: { kind: Kind; fieldProps: FieldProps 
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         className="date-field-trailing end-1 top-1/2 -translate-y-1/2"
         disabled={disabled}
         aria-label={t(lang, "date.choose")}

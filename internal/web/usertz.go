@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -74,6 +75,23 @@ func userLoc(r *http.Request) *time.Location {
 		}
 	}
 	return time.Local
+}
+
+// zoneLabel spells a zone the way a person reads a clock: the zone's own name
+// when there is one, and the offset at this instant. `time.Local` prints
+// itself as "Local" — the absence of a name — and a client reading the screen
+// on another machine learned nothing from it.
+func zoneLabel(loc *time.Location, at time.Time) string {
+	_, offset := at.In(loc).Zone()
+	sign := "+"
+	if offset < 0 {
+		sign, offset = "-", -offset
+	}
+	clock := fmt.Sprintf("UTC%s%02d:%02d", sign, offset/3600, offset%3600/60)
+	if name := loc.String(); name != "" && name != "Local" {
+		return name + " (" + clock + ")"
+	}
+	return clock
 }
 
 // userNow returns the request's single clock instant in the user's zone.

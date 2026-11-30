@@ -113,7 +113,7 @@ def main() -> int:
             # Filtering by action: every row must be that action.
             page.goto(f"{BASE}/settings/audit?event=session.start")
             page.locator("#audit-from").wait_for()
-            codes = page.locator("main [title]").evaluate_all("nodes => nodes.map(n => n.title)")
+            codes = page.locator("main div.divide-y [title]").evaluate_all("nodes => nodes.map(n => n.title)")
             check(f"{width}px: action filter keeps one event type",
                   bool(codes) and set(codes) == {"session.start"}, f"{len(codes)} rows {sorted(set(codes))}")
             check(f"{width}px: the active action stays in the address",
@@ -130,7 +130,7 @@ def main() -> int:
             # Period + actor + action together, arriving as one link.
             page.goto(f"{BASE}/settings/audit?from={today}&to={today}&user={member}&event=session.stop&size=200")
             page.locator("#audit-from").wait_for()
-            codes = page.locator("main [title]").evaluate_all("nodes => nodes.map(n => n.title)")
+            codes = page.locator("main div.divide-y [title]").evaluate_all("nodes => nodes.map(n => n.title)")
             check(f"{width}px: period, actor and action combine",
                   bool(codes) and set(codes) == {"session.stop"},
                   f"{len(codes)} rows {sorted(set(codes))}")
@@ -142,7 +142,7 @@ def main() -> int:
             page.locator("#audit-from").wait_for()
             check(f"{width}px: an empty filtered result explains itself",
                   page.locator("main a[href='/settings/audit']").count() >= 1
-                  and page.locator("main [title]").count() == 0)
+                  and page.locator("main div.divide-y [title]").count() == 0)
             page.screenshot(path=str(SCREENSHOT.with_name(f"{SCREENSHOT.stem}-{width}{SCREENSHOT.suffix}")), full_page=True)
 
             # Submitting the form lands on the journal itself. A control named
@@ -152,7 +152,7 @@ def main() -> int:
             page.locator("#audit-from").wait_for()
             page.locator("#audit-action").select_option("session.start")
             with page.expect_navigation():
-                page.locator("form[action='/settings/audit'] button[type=submit]").click()
+                page.locator("form[action='/settings/audit'] button[type=submit]:not([formaction])").click()
             page.locator("#audit-from").wait_for()
             check(f"{width}px: the form submits to the journal with its filters",
                   "/settings/audit?" in page.url and "event=session.start" in page.url, page.url)
@@ -165,7 +165,7 @@ def main() -> int:
             page.locator("#audit-from").fill(today)
             page.locator("#audit-action").select_option("session.stop")
             with page.expect_navigation():
-                page.locator("form[action='/settings/audit'] button[type=submit]").focus()
+                page.locator("form[action='/settings/audit'] button[type=submit]:not([formaction])").focus()
                 page.keyboard.press("Enter")
             page.locator("#audit-from").wait_for()
             # The field shows the date in the screen's own order, so either form counts.
