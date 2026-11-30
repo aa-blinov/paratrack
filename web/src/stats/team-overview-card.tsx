@@ -14,21 +14,30 @@ export function TeamOverviewCard({ overview, lang }: { overview: Overview; lang:
     <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <section aria-label={t(lang, "stats.overviewProjects")} className="order-last grid gap-2 overflow-x-auto lg:order-none">
         <h2 className="type-subsection">{t(lang, "stats.overviewProjects")}</h2>
-        {overview.Projects.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "stats.overviewNoProjects")}</p> : <Table density="dense" className="min-w-[20rem]" aria-label={t(lang, "stats.overviewProjects")}>
-          <TableHeader><TableRow className="border-b text-left text-muted-foreground">
-            <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewProject")}</TableHead>
-            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlan")}</TableHead>
-            <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewFact")}</TableHead>
-          </TableRow></TableHeader>
-          <TableBody>{overview.Projects.map(row => <TableRow key={row.Name} className="border-b last:border-0">
-            <TableHead scope="row" className="px-2 py-2 text-left font-medium [overflow-wrap:anywhere]">{row.Name}</TableHead>
-            <TableCell className="px-2 py-2 text-right tabular-nums">{row.Plan}</TableCell>
-            <TableCell className={`px-2 py-2 text-right tabular-nums ${row.Over ? "text-destructive" : ""}`}>
-              {row.Fact}
-              {row.Over && <span className="block text-xs font-normal">{t(lang, "stats.overviewOver")}</span>}
-            </TableCell>
-          </TableRow>)}</TableBody>
-        </Table>}
+        {overview.Projects.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "stats.overviewNoProjects")}</p> : <>
+          <div className="grid gap-2 lg:hidden">{overview.Projects.map(row => <article key={row.Name} className="grid gap-1 rounded-md border p-3">
+            <strong className="min-w-0 [overflow-wrap:anywhere]">{row.Name}</strong>
+            <dl className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+              <div><dt>{t(lang, "stats.overviewPlan")}</dt><dd className="mt-1 font-mono text-sm tabular-nums text-foreground">{row.Plan}</dd></div>
+              <div><dt>{t(lang, "stats.overviewFact")}</dt><dd className={`mt-1 font-mono text-sm tabular-nums ${row.Over ? "text-destructive" : "text-foreground"}`}>{row.Fact}{row.Over && <span className="block text-xs font-normal">{t(lang, "stats.overviewOver")}</span>}</dd></div>
+            </dl>
+          </article>)}</div>
+          <div className="hidden lg:block"><Table density="dense" className="min-w-[20rem]" aria-label={t(lang, "stats.overviewProjects")}>
+            <TableHeader><TableRow className="border-b text-left text-muted-foreground">
+              <TableHead scope="col" className="px-2 py-2 font-medium">{t(lang, "stats.overviewProject")}</TableHead>
+              <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewPlan")}</TableHead>
+              <TableHead scope="col" className="px-2 py-2 text-right font-medium">{t(lang, "stats.overviewFact")}</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>{overview.Projects.map(row => <TableRow key={row.Name} className="border-b last:border-0">
+              <TableHead scope="row" className="px-2 py-2 text-left font-medium [overflow-wrap:anywhere]">{row.Name}</TableHead>
+              <TableCell className="px-2 py-2 text-right tabular-nums">{row.Plan}</TableCell>
+              <TableCell className={`px-2 py-2 text-right tabular-nums ${row.Over ? "text-destructive" : ""}`}>
+                {row.Fact}
+                {row.Over && <span className="block text-xs font-normal">{t(lang, "stats.overviewOver")}</span>}
+              </TableCell>
+            </TableRow>)}</TableBody>
+          </Table></div>
+        </>}
       </section>
       <section aria-label={t(lang, "stats.overviewPeople")} className="order-first grid gap-2 overflow-x-auto lg:order-none">
         <h2 className="type-subsection">{t(lang, "stats.overviewPeople")}</h2>

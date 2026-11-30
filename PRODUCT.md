@@ -498,7 +498,9 @@ Deliberately not true, and worth knowing before a change:
   count, tracked hours and the amount those hours come to at current hourly
   rates; monthly pay is not estimated there. The new-run preview excludes that
   unapproved time from its total and shows it separately as waiting for approval,
-  and names existing runs that overlap the period or salary months. At a month
+  and links existing runs that overlap the period or salary months. A paid run
+  wholly inside the period is excluded from the new total and shown separately.
+  At a month
   boundary with no finished week in the new month, the default is the last
   completed week, never the current unapproved one. A pay run can cover a chosen set of members, or only the
   hourly or only the salaried ones, and the overlap check compares only the

@@ -241,12 +241,19 @@ func (s *Server) unapprovedPayrollWeeks(r *http.Request, thisWeek, from, to time
 }
 
 type payrollPreviewResponse struct {
-	Hours         string   `json:"hours"`
-	Amount        string   `json:"amount"`
-	Lines         int      `json:"lines"`
-	BlockedHours  string   `json:"blockedHours"`
-	BlockedAmount string   `json:"blockedAmount"`
-	Overlaps      []string `json:"overlaps"`
+	Hours         string                  `json:"hours"`
+	Amount        string                  `json:"amount"`
+	Lines         int                     `json:"lines"`
+	BlockedHours  string                  `json:"blockedHours"`
+	BlockedAmount string                  `json:"blockedAmount"`
+	PaidHours     string                  `json:"paidHours"`
+	PaidAmount    string                  `json:"paidAmount"`
+	Overlaps      []payrollPreviewOverlap `json:"overlaps"`
+}
+
+type payrollPreviewOverlap struct {
+	ID     int64  `json:"id"`
+	Number string `json:"number"`
 }
 
 func (payrollPreviewResponse) isJSONResponse() {}
@@ -299,6 +306,46 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 			rateByUser[line.UserID] = line.RateCents
 		}
 	}
+	overlaps, err := s.services.Payroll.PreviewOverlaps(r.Context(), teamID(r), start, end, userIDs)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	selected := map[int64]bool{}
+	for _, id := range userIDs {
+		selected[id] = true
+	}
+	paidSecondsByUser := map[int64]int{}
+	paidAmountByUser := map[int64]int{}
+	for _, run := range overlaps {
+		if run.Status != "paid" || run.PeriodStart.Before(start) || run.PeriodEnd.After(end) {
+			continue
+		}
+		details, err := s.services.Payroll.GetRun(r.Context(), teamID(r), run.ID)
+		if err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+		for _, line := range details.Lines {
+			if len(selected) > 0 && !selected[line.UserID] {
+				continue
+			}
+			if line.Seconds > 0 {
+				paidSecondsByUser[line.UserID], err = money.AddInt(paidSecondsByUser[line.UserID], line.Seconds)
+				if err != nil {
+					s.writeInternalError(w, err)
+					return
+				}
+			}
+			if line.AmountCents > 0 {
+				paidAmountByUser[line.UserID], err = money.AddCents(paidAmountByUser[line.UserID], line.AmountCents)
+				if err != nil {
+					s.writeInternalError(w, err)
+					return
+				}
+			}
+		}
+	}
 	blockedSeconds, blockedAmount := 0, 0
 	for userID, seconds := range unapprovedByUser {
 		if blockedSeconds, err = money.AddInt(blockedSeconds, seconds); err != nil {
@@ -317,11 +364,24 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	paidSeconds, paidAmount := 0, 0
+	for _, seconds := range paidSecondsByUser {
+		if paidSeconds, err = money.AddInt(paidSeconds, seconds); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+	}
+	for _, cents := range paidAmountByUser {
+		if paidAmount, err = money.AddCents(paidAmount, cents); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+	}
 	seconds, amount := 0, 0
 	for _, line := range lines {
 		lineSeconds, lineAmount := line.Seconds, line.AmountCents
 		if line.RateCents > 0 {
-			lineSeconds = max(0, lineSeconds-unapprovedByUser[line.UserID])
+			lineSeconds = max(0, lineSeconds-unapprovedByUser[line.UserID]-paidSecondsByUser[line.UserID])
 			lineAmount, err = money.PriceCents(lineSeconds, line.RateCents)
 			if err != nil {
 				s.writeInternalError(w, err)
@@ -332,6 +392,8 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 				s.writeInternalError(w, err)
 				return
 			}
+			lineAmount = 0
+		} else if line.AmountCents > 0 && paidAmountByUser[line.UserID] > 0 {
 			lineAmount = 0
 		}
 		if seconds, err = money.AddInt(seconds, lineSeconds); err != nil {
@@ -348,18 +410,17 @@ func (s *Server) handlePayrollPreview(w http.ResponseWriter, r *http.Request) {
 		currency = settings.Currency
 	}
 	lang := resolveLang(r)
-	response := payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines), Overlaps: []string{}}
+	response := payrollPreviewResponse{Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyL(lang, amount, currency), Lines: len(lines), Overlaps: []payrollPreviewOverlap{}}
 	if blockedSeconds > 0 {
 		response.BlockedHours = fmtHoursL(lang, money.HoursHundredths(blockedSeconds))
 		response.BlockedAmount = moneyL(lang, blockedAmount, currency)
 	}
-	overlaps, err := s.services.Payroll.PreviewOverlaps(r.Context(), teamID(r), start, end, userIDs)
-	if err != nil {
-		s.writeInternalError(w, err)
-		return
+	if paidSeconds > 0 || paidAmount > 0 {
+		response.PaidHours = fmtHoursL(lang, money.HoursHundredths(paidSeconds))
+		response.PaidAmount = moneyL(lang, paidAmount, currency)
 	}
 	for _, run := range overlaps {
-		response.Overlaps = append(response.Overlaps, run.Number)
+		response.Overlaps = append(response.Overlaps, payrollPreviewOverlap{ID: run.ID, Number: run.Number})
 	}
 	s.writeJSON(w, response)
 }

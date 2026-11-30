@@ -65,8 +65,11 @@ func TestPayrollPreviewNamesAlreadyPaidRuns(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &preview); err != nil {
 		t.Fatalf("decode preview: %v\n%s", err, body)
 	}
-	if len(preview.Overlaps) != 1 || preview.Overlaps[0] != "PAY-2026-001" {
+	if len(preview.Overlaps) != 1 || preview.Overlaps[0].Number != "PAY-2026-001" {
 		t.Fatalf("preview overlaps = %v, want [PAY-2026-001]", preview.Overlaps)
+	}
+	if preview.Hours != "0,00" || preview.Amount != moneyL(i18n.Ru, 0, "RUB") || preview.PaidHours != "2,00" || preview.PaidAmount != moneyL(i18n.Ru, 240000, "RUB") {
+		t.Fatalf("preview = %+v, want the paid hours excluded and named", preview)
 	}
 }
 

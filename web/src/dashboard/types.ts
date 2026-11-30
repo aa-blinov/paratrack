@@ -820,7 +820,7 @@ export interface InvoicesData {
     From: string
     To: string
     Note: string
-    Notes?: string[]
+    Notes?: Array<{ Text: string; InvoiceID: number }>
     Rows: Array<{ Client: string; Worked: string; Billed: string; NotBilled: string; Difference: string; WorkedMoney: string; BilledMoney: string; NotBilledMoney: string; Mismatched: boolean }>
   } | null
   ReactApp: boolean
@@ -947,6 +947,7 @@ export interface StatsData {
   Total: string
   AmountTotal?: string
   Unpriced?: number
+  UnpricedNote?: string
   SessionCount: number
   RunningCount: number
   RunningTotal: string

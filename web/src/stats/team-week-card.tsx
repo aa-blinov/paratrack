@@ -11,7 +11,7 @@ export function TeamWeekCard({ week, lang }: { week: TeamWeek; lang: string }) {
   return <Card>
     <CardHeader><CardTitle>{t(lang, "stats.teamWeekTitle")}{week.Span && <span className="ms-2 text-sm font-normal text-muted-foreground">{week.Span}</span>}</CardTitle><CardDescription>{t(lang, "stats.teamWeekBlurb", week.Norm)}</CardDescription></CardHeader>
     <CardContent className="overflow-x-auto p-0">
-      <Table density="dense" className="min-w-[44rem]">
+      <Table density="dense" className="min-w-[44rem]" aria-label={t(lang, "stats.teamWeekTitle")}>
         <TableHeader><TableRow className="border-b text-muted-foreground">
           <TableHead scope="col" className="sticky left-0 z-10 bg-card px-3 py-2 text-left font-medium">{t(lang, "stats.person")}</TableHead>
           {week.Days.map(day => <TableHead key={day.Date} scope="col" className={`px-2 py-2 text-right font-medium ${day.Today ? "text-foreground" : ""}`} aria-current={day.Today ? "date" : undefined}>

@@ -17,6 +17,7 @@ import { DateTimeField } from "@/components/date-field"
 import { SegmentedControl } from "@/components/segmented"
 import { responseMessage } from "@/lib/response-message"
 import { ColorMark } from "@/components/color-mark"
+import { formatDate } from "@/lib/date-format"
 import { TeamWeekCard } from "@/stats/team-week-card"
 import { DayMarkCard } from "@/stats/day-mark-card"
 import { TeamOverviewCard } from "@/stats/team-overview-card"
@@ -192,6 +193,9 @@ export function StatsPage({ data }: { data: StatsData }) {
     try { if (await send(`/api/sessions/${id}`, "DELETE", undefined, data.CSRFToken) === "queued") return; window.location.reload() }
     catch (cause) { setError(cause instanceof Error ? cause.message : t(lang, "err.generic")) }
   }
+  const periodLabel = data.Period.Label === "custom"
+    ? `${formatDate(data.PeriodStartInput.slice(0, 10), lang)} — ${formatDate(data.PeriodEndInput.slice(0, 10), lang)}`
+    : periodName(lang, data.Period.Label)
   const graphQuery = new URLSearchParams({ period: data.Period.Label })
   if (data.ProjectFilter) graphQuery.set("project", data.ProjectFilter)
   if (data.TagFilter) graphQuery.set("tag", data.TagFilter)
@@ -213,9 +217,9 @@ export function StatsPage({ data }: { data: StatsData }) {
       <Button type="submit">{t(lang, "graph.applyPeriod")}</Button>
     </form>}
     <Card><CardContent className="grid gap-3 p-3 sm:grid-cols-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-medium">{t(lang, "stats.total")} <span className="font-normal text-muted-foreground">{periodName(lang, data.Period.Label)}</span></span><span data-stats-total className="font-mono text-base font-semibold tabular-nums">{data.Total}</span></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-medium">{t(lang, "stats.total")} <span className="font-normal text-muted-foreground">{periodLabel}</span></span><span data-stats-total className="font-mono text-base font-semibold tabular-nums">{data.Total}</span></div>
       {data.AmountTotal && <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-medium">{t(lang, "stats.amount")}</span><span data-stats-amount className="font-mono text-base font-semibold tabular-nums">{data.AmountTotal}</span></div>}
-      {!!data.Unpriced && <p data-stats-unpriced className="text-xs text-muted-foreground">{t(lang, data.Unpriced === 1 ? "stats.amountUnpricedOne" : "stats.amountUnpricedMany", data.Unpriced)}</p>}
+      {(data.UnpricedNote || data.Unpriced) && <p data-stats-unpriced className="text-xs text-muted-foreground">{data.UnpricedNote || t(lang, data.Unpriced === 1 ? "stats.amountUnpricedOne" : "stats.amountUnpricedMany", data.Unpriced || 0)}</p>}
     </CardContent></Card>
     {data.Overview && <TeamOverviewCard overview={data.Overview} lang={lang} />}
     {data.TeamWeek && <TeamWeekCard week={data.TeamWeek} lang={lang} />}

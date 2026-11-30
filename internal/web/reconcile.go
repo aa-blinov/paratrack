@@ -3,7 +3,6 @@ package web
 import (
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
@@ -17,7 +16,12 @@ type reconcileView struct {
 	To    string
 	Rows  []reconcileRow
 	Note  string
-	Notes []string
+	Notes []reconcileNote
+}
+
+type reconcileNote struct {
+	Text      string
+	InvoiceID int64
 }
 
 type reconcileRow struct {
@@ -73,13 +77,10 @@ func (s *Server) reconcileOf(r *http.Request, now time.Time) (*reconcileView, er
 			rowView.NotBilledMoney = moneyByCurrency(resolveLang(r), notBilled)
 		}
 		view.Rows = append(view.Rows, rowView)
-		if len(row.PartialInvoices) > 0 {
-			labels := make([]string, 0, len(row.PartialInvoices))
-			for _, invoice := range row.PartialInvoices {
-				period := periodSpan(resolveLang(r), fmtDay(resolveLang(r), invoice.Start.In(userLoc(r))), fmtDay(resolveLang(r), invoice.End.In(userLoc(r)).AddDate(0, 0, -1)))
-				labels = append(labels, fmt.Sprintf("%s (%s, %s, %s)", invoice.Number, invoice.ClientName, period, moneyL(resolveLang(r), invoice.AmountCents, invoice.Currency)))
-			}
-			view.Notes = append(view.Notes, fmt.Sprintf(i18n.T(resolveLang(r), "fin.reconcilePartial"), strings.Join(labels, "; ")))
+		for _, invoice := range row.PartialInvoices {
+			period := periodSpan(resolveLang(r), fmtDay(resolveLang(r), invoice.Start.In(userLoc(r))), fmtDay(resolveLang(r), invoice.End.In(userLoc(r)).AddDate(0, 0, -1)))
+			label := fmt.Sprintf("%s (%s, %s, %s)", invoice.Number, invoice.ClientName, period, moneyL(resolveLang(r), invoice.AmountCents, invoice.Currency))
+			view.Notes = append(view.Notes, reconcileNote{Text: fmt.Sprintf(i18n.T(resolveLang(r), "fin.reconcilePartial"), label), InvoiceID: invoice.ID})
 		}
 	}
 	return view, nil

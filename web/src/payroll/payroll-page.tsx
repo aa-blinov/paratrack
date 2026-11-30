@@ -31,7 +31,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
   }, [data.DefUserIDs, members])
   const [selectedIds, setSelectedIds] = React.useState<number[]>(initialSelected)
   const [period, setPeriod] = React.useState({ start: data.DefStart, end: data.DefEnd })
-  const [preview, setPreview] = React.useState<{ hours: string; amount: string; lines: number; blockedHours?: string; blockedAmount?: string; overlaps?: string[] } | null>(null)
+  const [preview, setPreview] = React.useState<{ hours: string; amount: string; lines: number; blockedHours?: string; blockedAmount?: string; paidHours?: string; paidAmount?: string; overlaps?: Array<{ ID: number; Number: string }> } | null>(null)
   const [previewing, setPreviewing] = React.useState(false)
   const toggleMember = (id: number) => setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   const allSelected = members.length > 0 && selectedIds.length === members.length
@@ -51,7 +51,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
         for (const id of selectedIds) query.append("user_id", String(id))
         const response = await fetch(`/payroll/preview?${query}`, { credentials: "same-origin", signal: controller.signal })
         if (!response.ok) return
-        setPreview(await response.json() as { hours: string; amount: string; lines: number; blockedHours?: string; blockedAmount?: string; overlaps?: string[] })
+        setPreview(await response.json() as { hours: string; amount: string; lines: number; blockedHours?: string; blockedAmount?: string; paidHours?: string; paidAmount?: string; overlaps?: Array<{ ID: number; Number: string }> })
       } catch {
         // The server still validates and prices the run on submit.
       } finally {
@@ -91,17 +91,18 @@ export function PayrollPage({ data }: { data: PayrollData }) {
     {data.CanManage && <DisclosureSection id="new-payroll" title={t(lang, "pay.generate")} description={t(lang, "pay.newHint")} defaultOpen>
       <form method="POST" action="/payroll" className="grid gap-4 pb-40 sm:grid-cols-2 lg:grid-cols-4 lg:items-end lg:pb-0">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
-        <div className="space-y-2"><Label htmlFor="pay-start">{t(lang, "inv.from")}</Label><DateField id="pay-start" name="start" required defaultValue={period.start} onValueChange={iso => setPeriod(previous => ({ ...previous, start: iso }))} buttonAriaLabel={t(lang, "pay.chooseNewStart")} /></div>
-        <div className="space-y-2"><Label htmlFor="pay-end">{t(lang, "inv.to")}</Label><DateField id="pay-end" name="end" required defaultValue={period.end} onValueChange={iso => setPeriod(previous => ({ ...previous, end: iso }))} buttonAriaLabel={t(lang, "pay.chooseNewEnd")} /></div>
-        <div className="sm:col-span-2 lg:col-span-4" aria-live="polite">
+        <div className="order-1 space-y-2"><Label htmlFor="pay-start">{t(lang, "inv.from")}</Label><DateField id="pay-start" name="start" required defaultValue={period.start} onValueChange={iso => setPeriod(previous => ({ ...previous, start: iso }))} buttonAriaLabel={t(lang, "pay.chooseNewStart")} /></div>
+        <div className="order-1 space-y-2"><Label htmlFor="pay-end">{t(lang, "inv.to")}</Label><DateField id="pay-end" name="end" required defaultValue={period.end} onValueChange={iso => setPeriod(previous => ({ ...previous, end: iso }))} buttonAriaLabel={t(lang, "pay.chooseNewEnd")} /></div>
+        <div className="order-3 grid min-w-0 gap-2 sm:col-span-2 lg:order-2"><Label htmlFor="pay-notes">{t(lang, "stats.note")}</Label><Input id="pay-notes" type="text" name="notes" defaultValue={data.DefNotes} className="min-w-0" placeholder={t(lang, "pay.notesPh")} /></div>
+        <div className="sticky bottom-44 z-10 order-2 rounded-xl bg-card pb-2 sm:col-span-2 lg:order-3 lg:col-span-4 lg:static lg:bottom-auto lg:bg-transparent lg:pb-0" aria-live="polite">
           {previewing
             ? <p className="text-xs text-muted-foreground">{t(lang, "pay.previewLoading")}</p>
             : preview && (preview.lines > 0
-              ? <div data-payroll-preview className="grid gap-1 rounded-xl border bg-muted/40 px-3 py-2 text-sm"><span className="font-medium">{t(lang, "pay.previewTitle")}</span><span className="flex flex-wrap items-baseline gap-x-4 gap-y-1"><span className="text-muted-foreground">{t(lang, "inv.hours")}: <span className="font-mono tabular-nums text-foreground">{preview.hours}</span></span><span className="text-muted-foreground">{t(lang, "inv.amount")}: <span className="font-mono tabular-nums text-foreground">{preview.amount}</span></span></span>{preview.blockedHours && <span className="text-xs text-warning-ink">{t(lang, "pay.previewBlocked", preview.blockedHours, preview.blockedAmount || "—")}</span>}{!!preview.overlaps?.length && <span className="text-xs text-warning-ink">{t(lang, "pay.previewOverlap", preview.overlaps.join(", "))}</span>}</div>
+              ? <div data-payroll-preview className="grid gap-1 rounded-xl border bg-muted/40 px-3 py-2 text-sm"><span className="font-medium">{t(lang, "pay.previewTitle")}</span>{!!preview.overlaps?.length && <span className="text-xs text-warning-ink">{t(lang, "pay.previewOverlap")} {preview.overlaps.map(run => <a key={run.ID} className="mr-2 underline underline-offset-4" href={`/payroll/${run.ID}`}>{run.Number}</a>)}</span>}{preview.blockedHours && <span className="text-xs text-warning-ink">{t(lang, "pay.previewBlocked", preview.blockedHours, preview.blockedAmount || "—")}</span>}{preview.paidHours && <span className="text-xs text-muted-foreground">{t(lang, "pay.previewPaid", preview.paidHours, preview.paidAmount || "—")}</span>}<span className="flex flex-wrap items-baseline gap-x-4 gap-y-1"><span className="text-muted-foreground">{t(lang, "inv.hours")}: <span className="font-mono tabular-nums text-foreground">{preview.hours}</span></span><span className="text-muted-foreground">{t(lang, "inv.amount")}: <span className="font-mono tabular-nums text-foreground">{preview.amount}</span></span></span></div>
               : <p className="text-xs text-muted-foreground">{t(lang, "pay.previewEmpty")}</p>)}
           {!previewing && preview && <p className="mt-1 text-xs text-muted-foreground">{t(lang, "pay.previewHint")}</p>}
+          <Button type="submit" className="mt-2" disabled={previewing || members.length > 0 && selectedIds.length === 0}>{t(lang, "pay.create")}</Button>
         </div>
-        <div className="grid min-w-0 gap-2 sm:col-span-2"><Label htmlFor="pay-notes">{t(lang, "stats.note")}</Label><div className="flex min-w-0 items-center gap-2"><Input id="pay-notes" type="text" name="notes" defaultValue={data.DefNotes} className="min-w-0 flex-1" placeholder={t(lang, "pay.notesPh")} /><Button type="submit" className="shrink-0" disabled={members.length > 0 && selectedIds.length === 0}>{t(lang, "pay.create")}</Button></div></div>
         {members.length > 1 && <div className="space-y-2 sm:col-span-2 lg:col-span-4 border-t pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs type-section text-muted-foreground">{t(lang, "pay.filterMembers")}</span>

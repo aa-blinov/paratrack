@@ -82,6 +82,13 @@ func (s *Server) buildStatsData(r *http.Request) (statsData, error) {
 	if len(stats.Summary.Amounts) > 0 {
 		data.AmountTotal = moneyByCurrency(resolveLang(r), stats.Summary.Amounts)
 	}
+	var unpriced []string
+	for _, project := range stats.Summary.Projects {
+		if !project.Priced && project.Seconds > 0 {
+			unpriced = append(unpriced, fmt.Sprintf("%s (%s)", project.Name, fmtDur(r, project.Seconds)))
+		}
+	}
+	data.UnpricedNote = strings.Join(unpriced, ", ")
 	if tagFilter == "" {
 		count, secs, err := s.runningInStats(r, period, now, stats.PersonFilter, stats.Project.ID)
 		if err != nil {

@@ -93,7 +93,7 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		for clientID, client := range byID {
 			if strings.EqualFold(client.ClientName, name) {
 				partialByClient[clientID] = append(partialByClient[clientID], appmodel.PartialInvoice{
-					Number: number, ClientName: name, Start: start, End: end, AmountCents: int(cents), Currency: currency,
+					ID: id, Number: number, ClientName: name, Start: start, End: end, AmountCents: int(cents), Currency: currency,
 				})
 			}
 		}

@@ -23,4 +23,4 @@
 
 ## Итог серии
 
-Сводка и очередь правок — в [summary.md](summary.md). Круги: [четвёртый](round4.md), [пятый](round5.md), [шестой](round6.md), [седьмой](round7.md).
+Сводка и очередь правок — в [summary.md](summary.md). Круги: [четвёртый](round4.md), [пятый](round5.md), [шестой](round6.md), [седьмой](round7.md), [восьмой](round8.md).

@@ -27,6 +27,7 @@ function Table({
   // while there is something to scroll to.
   const container = React.useRef<HTMLDivElement>(null)
   const [overflowing, setOverflowing] = React.useState(false)
+  const [derivedLabel, setDerivedLabel] = React.useState("")
   React.useEffect(() => {
     const node = container.current
     if (!node) return
@@ -35,9 +36,14 @@ function Table({
     const observer = new ResizeObserver(measure)
     observer.observe(node)
     if (node.firstElementChild) observer.observe(node.firstElementChild)
+    const labelledBy = props["aria-labelledby"]
+    const label = labelledBy
+      ? document.getElementById(labelledBy)?.textContent || ""
+      : node.closest("[aria-label]")?.getAttribute("aria-label") || ""
+    setDerivedLabel(label.trim())
     return () => observer.disconnect()
-  }, [])
-  const regionLabel = props["aria-label"] || translate(document.documentElement.lang || "ru", "table.region")
+  }, [props["aria-labelledby"]])
+  const regionLabel = props["aria-label"] || derivedLabel || translate(document.documentElement.lang || "ru", "table.region")
   return (
     <DensityContext.Provider value={density}>
       <div

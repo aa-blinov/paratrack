@@ -91,6 +91,10 @@ def main() -> int:
         page.wait_for_url(re.compile(r"/invoices/\d+"), timeout=10000)
         check("the invoice opens after confirming", re.search(r"/invoices/\d+", page.url) is not None, page.url)
 
+        page.set_viewport_size({"width": 320, "height": 844})
+        overflow = page.locator("main article h2").evaluate_all("els => els.map(el => ({text: el.textContent, width: el.clientWidth, scroll: el.scrollWidth}))")
+        check("the invoice line fits at 320px", all(row["scroll"] <= row["width"] + 1 for row in overflow), str(overflow))
+
         browser.close()
 
     print(f"\n{len(failures)} failure(s)" if failures else "\nall unapproved-week checks passed")

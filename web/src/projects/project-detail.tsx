@@ -223,7 +223,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     <Card>
       <CardContent className="space-y-3 p-5">
         <p className="type-label text-muted-foreground">{t(data.Lang, "proj.people")}</p>
-        {data.People?.length ? <Table className="w-full text-sm">
+        {data.People?.length ? <Table className="w-full text-sm" aria-label={t(data.Lang, "proj.people")}>
           <TableHeader><TableRow className="border-b text-muted-foreground">
             <TableHead className="p-2 text-left font-medium">{t(data.Lang, "rep.key")}</TableHead>
             <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.planned")}</TableHead>
@@ -251,7 +251,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           <p className="type-label text-muted-foreground">{t(data.Lang, "proj.weeksTitle")}</p>
           {data.WeeklyNormLabel && <p className="text-sm"><span className="text-muted-foreground">{t(data.Lang, "proj.weekNorm")}: </span><span className="font-mono tabular-nums">{data.WeeklyNormLabel}</span></p>}
         </div>
-        <Table className="w-full text-sm">
+        <Table className="w-full text-sm" aria-label={t(data.Lang, "proj.weeksTitle")}>
           <TableHeader><TableRow className="border-b text-muted-foreground">
             <TableHead className="p-2 text-left font-medium">{t(data.Lang, "proj.weekCol")}</TableHead>
             <TableHead className="p-2 text-right font-medium">{t(data.Lang, "sch.planned")}</TableHead>
@@ -281,7 +281,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       <Card className="min-w-0 lg:col-span-2">
         <CardHeader><CardTitle>{t(data.Lang, "projects.recentSessions")}</CardTitle></CardHeader>
         <CardContent>
-          {data.Sessions?.length ? <Table>
+          {data.Sessions?.length ? <Table aria-label={t(data.Lang, "projects.recentSessions")}>
             <TableHeader><TableRow><TableHead>{t(data.Lang, "dash.activity")}</TableHead><TableHead className="hidden sm:table-cell">{t(data.Lang, "dash.started")}</TableHead><TableHead>{t(data.Lang, "dash.duration")}</TableHead></TableRow></TableHeader>
             <TableBody>{data.Sessions.map(session => <TableRow key={session.ID}>
               <TableCell><ColorMark className="mr-2" color={session.Color} />{session.ActivityName}</TableCell>

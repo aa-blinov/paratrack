@@ -37,6 +37,7 @@ type statsData struct {
 	// short total never reads as a deflated one.
 	AmountTotal  string
 	Unpriced     int
+	UnpricedNote string
 	SessionCount int
 	// Running timers are not in the totals until they stop; the page says
 	// how many run and how much time they hold in this period.

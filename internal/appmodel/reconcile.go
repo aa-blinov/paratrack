@@ -29,6 +29,7 @@ type ClientReconciliation struct {
 }
 
 type PartialInvoice struct {
+	ID          int64
 	Number      string
 	ClientName  string
 	Start       time.Time
