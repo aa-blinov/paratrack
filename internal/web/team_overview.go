@@ -8,6 +8,7 @@ import (
 
 	"github.com/aa-blinov/paratrack/internal/appmodel"
 	"github.com/aa-blinov/paratrack/internal/i18n"
+	"github.com/aa-blinov/paratrack/internal/money"
 )
 
 // overviewView is the manager's read of the week on the statistics page (PLAN-05): each
@@ -51,9 +52,39 @@ func (s *Server) overviewOf(r *http.Request, now time.Time) (*overviewView, erro
 	if err != nil {
 		return nil, err
 	}
+	trackedByDay, err := s.services.Scheduling.TrackedSecondsByPersonDay(r.Context(), appmodel.PersonDayQuery{TeamID: teamID(r), Days: days, Now: now})
+	if err != nil {
+		return nil, err
+	}
 	fact, err := s.services.Scheduling.TrackedSecondsByProject(r.Context(), appmodel.PersonDayQuery{TeamID: teamID(r), Days: days, Now: now})
 	if err != nil {
 		return nil, err
+	}
+	totalTracked := 0
+	for _, values := range trackedByDay {
+		for _, seconds := range values {
+			totalTracked, err = money.AddInt(totalTracked, seconds)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	projectTracked := 0
+	for _, seconds := range fact {
+		projectTracked, err = money.AddInt(projectTracked, seconds)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if totalTracked > projectTracked {
+		fact[0], err = money.AddInt(fact[0], totalTracked-projectTracked)
+		if err != nil {
+			return nil, err
+		}
+		if snapshot.ProjectNames == nil {
+			snapshot.ProjectNames = map[int64]string{}
+		}
+		snapshot.ProjectNames[0] = i18n.T(lang, "dash.uncategorized")
 	}
 	view := &overviewView{Span: weekSpan(lang, start), DayNorm: fmtDur(r, dayNormSeconds), Projects: []overviewProject{}, People: []overviewPerson{}}
 	planned := map[int64]int{}
@@ -63,12 +94,19 @@ func (s *Server) overviewOf(r *http.Request, now time.Time) (*overviewView, erro
 				planned[projectID] += minutes
 			}
 		}
+		trackedSeconds := 0
+		for _, seconds := range trackedByDay[row.UserID] {
+			trackedSeconds, err = money.AddInt(trackedSeconds, seconds)
+			if err != nil {
+				return nil, err
+			}
+		}
 		view.People = append(view.People, overviewPerson{
 			Name:      row.UserName,
 			Planned:   fmtDur(r, row.Total*60),
 			Available: fmtDur(r, row.AvailableMinutes*60),
-			Tracked:   fmtDur(r, row.Tracked*60),
-			Mark:      loadMark(lang, row.Total, row.Tracked, row.AvailableMinutes),
+			Tracked:   fmtDur(r, trackedSeconds),
+			Mark:      loadMark(lang, row.Total, trackedSeconds/60, row.AvailableMinutes),
 		})
 	}
 	sort.SliceStable(view.People, func(i, j int) bool { return view.People[i].Name < view.People[j].Name })

@@ -80,7 +80,7 @@ export function ClientLink({ invoiceID, csrfToken, lang }: { invoiceID: number; 
   </li>)}</ul>
 
   if (!link) return <div className="grid gap-2">
-    <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void make()}><LinkIcon aria-hidden="true" />{t(lang, "inv.linkMake")}</Button>{revokeButton}</div>
+    <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void make()} className="h-auto min-h-8 max-w-full whitespace-normal py-1 text-start"><LinkIcon aria-hidden="true" />{t(lang, "inv.linkMake")}</Button>{revokeButton}</div>
     {list}
     {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

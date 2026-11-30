@@ -219,6 +219,28 @@ func (s *Server) handleProjectDetail(w http.ResponseWriter, r *http.Request) {
 		TeamID: tid, ProjectID: snapshot.Detail.Project.ID,
 	}); err == nil {
 		data.Stages = projectStageRows(resolveLang(r), snapshot.Detail.Project, stages, data.Currency)
+		totalCents, totalSeconds := 0, 0
+		for _, stage := range stages {
+			if stage.Archived {
+				continue
+			}
+			if totalCents, err = money.AddCents(totalCents, stage.AmountCents); err != nil {
+				s.writeInternalError(w, err)
+				return
+			}
+			if totalSeconds, err = money.AddInt(totalSeconds, stage.Seconds); err != nil {
+				s.writeInternalError(w, err)
+				return
+			}
+		}
+		if totalCents > 0 || totalSeconds > 0 {
+			currency := data.Currency
+			if strings.TrimSpace(currency) == "" {
+				currency = "RUB"
+			}
+			data.StagesAmountLabel = moneyL(resolveLang(r), totalCents, currency)
+			data.StagesHoursLabel = packageHoursLabel(resolveLang(r), totalSeconds)
+		}
 	}
 	// This page never read a flash before. Creating redirects here, so the
 	// "created" confirmation had nowhere to render: the query arrived and was

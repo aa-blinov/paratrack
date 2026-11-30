@@ -14,11 +14,20 @@ type ReconcileQuery struct {
 // ClientReconciliation is one client's line of the reconciliation, in seconds:
 // the time worked on the client's projects, what the invoices bill for the client,
 // the worked time no invoice holds, and the difference between the worked time and
-// those two (worked minus billed minus not billed).
+// those two (worked minus billed minus not billed). Money stays per currency:
+// worked time is priced at the current rate, billed time at the document's kept rate.
 type ClientReconciliation struct {
 	ClientName       string
 	WorkedSeconds    int
 	BilledSeconds    int
 	NotBilledSeconds int
 	DiffSeconds      int
+	Amounts          []ClientReconciliationAmounts
+}
+
+type ClientReconciliationAmounts struct {
+	Currency       string
+	WorkedCents    int
+	BilledCents    int
+	NotBilledCents int
 }

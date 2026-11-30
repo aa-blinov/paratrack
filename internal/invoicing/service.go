@@ -26,6 +26,7 @@ type Reader interface {
 	ListInvoiceSessions(context.Context, appmodel.InvoiceLookupQuery) ([]appmodel.InvoiceSessionRow, error)
 	ListInvoiceSessionEdits(context.Context, appmodel.InvoiceLookupQuery) ([]appmodel.SessionEditRow, error)
 	ReconcileClients(context.Context, appmodel.ReconcileQuery) ([]appmodel.ClientReconciliation, error)
+	PreviewLines(context.Context, int64, time.Time, time.Time, int64) ([]model.InvoiceLine, error)
 	Unbilled(context.Context, appmodel.UnbilledProjectQuery) ([]appmodel.UnbilledProject, error)
 	UnassignedActivities(context.Context, int64) ([]appmodel.UnassignedActivity, error)
 	ListUnapprovedTimeWeeks(context.Context, int64, int64, time.Time, time.Time) ([]string, error)

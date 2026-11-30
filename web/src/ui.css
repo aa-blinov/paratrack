@@ -367,7 +367,7 @@
 #paratrack-react-root[data-navigating] main { opacity: 0.55; transition: opacity 150ms ease-out; }
 #paratrack-react-root[data-navigating]::before { content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 2px; background: var(--primary); z-index: 100; }
 #paratrack-react-root .app-shell-footer { display: none; }
-#paratrack-react-root .app-shell-skip { position: absolute; left: .75rem; top: -5rem; z-index: 100; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); padding: .5rem .75rem; display: inline-flex; align-items: center; min-height: 48px; }
+#paratrack-react-root .app-shell-skip { position: absolute; left: .75rem; top: -5rem; z-index: 100; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--background); padding: .5rem .75rem; display: inline-flex; align-items: center; min-height: 48px; }
 /* The navigation skip lands under the content one while that one holds focus,
    so the two never cover each other. Each link brings itself into view when it
    is the one focused: the sibling rule below outranks a plain `:focus`, which
@@ -1093,22 +1093,23 @@ body {
 }
 
 /* Material 3 on the phone shell: the baseline values, not the desktop ones.
-   Buttons are pills; their height is the 44px touch floor above, and the 48dp
-   hit area is drawn outside the visible shape. Bottom sheets and dialogs take
-   the 28dp corner. Text fields take the 4dp outlined corner. The navigation bar
-   is 80dp with a 64x32dp active indicator, which is the standard size, not the
-   Expressive one. */
+   Text buttons keep paratrack's 12dp panel corner; only icon-only buttons are
+   circles. Their height is the 44px touch floor above, and the 48dp hit area is
+   drawn outside the visible shape. Bottom sheets and dialogs take the 28dp
+   corner. The navigation bar is 80dp with a 64x32dp active indicator. */
 @media (max-width: 1023px) {
   #paratrack-react-root [data-slot="button"] {
     position: relative;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-xl);
   }
+  #paratrack-react-root [data-slot="button"][data-size="icon"],
+  #paratrack-react-root [data-slot="button"][data-size="icon-sm"] { border-radius: var(--radius-full); }
   #paratrack-react-root [data-slot="button"]::after {
     content: "";
     position: absolute;
     inset: -4px;
   }
-  #paratrack-react-root .period-tabs { border-radius: var(--radius-full); }
+  #paratrack-react-root .period-tabs { border-radius: var(--radius-xl); }
   #paratrack-react-root .mobile-nav-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
   #paratrack-react-root [data-m3-dialog] { border-radius: var(--radius-sheet); }
   #paratrack-react-root .mobile-nav-item-active::before { width: 4rem; }
@@ -1150,8 +1151,8 @@ body {
    (the minutes cells in the timesheet and the schedule, the project in the timer
    form); only the height of a cell is its own, because a cell is a dense grid.
    The project chip in a running-timer row is a compact control too. A file picker
-   keeps the native control. */
-#paratrack-react-root [data-slot="input"]:not([type="file"]),
+   keeps its native button but takes the same field corner. */
+#paratrack-react-root [data-slot="input"],
 #paratrack-react-root [data-slot="select-trigger"],
 #paratrack-react-root select:not([data-slot]) { border-radius: var(--radius-xl); }
 /* A native select ignores border-radius while the OS draws its arrow, so it takes
@@ -1225,6 +1226,7 @@ body {
   #paratrack-react-root [data-slot="button"]:not([data-chip]):not([data-card]):not(.mobile-nav-fab):not(.legend-chip)::after { content: ""; position: absolute; inset: -4px; }
   #paratrack-react-root [data-slot="button"][data-size="sm"]:not([data-chip]):not([data-card]):not(.legend-chip)::after { inset: -8px; }
   #paratrack-react-root [data-slot="button"][data-size="icon-sm"]:not([data-chip]):not([data-card]):not(.legend-chip)::after { inset: -8px; }
+  #paratrack-react-root .date-field-trailing { min-width: 44px; min-height: 44px; }
   #paratrack-react-root nav[aria-label] a:not([data-slot]),
   #paratrack-react-root [data-slot="breadcrumb-link"],
   #paratrack-react-root .app-shell-brand { display: inline-flex; align-items: center; min-height: 44px; }
@@ -1322,3 +1324,6 @@ body {
    button is set to position: relative above (for its hit area), which would beat a
    Tailwind class, so the trailing placement is set here with the same id scope. */
 #paratrack-react-root .date-field-trailing { position: absolute; }
+@media (max-width: 1023px) {
+  #paratrack-react-root .date-field-trailing { min-width: 44px; min-height: 44px; }
+}

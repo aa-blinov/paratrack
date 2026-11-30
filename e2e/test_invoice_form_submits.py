@@ -51,6 +51,9 @@ def main() -> int:
 
         print("\n== No unapproved week: the question stays away and the form posts")
         page.goto(f"{BASE}/invoices", wait_until="networkidle")
+        check("the date field renders no source comment", "The message under the field is the point" not in page.locator("body").inner_text())
+        expect(page.get_by_text("За этот период нечего выставлять: завершённых сессий оплачиваемого проекта со ставкой нет.")).to_be_visible(timeout=10000)
+        check("the empty invoice preview is visible", page.locator("[data-invoice-preview]").count() == 0)
         page.fill("#inv-client", "Клиент без часов")
         page.locator('form[action="/invoices"] button[type="submit"]').click()
         alert = page.get_by_role("alert").filter(has_text=REASON)

@@ -193,6 +193,13 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
 
     <Flash message={data.Flash} ok={data.FlashOK} />
 
+    {((data.CanManage && data.Budget) || data.StagesAmountLabel) && <section data-project-money-summary aria-label={t(data.Lang, "budget.title")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {data.CanManage && data.Budget && <SummaryCard title={t(data.Lang, "inv.unbilled")} value={data.Budget.UnbilledLabel} hint={t(data.Lang, "proj.unbilledHint")} />}
+      {data.StagesAmountLabel && <SummaryCard title={t(data.Lang, "stages.title")} value={data.StagesAmountLabel} hint={data.StagesHoursLabel ? `${t(data.Lang, "stages.hours")}: ${data.StagesHoursLabel}` : undefined} />}
+      {data.CanManage && data.Budget && <SummaryCard title={t(data.Lang, "budget.amount")} value={data.Budget.HasBudget ? data.Budget.BudgetLabel : t(data.Lang, "budget.unset")} hint={data.Budget.HasBudget ? `${t(data.Lang, "budget.spent")}: ${data.Budget.SpentLabel}` : undefined} />}
+      {data.CanManage && data.Budget?.HasBudget && <SummaryCard title={t(data.Lang, data.Budget.Over ? "budget.overBy" : "budget.remaining")} value={data.Budget.Over ? data.Budget.OverByLabel : data.Budget.RemainingLabel} />}
+    </section>}
+
     {/* Ставку вводят в «Изменить» и больше нигде не видят: показываем её
         рядом с часами, из которых она делает деньги. */}
     <section aria-label={t(data.Lang, "projects.allTime")} className={`grid gap-4 sm:grid-cols-2 ${data.EstimateLabel && data.RateLabel ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>

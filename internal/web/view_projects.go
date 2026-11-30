@@ -68,8 +68,10 @@ type projectDetailData struct {
 	// Stages are the estimate broken into steps, against what the work in each
 	// window actually took (FIN-40); StagesOn gates the block on a workspace
 	// that has invoicing, because a stage is billed.
-	Stages   []projectStageRow
-	StagesOn bool
+	Stages            []projectStageRow
+	StagesOn          bool
+	StagesAmountLabel string
+	StagesHoursLabel  string
 }
 
 // clientRef is the picker's option shape for linking a project to a card.

@@ -67,6 +67,39 @@ func TestOverlappingInvoicesRespectsWorkspacePeriodAndLabels(t *testing.T) {
 	}
 }
 
+func TestUnbilledCountsRunningTimerToNow(t *testing.T) {
+	d := openTestDB(t)
+	ctx := t.Context()
+	teamID := seedTeam(t, d, "Running unbilled", "running-unbilled")
+	ownerID := teamOwner(t, d, teamID)
+	project, err := d.CreateProjectWithBilling(ctx, appmodel.ProjectCreateRequest{TeamID: teamID, CallerID: ownerID, Name: "Client", Slug: "client", Color: "#7c3aed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rate := 3000
+	if err := d.SetProjectRate(ctx, appmodel.ProjectRateRequest{TeamID: teamID, ProjectID: project.ID, CallerID: ownerID, RateCents: &rate}); err != nil {
+		t.Fatal(err)
+	}
+	activity := newTestActivity(t, d, ctx, teamID, ownerID, "Работа")
+	if err := d.AssignActivityProject(ctx, appmodel.AssignActivityProjectRequest{TeamID: teamID, ActivityID: activity, ProjectID: project.ID, CallerID: ownerID}); err != nil {
+		t.Fatal(err)
+	}
+	now := d.currentTime().Truncate(time.Second)
+	if _, err := d.TestSQL().ExecContext(ctx,
+		`INSERT INTO sessions (activity_id, team_id, user_id, start_at, accumulated_seconds, paused, last_resume_at)
+		 VALUES (?, ?, ?, ?, 1800, 0, ?)`,
+		activity, teamID, ownerID, FormatTime(now.Add(-2*time.Hour)), FormatTime(now.Add(-30*time.Minute))); err != nil {
+		t.Fatal(err)
+	}
+	got, err := d.Unbilled(ctx, appmodel.UnbilledProjectQuery{TeamID: teamID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Hundredths != 100 || got[0].AmountCents != 3000 {
+		t.Fatalf("unbilled with a running timer = %+v, want 1.00 h / 3000 cents", got)
+	}
+}
+
 func TestBuildInvoiceLinesRejectsMalformedSessionTime(t *testing.T) {
 	d := openTestDB(t)
 	ctx := t.Context()

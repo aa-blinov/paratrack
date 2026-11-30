@@ -133,8 +133,8 @@ func unapprovedWindow(r *http.Request, now time.Time) (time.Time, time.Time, boo
 
 // unapprovedPayrollWeeks lists the finished weeks with tracked time that no approval
 // covers, newest first, within the window. The current week is never listed: it
-// cannot be approved until it ends. One read covers the whole window; the starts are
-// grouped by the week they fall in, on the viewer's week start.
+// cannot be approved until it ends. One read covers the whole window; sessions are
+// grouped by the week they start in, on the viewer's week start.
 func (s *Server) unapprovedPayrollWeeks(r *http.Request, thisWeek, from, to time.Time) []payrollWeekHint {
 	lang := resolveLang(r)
 	last := startOfWeek(r, to)
@@ -145,29 +145,93 @@ func (s *Server) unapprovedPayrollWeeks(r *http.Request, thisWeek, from, to time
 	if last.Before(first) {
 		return nil
 	}
-	starts, err := s.services.Payroll.UnapprovedPayrollStarts(r.Context(), teamID(r), first, last.AddDate(0, 0, 7))
+	sessions, err := s.services.Payroll.UnapprovedPayrollSessions(r.Context(), teamID(r), first, last.AddDate(0, 0, 7))
 	if err != nil {
 		if s.logger != nil {
 			s.logger.Printf("web: payroll unapproved weeks: %v", err)
 		}
 		return nil
 	}
-	counts := map[time.Time]int{}
-	for _, at := range starts {
-		counts[startOfWeek(r, at.In(userLoc(r)))]++
+	type weekTime struct {
+		count      int
+		seconds    int
+		byUser     map[int64]int
+		rateByUser map[int64]int
+	}
+	byWeek := map[time.Time]*weekTime{}
+	now := userNow(r)
+	for _, item := range sessions {
+		start := startOfWeek(r, item.Session.StartAt.In(userLoc(r)))
+		if start.Before(first) || start.After(last) {
+			continue
+		}
+		week := byWeek[start]
+		if week == nil {
+			week = &weekTime{byUser: map[int64]int{}, rateByUser: map[int64]int{}}
+			byWeek[start] = week
+		}
+		week.count++
+		seconds := item.Session.TrackedSecondsInWindow(start, start.AddDate(0, 0, 7), now)
+		if seconds <= 0 {
+			continue
+		}
+		week.seconds, err = money.AddInt(week.seconds, seconds)
+		if err != nil {
+			if s.logger != nil {
+				s.logger.Printf("web: payroll unapproved weeks: %v", err)
+			}
+			return nil
+		}
+		if item.RateCents > 0 && item.Session.UserID > 0 {
+			week.byUser[item.Session.UserID], err = money.AddInt(week.byUser[item.Session.UserID], seconds)
+			if err != nil {
+				if s.logger != nil {
+					s.logger.Printf("web: payroll unapproved weeks: %v", err)
+				}
+				return nil
+			}
+			week.rateByUser[item.Session.UserID] = item.RateCents
+		}
+	}
+	currency := "RUB"
+	if settings, err := s.services.Teams.Settings.Settings(r.Context(), teamID(r)); err == nil && settings.Currency != "" {
+		currency = settings.Currency
 	}
 	var weeks []payrollWeekHint
 	for start := last; !start.Before(first); start = start.AddDate(0, 0, -7) {
-		count := counts[start]
-		if count == 0 {
+		week := byWeek[start]
+		if week == nil || week.count == 0 {
 			continue
+		}
+		amount := 0
+		for userID, seconds := range week.byUser {
+			cents, err := money.PriceCents(seconds, week.rateByUser[userID])
+			if err != nil {
+				if s.logger != nil {
+					s.logger.Printf("web: payroll unapproved weeks: %v", err)
+				}
+				return nil
+			}
+			amount, err = money.AddCents(amount, cents)
+			if err != nil {
+				if s.logger != nil {
+					s.logger.Printf("web: payroll unapproved weeks: %v", err)
+				}
+				return nil
+			}
+		}
+		amountLabel := "—"
+		if len(week.byUser) > 0 {
+			amountLabel = moneyL(lang, amount, currency)
 		}
 		end := start.AddDate(0, 0, 7)
 		weeks = append(weeks, payrollWeekHint{
-			Date:  start.Format("2006-01-02"),
-			Last:  end.AddDate(0, 0, -1).Format("2006-01-02"),
-			Label: periodSpan(lang, fmtDay(lang, start), fmtDay(lang, end.AddDate(0, 0, -1))),
-			Count: count,
+			Date:   start.Format("2006-01-02"),
+			Last:   end.AddDate(0, 0, -1).Format("2006-01-02"),
+			Label:  periodSpan(lang, fmtDay(lang, start), fmtDay(lang, end.AddDate(0, 0, -1))),
+			Count:  week.count,
+			Hours:  fmtDur(r, week.seconds),
+			Amount: amountLabel,
 		})
 	}
 	return weeks
@@ -219,10 +283,12 @@ type payrollPage struct {
 }
 
 type payrollWeekHint struct {
-	Date  string // Monday, YYYY-MM-DD: the timesheet opens on it
-	Last  string // Sunday, the last day an approval of this week takes
-	Label string
-	Count int
+	Date   string // Monday, YYYY-MM-DD: the timesheet opens on it
+	Last   string // Sunday, the last day an approval of this week takes
+	Label  string
+	Count  int
+	Hours  string
+	Amount string
 }
 
 func (p *payrollPage) setCSRF(t string) { p.pageData.setCSRF(t) }

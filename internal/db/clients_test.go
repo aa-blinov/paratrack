@@ -382,6 +382,40 @@ func TestClientCurrency_OutranksProjectAndWorkspace(t *testing.T) {
 	}
 }
 
+func TestProjectBudgetCountsRunningTimerToNow(t *testing.T) {
+	d := openTestDB(t)
+	ctx := t.Context()
+	teamID := seedTeam(t, d, "Running budget", "running-budget")
+	ownerID := teamOwner(t, d, teamID)
+	project, err := d.CreateProjectWithBilling(ctx, appmodel.ProjectCreateRequest{TeamID: teamID, CallerID: ownerID, Name: "Client", Slug: "client", Color: "#7c3aed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rate := 3000
+	if err := d.SetProjectRate(ctx, appmodel.ProjectRateRequest{TeamID: teamID, ProjectID: project.ID, CallerID: ownerID, RateCents: &rate}); err != nil {
+		t.Fatal(err)
+	}
+	activity := newTestActivity(t, d, ctx, teamID, ownerID, "Работа")
+	if err := d.AssignActivityProject(ctx, appmodel.AssignActivityProjectRequest{TeamID: teamID, ActivityID: activity, ProjectID: project.ID, CallerID: ownerID}); err != nil {
+		t.Fatal(err)
+	}
+	now := d.currentTime().Truncate(time.Second)
+	if _, err := d.TestSQL().ExecContext(ctx,
+		`INSERT INTO sessions (activity_id, team_id, user_id, start_at, accumulated_seconds, paused, last_resume_at)
+		 VALUES (?, ?, ?, ?, 1800, 0, ?)`,
+		activity, teamID, ownerID, FormatTime(now.Add(-2*time.Hour)), FormatTime(now.Add(-30*time.Minute))); err != nil {
+		t.Fatal(err)
+	}
+	budgets, err := d.ProjectBudgetSummaries(ctx, appmodel.ProjectBudgetQuery{TeamID: teamID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := budgets[project.ID]
+	if got.TrackedSeconds != 3600 || got.SpentCents != 3000 || got.UnbilledCents != 3000 {
+		t.Fatalf("running project budget = %+v, want 3600 seconds / 3000 spent / 3000 unbilled", got)
+	}
+}
+
 // A card's currency outranks the project's for anything that reports money by
 // project — the report engine reads this map. Reading the project column only
 // made dollar customers report in roubles and land in the workspace total.

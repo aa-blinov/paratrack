@@ -270,6 +270,71 @@ func (d *DB) UnapprovedPayrollStarts(ctx context.Context, teamID int64, from, to
 	return starts, rows.Err()
 }
 
+// UnapprovedPayrollSessions lists the time a pay run cannot use yet, with the
+// hourly rate that will price it after approval. The page groups these rows by
+// week and prices each person's week the way a payroll line does.
+func (d *DB) UnapprovedPayrollSessions(ctx context.Context, teamID int64, from, to time.Time) ([]appmodel.UnapprovedPayrollSession, error) {
+	rows, err := d.sql.QueryContext(ctx,
+		`SELECT s.user_id, s.start_at, s.end_at, s.accumulated_seconds, s.paused, s.last_resume_at,
+		        COALESCE(NULLIF(m.pay_kind, ''), 'hourly'), COALESCE(m.hourly_pay_cents, f.hourly_pay_cents, 0)
+		   FROM sessions s
+		   LEFT JOIN memberships m ON m.team_id = s.team_id AND m.user_id = s.user_id
+		   LEFT JOIN former_members f ON f.team_id = s.team_id AND f.user_id = s.user_id
+		  WHERE s.team_id = ?
+		    AND s.start_at >= ? AND s.start_at < ?
+		    AND NOT EXISTS (
+		      SELECT 1 FROM timesheet_approvals a
+		       WHERE a.team_id = s.team_id AND a.starts_at <= s.start_at AND a.ends_at > s.start_at
+		         AND (a.user_id = 0 OR a.user_id = s.user_id))
+		  ORDER BY s.start_at`,
+		teamID, FormatTime(from), FormatTime(to))
+	if err != nil {
+		return nil, fmt.Errorf("list unapproved payroll sessions: %w", err)
+	}
+	defer rows.Close()
+	var out []appmodel.UnapprovedPayrollSession
+	for rows.Next() {
+		var (
+			userID              sql.NullInt64
+			startAt             string
+			endAt, lastResumeAt sql.NullString
+			accumulated, paused int
+			payKind             string
+			rate                int
+		)
+		if err := rows.Scan(&userID, &startAt, &endAt, &accumulated, &paused, &lastResumeAt, &payKind, &rate); err != nil {
+			return nil, err
+		}
+		start, err := ParseTime(startAt)
+		if err != nil {
+			return nil, fmt.Errorf("parse unapproved payroll session: %w", err)
+		}
+		session := model.Session{StartAt: start, AccumulatedSeconds: accumulated, Paused: paused == 1}
+		if endAt.Valid {
+			end, err := ParseTime(endAt.String)
+			if err != nil {
+				return nil, fmt.Errorf("parse unapproved payroll session end: %w", err)
+			}
+			session.EndAt = &end
+		}
+		if lastResumeAt.Valid {
+			resume, err := ParseTime(lastResumeAt.String)
+			if err != nil {
+				return nil, fmt.Errorf("parse unapproved payroll session resume: %w", err)
+			}
+			session.LastResumeAt = &resume
+		}
+		if userID.Valid {
+			session.UserID = userID.Int64
+		}
+		if payKind != "hourly" {
+			rate = 0
+		}
+		out = append(out, appmodel.UnapprovedPayrollSession{Session: session, RateCents: rate})
+	}
+	return out, rows.Err()
+}
+
 // unapprovedPayrollTime reports the closed time in [from, to) that no approved
 // week covers, or nil when all of it is approved. The payroll page uses it to
 // warn before a run is refused.

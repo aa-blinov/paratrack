@@ -123,8 +123,8 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
         // The header is a label, not data: measured before this, the same
         // caption was 12px and muted on one screen and 14px at full contrast
         // on the next, so a person re-learned how to read every table.
-        "h-10 px-2 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
-        density === "dense" && "h-auto px-3 py-2",
+        "h-12 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        density === "dense" && "h-auto px-3 py-1.5",
         className
       )}
       {...props}
@@ -138,8 +138,8 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
-        density === "dense" && "px-3 py-2",
+        "px-3 py-2.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        density === "dense" && "px-3 py-1.5",
         className
       )}
       {...props}

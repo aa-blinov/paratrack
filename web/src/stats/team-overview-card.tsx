@@ -12,6 +12,7 @@ export function TeamOverviewCard({ overview, lang }: { overview: Overview; lang:
   return <Card>
     <CardHeader><CardTitle>{t(lang, "stats.overviewTitle")}{overview.Span && <span className="ms-2 text-sm font-normal text-muted-foreground">{overview.Span}</span>}</CardTitle><CardDescription>{t(lang, "stats.overviewBlurb", overview.DayNorm)}</CardDescription></CardHeader>
     <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <p className="text-xs text-muted-foreground lg:hidden">{t(lang, "stats.teamScrollHint")}</p>
       <section aria-label={t(lang, "stats.overviewProjects")} className="grid gap-2 overflow-x-auto">
         <h2 className="type-subsection">{t(lang, "stats.overviewProjects")}</h2>
         {overview.Projects.length === 0 ? <p className="text-sm text-muted-foreground">{t(lang, "stats.overviewNoProjects")}</p> : <Table density="dense" className="min-w-[20rem]">

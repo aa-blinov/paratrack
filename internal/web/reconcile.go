@@ -18,12 +18,15 @@ type reconcileView struct {
 }
 
 type reconcileRow struct {
-	Client     string
-	Worked     string
-	Billed     string
-	NotBilled  string
-	Difference string
-	Mismatched bool
+	Client         string
+	Worked         string
+	Billed         string
+	NotBilled      string
+	Difference     string
+	WorkedMoney    string
+	BilledMoney    string
+	NotBilledMoney string
+	Mismatched     bool
 }
 
 // reconcileOf answers the reconciliation for the window in the query, both days included
@@ -47,14 +50,26 @@ func (s *Server) reconcileOf(r *http.Request, now time.Time) (*reconcileView, er
 		return nil, err
 	}
 	for _, row := range rows {
-		view.Rows = append(view.Rows, reconcileRow{
+		worked, billed, notBilled := map[string]int{}, map[string]int{}, map[string]int{}
+		for _, amount := range row.Amounts {
+			worked[amount.Currency] += amount.WorkedCents
+			billed[amount.Currency] += amount.BilledCents
+			notBilled[amount.Currency] += amount.NotBilledCents
+		}
+		rowView := reconcileRow{
 			Client:     row.ClientName,
 			Worked:     fmtDur(r, row.WorkedSeconds),
 			Billed:     fmtDur(r, row.BilledSeconds),
 			NotBilled:  fmtDur(r, row.NotBilledSeconds),
 			Difference: fmtDurSigned(r, row.DiffSeconds),
 			Mismatched: row.DiffSeconds != 0,
-		})
+		}
+		if len(row.Amounts) > 0 {
+			rowView.WorkedMoney = moneyByCurrency(resolveLang(r), worked)
+			rowView.BilledMoney = moneyByCurrency(resolveLang(r), billed)
+			rowView.NotBilledMoney = moneyByCurrency(resolveLang(r), notBilled)
+		}
+		view.Rows = append(view.Rows, rowView)
 	}
 	return view, nil
 }

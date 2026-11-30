@@ -244,6 +244,11 @@ Confirmed by the code:
   summed per invoice currency and never converted. The hint under the field
   names that order, because "как у команды" leaves the choice to the project
   and the workspace.
+- The draft form previews the hours and money its period will produce without
+  writing a document. The «Не выставлено» card and the reconciliation count the
+  same finished and running time; the reconciliation keeps money per currency,
+  with worked time at the current rate and billed time at the document's kept
+  amount.
 - A session edit is written to the audit log field by field (start, end,
   duration, project, note) with what it was and what it became, and the log
   is open to managers; the hint above the editor says the edit is visible
@@ -486,7 +491,9 @@ Deliberately not true, and worth knowing before a change:
   overload reminder reads the same numbers. Approved
   and on track have different marks.
 - A pay run cannot cover the current week, because the week has to end and be
-  approved first. A pay run can cover a chosen set of members, or only the
+  approved first. The payroll page lists each unapproved week with its session
+  count, tracked hours and the amount those hours come to at current hourly
+  rates; monthly pay is not estimated there. A pay run can cover a chosen set of members, or only the
   hourly or only the salaried ones, and the overlap check compares only the
   same members. Draft pay runs can include one-off bonus or deduction
   adjustments per member, as an amount or as a percent of what the member

@@ -34,9 +34,9 @@ export function ReconcileCard({ lang, reconcile }: { lang: string; reconcile?: R
             </TableRow></TableHeader>
             <TableBody>{reconcile.Rows.map(row => <TableRow key={row.Client} className="border-b last:border-0">
               <TableHead scope="row" className="px-3 py-2 text-left font-medium">{row.Client}</TableHead>
-              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Worked}</TableCell>
-              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Billed}</TableCell>
-              <TableCell className="px-3 py-2 text-right tabular-nums">{row.NotBilled}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Worked}{row.WorkedMoney && <span className="block font-mono text-xs font-normal text-muted-foreground">{row.WorkedMoney}</span>}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.Billed}{row.BilledMoney && <span className="block font-mono text-xs font-normal text-muted-foreground">{row.BilledMoney}</span>}</TableCell>
+              <TableCell className="px-3 py-2 text-right tabular-nums">{row.NotBilled}{row.NotBilledMoney && <span className="block font-mono text-xs font-normal text-muted-foreground">{row.NotBilledMoney}</span>}</TableCell>
               <TableCell data-mismatch={row.Mismatched || undefined} className={`px-3 py-2 text-right tabular-nums ${row.Mismatched ? "text-destructive" : ""}`}>
                 {row.Difference}
                 {row.Mismatched && <span className="block text-xs font-normal">{t(lang, "fin.reconcileMismatch")}</span>}

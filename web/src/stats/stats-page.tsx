@@ -212,6 +212,7 @@ export function StatsPage({ data }: { data: StatsData }) {
       {data.PersonFilter > 0 && <input type="hidden" name="person" value={String(data.PersonFilter)} />}
       <Button type="submit">{t(lang, "graph.applyPeriod")}</Button>
     </form>}
+    {data.AmountTotal && <Card><CardContent className="flex flex-wrap items-baseline justify-between gap-2 p-3"><span className="text-sm font-medium">{t(lang, "stats.amount")} <span className="font-normal text-muted-foreground">{periodName(lang, data.Period.Label)}</span></span><span data-stats-amount className="font-mono text-base font-semibold tabular-nums">{data.AmountTotal}</span></CardContent></Card>}
     {data.Overview && <TeamOverviewCard overview={data.Overview} lang={lang} />}
     {data.TeamWeek && <TeamWeekCard week={data.TeamWeek} lang={lang} />}
     {data.MarkWeek && <DayMarkCard week={data.MarkWeek} lang={lang} csrfToken={data.CSRFToken} />}
@@ -223,7 +224,6 @@ export function StatsPage({ data }: { data: StatsData }) {
           этим числом, а раньше оно стояло внизу, под всеми строками. */}
       <div className="flex items-baseline justify-between gap-3 rounded-md bg-muted/40 px-3 py-2"><span className="text-sm font-medium">{t(lang, "stats.total")}</span><span className="font-mono text-base font-semibold tabular-nums">{data.Total}</span></div>
       <p className="text-sm text-muted-foreground">{t(lang, "stats.amountHint")}</p>
-      {data.AmountTotal && <div data-stats-amount className="flex items-baseline justify-between gap-3 rounded-md bg-muted/40 px-3 py-2"><span className="text-sm font-medium">{t(lang, "stats.amount")}</span><span className="font-mono text-base font-semibold tabular-nums">{data.AmountTotal}</span></div>}
       {!!data.Unpriced && <p data-stats-unpriced className="text-sm text-muted-foreground">{t(lang, data.Unpriced === 1 ? "stats.amountUnpricedOne" : "stats.amountUnpricedMany", data.Unpriced)}</p>}
       {data.RunningCount > 0 && <p role="note" className="text-sm text-muted-foreground" data-stats-running>{t(lang, "stats.running", data.RunningCount, data.RunningTotal)}</p>}
       {data.Projects?.length > 0 && <div className="flex flex-wrap gap-1"><a data-touch-chip href={queryFor(data, data.Period.Label, "")} className={`rounded-md px-2 py-1 text-xs ${!data.ProjectFilter ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{t(lang, "stats.all")}</a>{data.Projects.map(project => <a data-touch-chip key={project.ID} title={project.Name} href={queryFor(data, data.Period.Label, project.Slug)} className={`inline-flex max-w-full items-center gap-2 rounded-md px-2 py-1 text-xs ${data.ProjectFilter === project.Slug ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}><ColorMark color={project.Color} /><span className="truncate">{project.Name}</span></a>)}</div>}

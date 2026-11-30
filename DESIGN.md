@@ -62,19 +62,19 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
     typography: "{typography.body}"
-    rounded: "{rounded.scale.full}"
+    rounded: "{rounded.scale.xl}"
     height: "40px"
     padding: "0 24px"
   button-outline:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.scale.full}"
+    rounded: "{rounded.scale.xl}"
     height: "40px"
     padding: "0 24px"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.foreground}"
-    rounded: "{rounded.scale.full}"
+    rounded: "{rounded.scale.xl}"
     height: "32px"
     padding: "0 16px"
   input:
@@ -307,11 +307,12 @@ single source:
 
 - **Tables.** Every table in the app is the `Table` primitive: 25 of them, in 16
   screens. It carries two densities. `density="default"` is the ledger: a 48px
-  header, 14px cells, a hovered row. `density="dense"` is the record listing
-  inside a card: `border-collapse`, a 12px header in muted caps, `px-3 py-2`
-  cells and no row hover, because a row there is not a choice. A dense table is
-  the same object as a default one, drawn smaller; a screen that needs a table
-  passes `density`, it does not write `<table>`.
+  header, 40px cells, a hovered row. `density="dense"` is the record listing
+  inside a card: `border-collapse`, a 32px header and cells in muted type, and
+  no row hover, because a row there is not a choice. A dense table is the same
+  object as a default one, drawn smaller; a screen that needs a table passes
+  `density`, it does not write `<table>`. A grid with editing controls or a
+  multiline week row keeps its own height and is not a third table density.
 - **Disclosures.** Every expanding block is `Disclosure`, built on the native
   `<details>`/`<summary>`: a dated primitive is focusable, toggles from the
   keyboard, finds itself with the browser's own search and prints open. The
@@ -350,11 +351,11 @@ as a response to a layer that floats above the page.
   derives from it: `xs` 4px, `sm` 6px, `md` 8px, `lg` 10px, `xl` 12px, `full`
   (Tailwind's `rounded-full`, written once in `--radius-full` as
   `calc(infinity * 1px)` so the browser reports one value).
-- **A pressable control is a pill.** Buttons, tabs, chips, the settings
-  sub-navigation, the phone's segmented strip: `full`, whatever their size.
-  The two heights are 40px and 32px. This holds on the phone too, where the
-  Material 3 chip would be 8dp: a chip here is pressable, and one rule for
-  every pressable thing beats a second corner for the same gesture.
+- **A pressable control is a panel.** Buttons, tabs, chips, the settings
+  sub-navigation and the phone's segmented strip take `xl` (12px), the same
+  corner as the field beside them. The two heights are 40px and 32px. Only an
+  icon-only button keeps the circle, because it is square and carries no text
+  to line up with anything.
 - **A panel is `xl` (12px).** A card, a section drawn with a border, a
   disclosure, an alert or a notice standing on the page, a popover sheet, a
   dropdown menu, a text field or a select trigger: one corner for every
@@ -372,7 +373,7 @@ as a response to a layer that floats above the page.
 - **On the phone (below 1024px)** the Material 3 shapes apply where they do not
   fight the rule above: cards 12dp with no ring (a tonal surface), the dialog
   and the bottom sheet 28dp, the timer button 16dp, the snackbar 4dp, fields
-  56dp tall. Buttons, tabs and chips stay pills.
+  56dp tall. Buttons, tabs and chips keep the 12dp panel corner.
 
 Measured, not asserted: `e2e/identity_audit.py` walks every role in the app and
 reports the ones drawn with more than one shape, and `e2e/button_audit.py`
@@ -384,9 +385,9 @@ while a field was 12 and a chip 8; the button role carried three radii.
 
 **Material 3 on the phone.** The phone shell follows Material 3 at the baseline
 sizes: the navigation bar (80dp), the top app bar (64dp), the emphasized
-easing for every transition, pill buttons (40dp), pill segmented tabs, the
+easing for every transition, 12dp buttons (40dp), 12dp segmented tabs, the
 bottom sheet and the dialog at a 28dp corner, text fields 56dp tall at a 4dp corner
-(compact table cells keep their size), assist and filter chips 32dp at an 8dp corner,
+(compact table cells keep their size), assist and filter chips 32dp at a 12dp corner,
 and the timer button a 56dp FAB at a 16dp corner.
 On the phone the colour roles and the type scale are Material 3 too. Primary is
 the brand violet on every screen (see Colors), cards are
@@ -406,13 +407,14 @@ are not on the grid.
 
 **Full phone audit (24 screens, light and dark).** Every element with a size
 in the spec was measured against the Material Web 2.5.0 values: buttons 40dp
-pill, inputs 56dp, dropdown triggers 56dp, cards 12dp, chips 32dp, checkboxes
+with paratrack's 12dp corner, inputs 56dp, dropdown triggers 56dp, cards 12dp, chips 32dp, checkboxes
 18dp, FAB 56dp at 16dp, primary tabs 48dp, segmented buttons 40dp, menu items
 48dp, one-line list items 56dp, two-line 72dp, top app bar 64dp, navigation
 bar 80dp. Zero deviations remain. Three exceptions are kept on purpose:
 the timesheet's extended FAB keeps its 56dp height (it is an FAB, not a button),
 the graph legend chips are two-line (name and total) and M3 has no two-line
-chip, and choice cards on the sections page are cards, not buttons.
+chip, and choice cards on the sections page are cards, not buttons. Paratrack
+keeps its 12px panel corner on pressable controls instead of M3's 8dp chip.
 
 **Outside Material 3 by decision.** Status badges (`Badge`: draft, sent, paid),
 disclosure blocks (`Disclosure`: the optional fields and saved snapshots) and
@@ -428,9 +430,9 @@ row). Tables and cards that carry forms or buttons are not list items.
 For each component: the character line first, then shape, colour and states.
 
 ### Buttons
-- **Shape:** a pill at every size and on both devices. `default` 40px tall,
-  `sm` 32px, `icon` 40px square, `icon-sm` 32px square. One variant per
-  cluster; do not mix sizes in a row.
+- **Shape:** the 12px panel corner at every size and on both devices;
+  icon-only buttons are circles. `default` 40px tall, `sm` 32px, `icon` 40px
+  square, `icon-sm` 32px square. One variant per cluster; do not mix sizes in a row.
 - **Touch floor:** 48px is the hit area, drawn 4px outside the visible shape in
   `::after` (8px for the small sizes), so the shape keeps its own height
   (`test_mobile_navigation.py` measures the area, not only the box).

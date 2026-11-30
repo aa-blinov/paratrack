@@ -291,22 +291,31 @@ func (d *DB) ProjectBudgetSummaries(ctx context.Context, query appmodel.ProjectB
 		 JOIN teams t ON t.id = p.team_id
 		 LEFT JOIN clients cl ON cl.id = p.client_id AND cl.team_id = p.team_id
 		 LEFT JOIN (
-		     SELECT `+sessionProject+` AS pid, a.id AS aid,
-		            SUM(CASE WHEN s.accumulated_seconds > 0 THEN s.accumulated_seconds
-		                     ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (s.end_at::timestamp - s.start_at::timestamp)))) END) AS total_secs,
-		            SUM(CASE WHEN s.invoice_id IS NULL
-		                     THEN (CASE WHEN s.accumulated_seconds > 0 THEN s.accumulated_seconds
-		                           ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (s.end_at::timestamp - s.start_at::timestamp)))) END)
-		                     ELSE 0 END) AS unbilled_secs
-		            , COALESCE(m.bill_rate_cents, 0) AS bill_rate
-		     FROM sessions s
-		     JOIN activities a ON a.id = s.activity_id
-		     LEFT JOIN memberships m ON m.team_id = s.team_id AND m.user_id = s.user_id
-		     WHERE s.team_id = ? AND s.end_at IS NOT NULL
-		     GROUP BY `+sessionProject+`, a.id, s.user_id, m.bill_rate_cents
+		     SELECT pid, aid, bill_rate, SUM(secs) AS total_secs,
+		            SUM(CASE WHEN invoice_id IS NULL THEN secs ELSE 0 END) AS unbilled_secs
+		     FROM (
+		         SELECT `+sessionProject+` AS pid, a.id AS aid, s.invoice_id,
+		                CASE WHEN s.accumulated_seconds > 0 THEN s.accumulated_seconds
+		                     ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (s.end_at::timestamp - s.start_at::timestamp)))) END AS secs,
+		                COALESCE(m.bill_rate_cents, 0) AS bill_rate
+		         FROM sessions s
+		         JOIN activities a ON a.id = s.activity_id
+		         LEFT JOIN memberships m ON m.team_id = s.team_id AND m.user_id = s.user_id
+		         WHERE s.team_id = ? AND s.end_at IS NOT NULL
+		         UNION ALL
+		         SELECT `+sessionProject+`, a.id, s.invoice_id,
+		                CASE WHEN s.paused = 1 THEN s.accumulated_seconds
+		                     ELSE s.accumulated_seconds + GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (?::timestamp - COALESCE(s.last_resume_at, s.start_at)::timestamp)))) END,
+		                COALESCE(m.bill_rate_cents, 0)
+		         FROM sessions s
+		         JOIN activities a ON a.id = s.activity_id
+		         LEFT JOIN memberships m ON m.team_id = s.team_id AND m.user_id = s.user_id
+		         WHERE s.team_id = ? AND s.end_at IS NULL AND s.start_at < ?
+		     ) measured
+		     GROUP BY pid, aid, bill_rate
 		 ) x ON x.pid = p.id
 		 WHERE p.team_id = ?`,
-		query.TeamID, query.TeamID)
+		query.TeamID, FormatTime(d.currentTime()), query.TeamID, FormatTime(d.currentTime()), query.TeamID)
 	if err != nil {
 		return nil, err
 	}

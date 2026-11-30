@@ -19,6 +19,10 @@ func TestReconciliationSetsWorkedAgainstBilled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	rate := 300000
+	if err := d.SetProjectRate(ctx, appmodel.ProjectRateRequest{TeamID: teamID, ProjectID: proj.ID, CallerID: ownerID, RateCents: &rate}); err != nil {
+		t.Fatal(err)
+	}
 	var clientID int64
 	if err := d.TestSQL().QueryRowContext(ctx,
 		`INSERT INTO clients (team_id, name) VALUES (?, 'Ромашка') RETURNING id`, teamID).Scan(&clientID); err != nil {
@@ -67,5 +71,12 @@ func TestReconciliationSetsWorkedAgainstBilled(t *testing.T) {
 	got := rows[0]
 	if got.WorkedSeconds != 4*3600 || got.BilledSeconds != 3600 || got.NotBilledSeconds != 2*3600 || got.DiffSeconds != 3600 {
 		t.Fatalf("worked %d, billed %d, not billed %d, difference %d; want 4h, 1h, 2h, 1h", got.WorkedSeconds, got.BilledSeconds, got.NotBilledSeconds, got.DiffSeconds)
+	}
+	if len(got.Amounts) != 1 {
+		t.Fatalf("reconciliation money = %+v, want one currency", got.Amounts)
+	}
+	amount := got.Amounts[0]
+	if amount.Currency != "RUB" || amount.WorkedCents != 1200000 || amount.BilledCents != 300000 || amount.NotBilledCents != 600000 {
+		t.Fatalf("reconciliation money = %+v, want RUB 1200000/300000/600000", amount)
 	}
 }

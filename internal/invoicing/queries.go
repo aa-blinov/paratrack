@@ -156,6 +156,18 @@ func (s *Service) draftOptions(ctx context.Context, teamID int64) (appmodel.Invo
 	return options, nil
 }
 
+// PreviewLines prices the same lines a draft would carry, without writing one.
+func (s *Service) PreviewLines(ctx context.Context, teamID int64, start, end time.Time, projectID int64) ([]model.InvoiceLine, error) {
+	if teamID <= 0 || start.IsZero() || !end.After(start) || projectID < 0 {
+		return nil, ErrInvalidInvoice
+	}
+	lines, err := s.reader.PreviewLines(ctx, teamID, start, end, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("preview invoice lines: %w", err)
+	}
+	return lines, nil
+}
+
 // UnbilledProjectTime returns billable time not yet included on an invoice.
 func (s *Service) UnbilledProjectTime(ctx context.Context, query appmodel.UnbilledProjectQuery) ([]appmodel.UnbilledProject, error) {
 	if query.TeamID <= 0 || (query.ProjectID != nil && *query.ProjectID <= 0) {

@@ -36,6 +36,7 @@ type Store interface {
 	ListMemberPayrollSettings(context.Context, int64) ([]model.MemberPayrollSettings, error)
 	UnapprovedPayrollTime(context.Context, int64, time.Time, time.Time) (*model.PayrollNotApprovedError, error)
 	UnapprovedPayrollStarts(context.Context, int64, time.Time, time.Time) ([]time.Time, error)
+	UnapprovedPayrollSessions(context.Context, int64, time.Time, time.Time) ([]appmodel.UnapprovedPayrollSession, error)
 }
 
 type AuditRecorder interface {
@@ -105,6 +106,18 @@ func (s *Service) UnapprovedPayrollStarts(ctx context.Context, teamID int64, fro
 		return nil, fmt.Errorf("list unapproved payroll starts: %w", err)
 	}
 	return starts, nil
+}
+
+// UnapprovedPayrollSessions returns the hours and hourly rates a run is waiting on.
+func (s *Service) UnapprovedPayrollSessions(ctx context.Context, teamID int64, from, to time.Time) ([]appmodel.UnapprovedPayrollSession, error) {
+	if teamID <= 0 {
+		return nil, ErrInvalidTeam
+	}
+	sessions, err := s.store.UnapprovedPayrollSessions(ctx, teamID, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("list unapproved payroll sessions: %w", err)
+	}
+	return sessions, nil
 }
 
 // MemberLines returns one person's own pay lines in the workspace, read-only (FIN-11).

@@ -51,4 +51,13 @@ func TestManagerStatsCarriesTheTeamWeek(t *testing.T) {
 	if cell := page.TeamWeek.Rows[0].Cells[todayIndex]; cell.Label == "" {
 		t.Fatalf("today's hour is missing from the team week: %+v", page.TeamWeek.Rows[0])
 	}
+	if page.Total != page.TeamWeek.Rows[0].Total {
+		t.Fatalf("the breakdown total %q differs from the team week %q", page.Total, page.TeamWeek.Rows[0].Total)
+	}
+	if page.Overview == nil || len(page.Overview.People) == 0 {
+		t.Fatalf("the statistics page carries no team overview: %+v", page.Overview)
+	}
+	if page.Overview.People[0].Tracked != page.TeamWeek.Rows[0].Total {
+		t.Fatalf("the overview tracks %q, the team week %q", page.Overview.People[0].Tracked, page.TeamWeek.Rows[0].Total)
+	}
 }

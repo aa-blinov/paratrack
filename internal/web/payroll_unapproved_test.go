@@ -1,9 +1,14 @@
 package web
 
 import (
+	"encoding/json"
 	"net/url"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/aa-blinov/paratrack/internal/i18n"
 )
 
 // The payroll page names the finished weeks with tracked time that no approval
@@ -11,6 +16,13 @@ import (
 func TestPayrollPageNamesUnapprovedWeeksUntilApproved(t *testing.T) {
 	e := newAPIEnv(t)
 	e.register("payroll-hint@x.test")
+	var me apiMeResponse
+	if err := json.Unmarshal([]byte(readBody(t, e.do("GET", "/api/me", nil, nil))), &me); err != nil || me.User.ID == 0 {
+		t.Fatalf("read the current member: %+v, %v", me, err)
+	}
+	if resp := e.do("POST", "/api/member/pay", url.Values{"user_id": {strconv.FormatInt(me.User.ID, 10)}, "hourly_pay": {"1200"}}, nil); resp.StatusCode != 303 {
+		t.Fatalf("set the hourly pay: status %d", resp.StatusCode)
+	}
 	fortnight := time.Now().AddDate(0, 0, -14)
 	monday := fortnight.AddDate(0, 0, -(int(fortnight.Weekday())+6)%7)
 	resp := e.do("POST", "/api/sessions/backfill", url.Values{
@@ -23,6 +35,9 @@ func TestPayrollPageNamesUnapprovedWeeksUntilApproved(t *testing.T) {
 	page := reactData[payrollPage](t, readBody(t, e.do("GET", "/payroll", nil, nil)))
 	if len(page.UnapprovedWeeks) != 1 || page.UnapprovedWeeks[0].Date != monday.Format("2006-01-02") || page.UnapprovedWeeks[0].Count != 1 {
 		t.Fatalf("payroll does not name the unapproved week: %+v", page.UnapprovedWeeks)
+	}
+	if strings.ReplaceAll(page.UnapprovedWeeks[0].Hours, " ", " ") != "2 ч" || page.UnapprovedWeeks[0].Amount != moneyL(i18n.Ru, 240000, "RUB") {
+		t.Fatalf("the unapproved week does not show its delayed pay: %+v", page.UnapprovedWeeks[0])
 	}
 
 	approve := e.do("POST", "/api/timesheet/approve", url.Values{

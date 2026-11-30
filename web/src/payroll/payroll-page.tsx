@@ -60,8 +60,8 @@ export function PayrollPage({ data }: { data: PayrollData }) {
     {data.CanManage && <DisclosureSection id="new-payroll" title={t(lang, "pay.generate")} description={t(lang, "pay.newHint")} defaultOpen>
       <form method="POST" action="/payroll" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
         <input type="hidden" name="csrf_token" value={data.CSRFToken} />
-        <div className="space-y-2"><Label htmlFor="pay-start">{t(lang, "inv.from")}</Label><DateField id="pay-start" name="start" required defaultValue={data.DefStart} /></div>
-        <div className="space-y-2"><Label htmlFor="pay-end">{t(lang, "inv.to")}</Label><DateField id="pay-end" name="end" required defaultValue={data.DefEnd} /></div>
+        <div className="space-y-2"><Label htmlFor="pay-start">{t(lang, "inv.from")}</Label><DateField id="pay-start" name="start" required defaultValue={data.DefStart} buttonAriaLabel={t(lang, "pay.chooseNewStart")} /></div>
+        <div className="space-y-2"><Label htmlFor="pay-end">{t(lang, "inv.to")}</Label><DateField id="pay-end" name="end" required defaultValue={data.DefEnd} buttonAriaLabel={t(lang, "pay.chooseNewEnd")} /></div>
         <div className="flex min-w-0 items-center gap-2 sm:col-span-2"><Input type="text" name="notes" defaultValue={data.DefNotes} aria-label={t(lang, "stats.note")} className="min-w-0 flex-1" placeholder={t(lang, "pay.notesPh")} /><Button type="submit" className="shrink-0" disabled={members.length > 0 && selectedIds.length === 0}>{t(lang, "pay.create")}</Button></div>
         {members.length > 1 && <div className="space-y-2 sm:col-span-2 lg:col-span-4 border-t pt-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -90,8 +90,8 @@ export function PayrollPage({ data }: { data: PayrollData }) {
     <Card aria-labelledby="check-range-title" className="gap-3 p-4">
       <h2 id="check-range-title" className="type-section">{t(lang, "pay.checkRange")}</h2>
       <form method="GET" className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} /></div>
-        <div className="space-y-1"><Label htmlFor="unapproved-to">{t(lang, "inv.to")}</Label><DateField id="unapproved-to" name="unapproved_to" required defaultValue={data.UnapprovedTo} /></div>
+        <div className="space-y-1"><Label htmlFor="unapproved-from">{t(lang, "inv.from")}</Label><DateField id="unapproved-from" name="unapproved_from" required defaultValue={data.UnapprovedFrom} buttonAriaLabel={t(lang, "pay.chooseCheckStart")} /></div>
+        <div className="space-y-1"><Label htmlFor="unapproved-to">{t(lang, "inv.to")}</Label><DateField id="unapproved-to" name="unapproved_to" required defaultValue={data.UnapprovedTo} buttonAriaLabel={t(lang, "pay.chooseCheckEnd")} /></div>
         <Button type="submit" size="default" variant="outline">{t(lang, "pay.checkPeriod")}</Button>
       </form>
       <p className="text-xs text-muted-foreground">{t(lang, "pay.checkRangeHint")}</p>
@@ -102,6 +102,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
         <p>{t(lang, "pay.unapprovedHint")}</p>
         <ul className="flex flex-col gap-2">{data.UnapprovedWeeks.map(week => <li key={week.Date} className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <a className="type-section underline underline-offset-4" href={`/timesheet?date=${week.Date}`}>{t(lang, "pay.unapprovedWeek", week.Label, week.Count)}</a>
+          <span className="text-sm text-muted-foreground">{t(lang, "pay.unapprovedSummary", week.Hours, week.Amount)}</span>
           {/* Approving here saves the trip to the timesheet; the approval itself is the same one the timesheet makes. */}
           {data.CanManage && <form method="POST" action="/api/timesheet/approve" className="inline">
             <input type="hidden" name="csrf_token" value={data.CSRFToken} />
@@ -118,7 +119,7 @@ export function PayrollPage({ data }: { data: PayrollData }) {
         {/* Any day in the month names the month; the store closes the whole month. */}
         <form method="POST" action="/api/period/close" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="csrf_token" value={data.CSRFToken} />
-          <div className="space-y-1"><Label htmlFor="period-day">{t(lang, "pay.periodMonthLabel")}</Label><DateField id="period-day" name="month" required /></div>
+          <div className="space-y-1"><Label htmlFor="period-day">{t(lang, "pay.periodMonthLabel")}</Label><DateField id="period-day" name="month" required buttonAriaLabel={t(lang, "pay.chooseMonth")} /></div>
           <Button type="submit" size="default" variant="outline">{t(lang, "pay.periodCloseAction")}</Button>
         </form>
       </div>

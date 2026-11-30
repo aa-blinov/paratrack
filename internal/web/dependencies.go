@@ -371,6 +371,7 @@ type PayrollWorkflow interface {
 	MemberLines(context.Context, appmodel.MemberPayrollQuery) ([]appmodel.MemberPayrollLine, error)
 	UnapprovedPayrollTime(context.Context, int64, time.Time, time.Time) (*model.PayrollNotApprovedError, error)
 	UnapprovedPayrollStarts(context.Context, int64, time.Time, time.Time) ([]time.Time, error)
+	UnapprovedPayrollSessions(context.Context, int64, time.Time, time.Time) ([]appmodel.UnapprovedPayrollSession, error)
 	MemberSettings(context.Context, int64) ([]model.MemberPayrollSettings, error)
 	UpdateMemberPay(context.Context, appmodel.PayrollMemberPayRequest) error
 	AddAdjustment(context.Context, appmodel.PayrollAdjustmentRequest) error
@@ -416,6 +417,7 @@ type InvoiceQueries interface {
 	VoidReason(context.Context, appmodel.InvoiceLookupQuery) (string, error)
 	SaveIssuedSnapshot(context.Context, appmodel.InvoiceSnapshotSaveRequest) error
 	Reconcile(context.Context, appmodel.ReconcileQuery) ([]appmodel.ClientReconciliation, error)
+	PreviewLines(context.Context, int64, time.Time, time.Time, int64) ([]model.InvoiceLine, error)
 	ExportLines(context.Context, appmodel.InvoiceExportQuery) ([]appmodel.InvoiceExportLine, error)
 	// PackageDraw is what an issued document took from the client's prepaid
 	// hours (FIN-20).

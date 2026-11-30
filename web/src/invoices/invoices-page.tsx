@@ -37,6 +37,7 @@ function InvoiceFlash({ data }: { data: { Flash: string; FlashOK: boolean } }) {
 }
 
 type ClientFields = { name: string; email: string; details: string }
+type InvoicePreview = { hours: string; amount: string; lines: number }
 
 export function InvoicesPage({ data }: { data: InvoicesData }) {
   const [project, setProject] = React.useState(data.Projects.find(item => item.Selected)?.ID.toString() ?? "__all__")
@@ -50,6 +51,8 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
   const [entity, setEntity] = React.useState("")
   const entities = (data.Projects.find(item => String(item.ID) === project)?.Entities) ?? []
   const [period, setPeriod] = React.useState({ start: data.DefStart, end: data.DefEnd })
+  const [preview, setPreview] = React.useState<InvoicePreview | null>(null)
+  const [previewing, setPreviewing] = React.useState(false)
   // Период предзаполняется только не тронутым руками: если человек вписал
   // свой период, выбор проекта его не переписывает.
   const periodTouched = React.useRef({ start: false, end: false })
@@ -58,6 +61,33 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
   const [prefillNo, setPrefillNo] = React.useState(0)
   const autoFilled = React.useRef<Record<keyof ClientFields, boolean>>({ name: false, email: false, details: false })
   const lang = data.Lang
+
+  React.useEffect(() => {
+    if (!period.start || !period.end) {
+      setPreview(null)
+      setPreviewing(false)
+      return
+    }
+    const controller = new AbortController()
+    setPreview(null)
+    setPreviewing(true)
+    const timer = window.setTimeout(async () => {
+      try {
+        const query = new URLSearchParams({ start: period.start, end: period.end, project_id: project === "__all__" ? "" : project })
+        const response = await fetch(`/invoices/preview?${query}`, { credentials: "same-origin", signal: controller.signal })
+        if (!response.ok) return
+        setPreview(await response.json() as InvoicePreview)
+      } catch {
+        // The form still submits and the server remains the authority.
+      } finally {
+        if (!controller.signal.aborted) setPreviewing(false)
+      }
+    }, 250)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [project, period.start, period.end])
 
   function setProjectAndPrefill(value: string) {
     setProject(value)
@@ -289,6 +319,14 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
           if (selected.BillingDay === 1 && (selected.BillingEndDay ?? 31) >= 31) return null
           return <p className="text-xs text-muted-foreground sm:col-span-2">{t(lang, "inv.clientPeriod", selected.BillingLabel)}</p>
         })()}
+        <div className="sm:col-span-2" aria-live="polite">
+          {previewing
+            ? <p className="text-xs text-muted-foreground">{t(lang, "inv.previewLoading")}</p>
+            : preview && (preview.lines > 0
+              ? <div data-invoice-preview className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border bg-muted/40 px-3 py-2 text-sm"><span className="font-medium">{t(lang, "inv.previewTitle")}</span><span className="font-mono tabular-nums">{preview.hours} / {preview.amount}</span></div>
+              : <p className="text-xs text-muted-foreground">{t(lang, "inv.previewEmpty")}</p>)}
+          {!previewing && preview && <p className="mt-1 text-xs text-muted-foreground">{t(lang, "inv.previewHint")}</p>}
+        </div>
         <Disclosure open={Boolean(client.email || client.details)} className="sm:col-span-2">
           <DisclosureTrigger className="inline-flex cursor-pointer items-center gap-1 text-sm text-muted-foreground">{t(lang, "inv.optionalFields")}<ChevronDown aria-hidden="true" className="size-4" /></DisclosureTrigger>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">

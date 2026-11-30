@@ -278,6 +278,8 @@ def main() -> int:
         normalised = raw_budget.replace("\u00a0", "").replace(" ", "").replace(",00", "").rstrip(".")
         check("the budget round-trips", normalised == "250000", raw_budget)
         check("the budget is shown as money", "2 500,00" in page.content() or "250 000" in page.content())
+        money_top = page.locator("[data-project-money-summary]").evaluate("el => el.getBoundingClientRect().top + scrollY")
+        check("the project's money is above the fold", money_top < 900, f"top={money_top}")
         page.screenshot(path=str(SHOTS / "project-budget.png"), full_page=True)
 
         # ---------------------------------------------------------------- 5

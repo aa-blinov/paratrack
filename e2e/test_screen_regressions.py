@@ -33,7 +33,7 @@ GOALS_DATA = {"Title": "Цели", "Active": "goals", "GoalsReact": True, "CanMa
               "Goals": []}
 PAYROLL_DATA = {"Title": "Выплаты", "Active": "payroll", "ReactApp": True, "PayrollReact": True, "CanManage": True,
                 "Items": [], "DefStart": "2026-11-01", "DefEnd": "2026-11-08", "DefNotes": "", "Overlap": "",
-                "UnapprovedWeeks": [{"Date": "2026-11-02", "Last": "2026-11-08", "Label": "2 нояб. – 8 нояб.", "Count": 3}],
+                "UnapprovedWeeks": [{"Date": "2026-11-02", "Last": "2026-11-08", "Label": "2 нояб. – 8 нояб.", "Count": 3, "Hours": "6 ч", "Amount": "7 200,00 ₽"}],
                 "UnapprovedFrom": "2026-09-14", "UnapprovedTo": "2026-11-08", "UnapprovedAsked": False,
                 "Flash": "", "FlashOK": True}
 PAYROLL_RUN = {"Title": "PAY-2026-001", "Active": "payroll", "ReactApp": True, "PayrollReact": True, "PayrollDetail": True,
@@ -214,6 +214,8 @@ async def check_payroll_period_and_exports(browser):
     assert await page.get_by_text("Неутверждённые недели").count() >= 1, "the unapproved-weeks section is missing"
     assert await page.locator('input[name="unapproved_from"]').input_value() == "2026-09-14", "the period starts at the default"
     assert await page.locator('form[action="/payroll"] button[type="submit"]').count() == 1, "the period form must not share the generate form's selector"
+    date_buttons = await page.locator('button[aria-label^="Выбрать"]').evaluate_all("els => els.map(el => el.getAttribute('aria-label'))")
+    assert len(date_buttons) == 5 and len(set(date_buttons)) == 5, f"date buttons need distinct names: {date_buttons}"
     assert not errors, errors
     await context.close()
 

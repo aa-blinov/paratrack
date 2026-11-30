@@ -28,6 +28,14 @@ type PayrollRunDetails struct {
 	Lines []model.PayrollLine
 }
 
+// UnapprovedPayrollSession is time a pay run cannot use yet, with the hourly
+// rate that will price it once its week is approved. Monthly pay stays out:
+// approval delays a run, not the salary amount itself.
+type UnapprovedPayrollSession struct {
+	Session   model.Session
+	RateCents int
+}
+
 // MemberPayrollQuery scopes one person's own pay lines to one workspace (FIN-11).
 type MemberPayrollQuery struct {
 	TeamID int64

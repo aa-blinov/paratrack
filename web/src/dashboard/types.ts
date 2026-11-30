@@ -361,6 +361,8 @@ export interface ProjectDetailData {
   /** The estimate broken into stages; StagesOn gates the block on invoicing. */
   Stages?: ProjectStageRow[]
   StagesOn?: boolean
+  StagesAmountLabel?: string
+  StagesHoursLabel?: string
   RemainingLabel: string
   RemainingOver: boolean
   LeadLabel: string
@@ -662,7 +664,7 @@ export interface PayrollData {
   DefUserIDs?: number[]
   Overlap: string
   ClosedMonths?: Array<{ Month: string; Label: string; ClosedOn: string; ClosedBy: string; CanReopen: boolean }>
-  UnapprovedWeeks?: Array<{ Date: string; Last: string; Label: string; Count: number }>
+  UnapprovedWeeks?: Array<{ Date: string; Last: string; Label: string; Count: number; Hours: string; Amount: string }>
   UnapprovedFrom: string
   UnapprovedTo: string
   UnapprovedAsked: boolean
@@ -815,7 +817,7 @@ export interface InvoicesData {
     From: string
     To: string
     Note: string
-    Rows: Array<{ Client: string; Worked: string; Billed: string; NotBilled: string; Difference: string; Mismatched: boolean }>
+    Rows: Array<{ Client: string; Worked: string; Billed: string; NotBilled: string; Difference: string; WorkedMoney: string; BilledMoney: string; NotBilledMoney: string; Mismatched: boolean }>
   } | null
   ReactApp: boolean
   InvoicesReact: boolean

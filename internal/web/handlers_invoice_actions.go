@@ -371,6 +371,50 @@ func (s *Server) handleInvoiceUnapproved(w http.ResponseWriter, r *http.Request)
 	s.writeJSON(w, unapprovedWeeksResponse{Weeks: unapprovedWeekLabels(resolveLang(r), weeks)})
 }
 
+// invoicePreviewResponse is the read-only answer the draft form shows before
+// anything is written: the same hours and money the submitted period produces.
+type invoicePreviewResponse struct {
+	Hours  string `json:"hours"`
+	Amount string `json:"amount"`
+	Lines  int    `json:"lines"`
+}
+
+func (invoicePreviewResponse) isJSONResponse() {}
+
+func (s *Server) handleInvoicePreview(w http.ResponseWriter, r *http.Request) {
+	start, end, ok := invoicePeriod(r, r.URL.Query().Get("start"), r.URL.Query().Get("end"))
+	if !ok {
+		http.Error(w, i18n.T(resolveLang(r), "err.badDate"), http.StatusBadRequest)
+		return
+	}
+	projectID, _ := strconv.ParseInt(r.URL.Query().Get("project_id"), 10, 64)
+	lines, err := s.services.Invoicing.Queries.PreviewLines(r.Context(), teamID(r), start, end, projectID)
+	if err != nil {
+		s.writeInternalError(w, err)
+		return
+	}
+	seconds := 0
+	amounts := map[string]int{}
+	for _, line := range lines {
+		if seconds, err = money.AddInt(seconds, line.Seconds); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+		currency := line.Currency
+		if currency == "" {
+			currency = "RUB"
+		}
+		if amounts[currency], err = money.AddCents(amounts[currency], line.AmountCents); err != nil {
+			s.writeInternalError(w, err)
+			return
+		}
+	}
+	lang := resolveLang(r)
+	s.writeJSON(w, invoicePreviewResponse{
+		Hours: fmtHoursL(lang, money.HoursHundredths(seconds)), Amount: moneyByCurrency(lang, amounts), Lines: len(lines),
+	})
+}
+
 // invoicePeriod reads a day-based period: both days are inclusive in the form,
 // so the returned end is the day after the last one (exclusive).
 func invoicePeriod(r *http.Request, from, to string) (time.Time, time.Time, bool) {

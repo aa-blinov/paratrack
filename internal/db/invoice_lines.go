@@ -25,6 +25,11 @@ func (d *DB) BuildInvoiceLines(ctx context.Context, teamID int64, start, end tim
 	return d.BuildInvoiceLinesFor(ctx, teamID, start, end, projectID, 0)
 }
 
+// PreviewLines is the read-only form of BuildInvoiceLines used by the draft form.
+func (d *DB) PreviewLines(ctx context.Context, teamID int64, start, end time.Time, projectID int64) ([]InvoiceLine, error) {
+	return d.BuildInvoiceLines(ctx, teamID, start, end, projectID)
+}
+
 // BuildInvoiceLinesFor with byPerson splits each line per team member
 // ("Project · activity · Name"): a studio shows the client who did what.
 func (d *DB) BuildInvoiceLinesFor(ctx context.Context, teamID int64, start, end time.Time, projectID, reuse int64, byPerson ...bool) ([]InvoiceLine, error) {
@@ -210,7 +215,9 @@ func (d *DB) MemberBillRates(ctx context.Context, teamID int64) (map[int64]int, 
 }
 
 // Unbilled sums, per project, what an invoice for all unbilled time up to
-// now would say: the same lines rule as BuildInvoiceLinesFor.
+// now would say: the same lines rule as BuildInvoiceLinesFor. Running timers
+// count up to now, as they do in the reconciliation, so the two cards cannot
+// give the same work two different prices.
 func (d *DB) Unbilled(ctx context.Context, query appmodel.UnbilledProjectQuery) ([]UnbilledProject, error) {
 	if query.TeamID <= 0 || (query.ProjectID != nil && *query.ProjectID <= 0) {
 		return nil, ErrInvalidInvoiceQuery
@@ -221,16 +228,22 @@ func (d *DB) Unbilled(ctx context.Context, query appmodel.UnbilledProjectQuery) 
 	// keeps the two in step.
 	// Sessions fold per activity first (cheap keys, "C" order for the
 	// ISO strings), then per line.
+	now := d.currentTime()
 	q := `SELECT p.id, p.name, p.slug,
 		         COALESCE(NULLIF(cl.currency, ''), NULLIF(p.currency, ''), t.currency, 'RUB'),
 		       CASE WHEN COALESCE(p.billable_rate_cents, 0) > 0 THEN p.billable_rate_cents ELSE COALESCE(m.bill_rate_cents, 0) END,
 		       MIN(x.since), SUM(x.secs)::bigint
-		FROM (SELECT s.activity_id, s.project_id, s.user_id, MIN(s.start_at COLLATE "C") AS since,
-		             SUM(CASE WHEN s.accumulated_seconds > 0 THEN s.accumulated_seconds
-		                      ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (s.end_at::timestamp - s.start_at::timestamp)))) END) AS secs
+		FROM (SELECT s.activity_id, s.project_id, s.user_id, s.start_at AS since,
+		             CASE WHEN s.accumulated_seconds > 0 THEN s.accumulated_seconds
+		                  ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (s.end_at::timestamp - s.start_at::timestamp)))) END AS secs
 		      FROM sessions s
 		      WHERE s.team_id = ? AND s.end_at IS NOT NULL AND s.invoice_id IS NULL AND s.start_at < ?
-		      GROUP BY s.activity_id, s.project_id, s.user_id) x
+		      UNION ALL
+		      SELECT s.activity_id, s.project_id, s.user_id, s.start_at,
+		             CASE WHEN s.paused = 1 THEN s.accumulated_seconds
+		                  ELSE s.accumulated_seconds + GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (?::timestamp - COALESCE(s.last_resume_at, s.start_at)::timestamp)))) END
+		      FROM sessions s
+		      WHERE s.team_id = ? AND s.end_at IS NULL AND s.invoice_id IS NULL AND s.start_at < ?) x
 		JOIN activities a ON a.id = x.activity_id AND a.team_id = ?
 		JOIN projects p ON p.id = COALESCE(x.project_id, a.project_id) AND p.team_id = ?
 		JOIN teams t ON t.id = p.team_id
@@ -238,7 +251,7 @@ func (d *DB) Unbilled(ctx context.Context, query appmodel.UnbilledProjectQuery) 
 		LEFT JOIN memberships m ON m.team_id = p.team_id AND m.user_id = x.user_id
 		WHERE COALESCE(p.billable, 1) = 1 AND p.archived = 0
 		  AND (COALESCE(p.billable_rate_cents, 0) > 0 OR COALESCE(m.bill_rate_cents, 0) > 0)`
-	args := []any{query.TeamID, FormatTime(d.currentTime().Add(time.Hour)), query.TeamID, query.TeamID}
+	args := []any{query.TeamID, FormatTime(now.Add(time.Hour)), FormatTime(now), query.TeamID, FormatTime(now), query.TeamID, query.TeamID}
 	if query.ProjectID != nil {
 		q += ` AND p.id = ?`
 		args = append(args, *query.ProjectID)

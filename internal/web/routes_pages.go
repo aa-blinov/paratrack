@@ -56,6 +56,7 @@ func (s *Server) registerPageRoutes(pages *http.ServeMux) {
 	// The accountant's desk: every workspace they keep books in (FIN-43).
 	pages.HandleFunc("GET /accounting", s.module("invoices", s.handleAccountingDesk))
 	pages.HandleFunc("GET /invoices/unapproved", s.module("invoices", s.manage(s.handleInvoiceUnapproved)))
+	pages.HandleFunc("GET /invoices/preview", s.module("invoices", s.manage(s.handleInvoicePreview)))
 	pages.HandleFunc("GET /invoices/export.csv", s.module("invoices", s.finance(s.handleInvoicesExportCSV)))
 	pages.HandleFunc("GET /invoices/payments.csv", s.module("invoices", s.finance(s.handlePaymentLedgerCSV)))
 	pages.HandleFunc("POST /invoices", s.module("invoices", s.manage(s.handleInvoiceCreate)))

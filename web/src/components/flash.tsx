@@ -3,5 +3,5 @@
 // «Проект создан.» read like a stray line of the page.
 export function Flash({ message, ok }: { message: string; ok: boolean }) {
   if (!message) return null
-  return <p role={ok ? "status" : "alert"} className={`rounded-md border p-3 text-sm ${ok ? "border-border" : "border-destructive/40 text-destructive"}`}>{message}</p>
+  return <p role={ok ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${ok ? "border-border" : "border-destructive/40 text-destructive"}`}>{message}</p>
 }

@@ -42,6 +42,8 @@ type FieldProps = {
    */
   style?: React.CSSProperties
   ariaLabel?: string
+  /** The calendar button needs a name that says which date it opens. */
+  buttonAriaLabel?: string
   autoFocus?: boolean
   onValueChange?: (iso: string) => void
   /**
@@ -284,74 +286,74 @@ function DateControl({ kind, fieldProps }: { kind: Kind; fieldProps: FieldProps 
     <input type="hidden" name={name} value={iso} disabled={disabled} />
     {/* The calendar is a trailing icon inside the field, not a second control beside it:
         a round button next to a 12dp field read as two objects. */}
-    // The message under the field is the point: a red border alone says
-    // "something is wrong" to a sighted reader and nothing at all to a screen
-    // reader, and the field submits nothing while it is broken.
+    {/* The message under the field is the point: a red border alone says
+        "something is wrong" to a sighted reader and nothing at all to a screen
+        reader, and the field submits nothing while it is broken. */}
     <div className="grid min-w-0 gap-1">
-    <div className="relative flex min-w-0 items-center">
-      <Input
-        id={id}
-        ref={input}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        autoFocus={autoFocus}
-        required={required}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        aria-invalid={broken || undefined}
-        aria-describedby={broken ? describedBy : undefined}
-        data-date-input={name || id || ""}
-        value={text}
-        style={style}
-        // The format, not a sample date: «02.01.2000» in two empty filter
-        // fields read as a range already set.
-        placeholder={t(lang, kind === "date" ? "date.formatHint" : "date.formatHintTime")}
-        onChange={event => {
-          const raw = event.target.value
-          setText(raw)
-          // Typing means "finish this by hand": the grid steps aside, so it
-          // cannot sit on top of the button the reader is heading for.
-          setOpen(false)
-          const parsed = parse(raw, lang)
-          // The text stays put so a half-finished date can be completed, but
-          // nothing goes to the form: a value that could not be read must never
-          // travel on as an invoice period.
-          const broken = parsed === null && raw.trim().length > 0
-          setBroken(broken)
-          onBrokenChange?.(broken)
-          accept(parsed === null ? "" : parsed)
-        }}
-        onBlur={() => onCommit?.(iso)}
-        // A click or Enter opens the grid, a Tab passing through does not:
-        // on a phone the grid opened with the keyboard and hid the next field.
-        // Once it is open, Tab and ↓ step into it — the browser would take
-        // the Tab through the whole form first and close it on the way.
-        onClick={() => setOpen(true)}
-        onKeyDown={event => {
-          if (event.key === "Enter" && !open) { setOpen(true); event.preventDefault(); return }
-          if (!open) return
-          if (event.key === "ArrowDown" || (event.key === "Tab" && !event.shiftKey)) { event.preventDefault(); enterGrid() }
-        }}
-        className={`min-w-0 flex-1 pe-11 ${broken ? "border-destructive focus-visible:ring-destructive/40" : ""} ${className || ""}`}
-      />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="date-field-trailing end-1 top-1/2 -translate-y-1/2"
-        disabled={disabled}
-        aria-label={t(lang, "date.choose")}
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      >
-        <CalendarDays aria-hidden="true" className="size-4" />
-      </Button>
-    </div>
-    {/* No role="alert" here: the form around the field owns the announcement,
-        and a second live region read the same mistake twice. The description
-        still travels with the field through aria-describedby. */}
-    {broken && <p id={describedBy} className="text-xs text-destructive">{t(lang, kind === "date" ? "date.broken" : "date.brokenTime")}</p>}
+      <div className="relative flex min-w-0 items-center">
+        <Input
+          id={id}
+          ref={input}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          autoFocus={autoFocus}
+          required={required}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          aria-invalid={broken || undefined}
+          aria-describedby={broken ? describedBy : undefined}
+          data-date-input={name || id || ""}
+          value={text}
+          style={style}
+          // The format, not a sample date: «02.01.2000» in two empty filter
+          // fields read as a range already set.
+          placeholder={t(lang, kind === "date" ? "date.formatHint" : "date.formatHintTime")}
+          onChange={event => {
+            const raw = event.target.value
+            setText(raw)
+            // Typing means "finish this by hand": the grid steps aside, so it
+            // cannot sit on top of the button the reader is heading for.
+            setOpen(false)
+            const parsed = parse(raw, lang)
+            // The text stays put so a half-finished date can be completed, but
+            // nothing goes to the form: a value that could not be read must never
+            // travel on as an invoice period.
+            const broken = parsed === null && raw.trim().length > 0
+            setBroken(broken)
+            onBrokenChange?.(broken)
+            accept(parsed === null ? "" : parsed)
+          }}
+          onBlur={() => onCommit?.(iso)}
+          // A click or Enter opens the grid, a Tab passing through does not:
+          // on a phone the grid opened with the keyboard and hid the next field.
+          // Once it is open, Tab and ↓ step into it — the browser would take
+          // the Tab through the whole form first and close it on the way.
+          onClick={() => setOpen(true)}
+          onKeyDown={event => {
+            if (event.key === "Enter" && !open) { setOpen(true); event.preventDefault(); return }
+            if (!open) return
+            if (event.key === "ArrowDown" || (event.key === "Tab" && !event.shiftKey)) { event.preventDefault(); enterGrid() }
+          }}
+          className={`min-w-0 flex-1 pe-11 ${broken ? "border-destructive focus-visible:ring-destructive/40" : ""} ${className || ""}`}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="date-field-trailing end-1 top-1/2 -translate-y-1/2"
+          disabled={disabled}
+          aria-label={fieldProps.buttonAriaLabel || t(lang, "date.choose")}
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          <CalendarDays aria-hidden="true" className="size-4" />
+        </Button>
+      </div>
+      {/* No role="alert" here: the form around the field owns the announcement,
+          and a second live region read the same mistake twice. The description
+          still travels with the field through aria-describedby. */}
+      {broken && <p id={describedBy} className="text-xs text-destructive">{t(lang, kind === "date" ? "date.broken" : "date.brokenTime")}</p>}
     </div>
     {open && anchor && portalRoot && createPortal(
       <div ref={panel} className="fixed z-50" style={{ top: anchor.top, left: anchor.left }}>

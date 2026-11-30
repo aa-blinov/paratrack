@@ -11,10 +11,20 @@ import (
 	"github.com/aa-blinov/paratrack/internal/money"
 )
 
+type reconcileMoneyKey struct {
+	clientID, projectID, userID int64
+	activity, currency          string
+}
+
+type reconcileMoneyAcc struct {
+	seconds, notBilledSeconds, rate int
+}
+
 // ReconcileClients compares, for each client, the time worked on its projects in a window
 // with what the invoices bill for it (FIN-04). Billed time is the lines of the client's
 // issued invoices whose period overlaps the window; drafts are left out. Not-billed time
-// is worked time whose session no invoice holds.
+// is worked time whose session no invoice holds. Money is kept per currency: worked time
+// uses the current rate, billed time the amount kept on the document.
 func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery) ([]appmodel.ClientReconciliation, error) {
 	if query.TeamID <= 0 || !query.Until.After(query.From) {
 		return nil, ErrNotFound
@@ -39,32 +49,55 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 	}
 	clientRows.Close()
 
+	rules, err := d.TeamBilling(ctx, query.TeamID)
+	if err != nil {
+		return nil, fmt.Errorf("load reconciliation billing rules: %w", err)
+	}
 	sessionRows, err := d.sql.QueryContext(ctx,
-		`SELECT s.invoice_id, p.client_id, s.start_at, s.end_at, s.accumulated_seconds, s.paused, s.last_resume_at
+		`SELECT s.invoice_id, p.client_id, p.id, s.user_id, a.name,
+		        COALESCE(p.billable_rate_cents, 0), COALESCE(p.billable, 1),
+		        COALESCE(NULLIF(cl.currency, ''), NULLIF(p.currency, ''), t.currency, 'RUB'),
+		        COALESCE(m.bill_rate_cents, 0),
+		        s.start_at, s.end_at, s.accumulated_seconds, s.paused, s.last_resume_at
 		   FROM sessions s
 		   JOIN activities a ON a.id = s.activity_id AND a.team_id = s.team_id
 		   JOIN projects p ON p.id = `+sessionProject+` AND p.team_id = s.team_id
+		   JOIN teams t ON t.id = p.team_id
+		   LEFT JOIN clients cl ON cl.id = p.client_id AND cl.team_id = p.team_id
+		   LEFT JOIN memberships m ON m.team_id = p.team_id AND m.user_id = s.user_id
 		  WHERE p.client_id IS NOT NULL AND `+windowedSessionsClosed(true)+`
 		  UNION ALL
-		  SELECT s.invoice_id, p.client_id, s.start_at, s.end_at, s.accumulated_seconds, s.paused, s.last_resume_at
+		  SELECT s.invoice_id, p.client_id, p.id, s.user_id, a.name,
+		         COALESCE(p.billable_rate_cents, 0), COALESCE(p.billable, 1),
+		         COALESCE(NULLIF(cl.currency, ''), NULLIF(p.currency, ''), t.currency, 'RUB'),
+		         COALESCE(m.bill_rate_cents, 0),
+		         s.start_at, s.end_at, s.accumulated_seconds, s.paused, s.last_resume_at
 		   FROM sessions s
 		   JOIN activities a ON a.id = s.activity_id AND a.team_id = s.team_id
 		   JOIN projects p ON p.id = `+sessionProject+` AND p.team_id = s.team_id
+		   JOIN teams t ON t.id = p.team_id
+		   LEFT JOIN clients cl ON cl.id = p.client_id AND cl.team_id = p.team_id
+		   LEFT JOIN memberships m ON m.team_id = p.team_id AND m.user_id = s.user_id
 		  WHERE p.client_id IS NOT NULL AND `+windowedSessionsOpen(),
 		query.TeamID, FormatTime(query.From), FormatTime(query.Until), query.TeamID, FormatTime(query.Until))
 	if err != nil {
 		return nil, fmt.Errorf("read sessions for the reconciliation: %w", err)
 	}
 	defer sessionRows.Close()
+	moneyLines := map[reconcileMoneyKey]*reconcileMoneyAcc{}
 	for sessionRows.Next() {
 		var (
 			invoiceID           sql.NullInt64
-			clientID            int64
+			clientID, projectID int64
+			userID              sql.NullInt64
+			activity, currency  string
+			rate, billable      int
+			memberRate          int
 			startAt             string
 			endAt, lastResumeAt sql.NullString
 			accumulated, paused int
 		)
-		if err := sessionRows.Scan(&invoiceID, &clientID, &startAt, &endAt, &accumulated, &paused, &lastResumeAt); err != nil {
+		if err := sessionRows.Scan(&invoiceID, &clientID, &projectID, &userID, &activity, &rate, &billable, &currency, &memberRate, &startAt, &endAt, &accumulated, &paused, &lastResumeAt); err != nil {
 			return nil, err
 		}
 		client, ok := byID[clientID]
@@ -80,35 +113,99 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 		if !invoiceID.Valid {
 			client.NotBilledSeconds += seconds
 		}
+		if billable == 0 {
+			continue
+		}
+		priceRate := rate
+		personID := int64(0)
+		if priceRate <= 0 {
+			priceRate = memberRate
+			personID = userID.Int64
+		}
+		if priceRate <= 0 {
+			continue
+		}
+		key := reconcileMoneyKey{clientID: clientID, projectID: projectID, userID: personID, activity: activity, currency: currency}
+		line := moneyLines[key]
+		if line == nil {
+			line = &reconcileMoneyAcc{rate: priceRate}
+			moneyLines[key] = line
+		}
+		line.seconds, err = money.AddInt(line.seconds, seconds)
+		if err != nil {
+			return nil, fmt.Errorf("sum reconciliation money for client %d: %w", clientID, err)
+		}
+		if !invoiceID.Valid {
+			line.notBilledSeconds, err = money.AddInt(line.notBilledSeconds, seconds)
+			if err != nil {
+				return nil, fmt.Errorf("sum reconciliation unbilled money for client %d: %w", clientID, err)
+			}
+		}
 	}
 	if err := sessionRows.Err(); err != nil {
 		return nil, err
 	}
 
+	amounts := map[int64]map[string]*appmodel.ClientReconciliationAmounts{}
+	amountFor := func(clientID int64, currency string) *appmodel.ClientReconciliationAmounts {
+		if amounts[clientID] == nil {
+			amounts[clientID] = map[string]*appmodel.ClientReconciliationAmounts{}
+		}
+		if amounts[clientID][currency] == nil {
+			amounts[clientID][currency] = &appmodel.ClientReconciliationAmounts{Currency: currency}
+		}
+		return amounts[clientID][currency]
+	}
+	for key, line := range moneyLines {
+		worked := RoundBilled(line.seconds, rules)
+		notBilled := RoundBilled(line.notBilledSeconds, rules)
+		if HoursHundredths(worked) == 0 && HoursHundredths(notBilled) == 0 {
+			continue
+		}
+		amount := amountFor(key.clientID, key.currency)
+		if workedCents, err := PriceCents(worked, line.rate); err != nil {
+			return nil, fmt.Errorf("price reconciliation worked time for client %d: %w", key.clientID, err)
+		} else if amount.WorkedCents, err = money.AddCents(amount.WorkedCents, workedCents); err != nil {
+			return nil, err
+		}
+		if notBilledCents, err := PriceCents(notBilled, line.rate); err != nil {
+			return nil, fmt.Errorf("price reconciliation unbilled time for client %d: %w", key.clientID, err)
+		} else if amount.NotBilledCents, err = money.AddCents(amount.NotBilledCents, notBilledCents); err != nil {
+			return nil, err
+		}
+	}
+
 	billedRows, err := d.sql.QueryContext(ctx,
-		`SELECT i.client_name, COALESCE(SUM(l.seconds), 0)
+		`SELECT i.client_name, COALESCE(NULLIF(i.currency, ''), 'RUB'), COALESCE(SUM(l.seconds), 0), COALESCE(SUM(l.amount_cents), 0)
 		   FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id
 		  WHERE i.team_id = ? AND i.status NOT IN ('draft', 'void') AND i.period_start < ? AND i.period_end > ?
-		  GROUP BY i.client_name`,
+		  GROUP BY i.client_name, COALESCE(NULLIF(i.currency, ''), 'RUB')`,
 		query.TeamID, FormatTime(query.Until), FormatTime(query.From))
 	if err != nil {
 		return nil, fmt.Errorf("read invoice lines for the reconciliation: %w", err)
 	}
 	defer billedRows.Close()
 	for billedRows.Next() {
-		var name string
-		var seconds int64
-		if err := billedRows.Scan(&name, &seconds); err != nil {
+		var name, currency string
+		var seconds, cents int64
+		if err := billedRows.Scan(&name, &currency, &seconds, &cents); err != nil {
 			return nil, err
 		}
-		for _, client := range byID {
-			if strings.EqualFold(client.ClientName, name) {
-				total, err := money.AddInt(client.BilledSeconds, int(seconds))
-				if err != nil {
-					return nil, fmt.Errorf("sum billed time: %w", err)
-				}
-				client.BilledSeconds = total
+		for id, client := range byID {
+			if !strings.EqualFold(client.ClientName, name) {
+				continue
 			}
+			billedSeconds, err := money.AddInt(client.BilledSeconds, int(seconds))
+			if err != nil {
+				return nil, fmt.Errorf("sum reconciliation billed time: %w", err)
+			}
+			client.BilledSeconds = billedSeconds
+			amount := amountFor(id, currency)
+			total, err := money.AddCents(amount.BilledCents, int(cents))
+			if err != nil {
+				return nil, fmt.Errorf("sum reconciliation billed money: %w", err)
+			}
+			amount.BilledCents = total
 		}
 	}
 	if err := billedRows.Err(); err != nil {
@@ -116,11 +213,15 @@ func (d *DB) ReconcileClients(ctx context.Context, query appmodel.ReconcileQuery
 	}
 
 	out := make([]appmodel.ClientReconciliation, 0, len(byID))
-	for _, client := range byID {
+	for id, client := range byID {
 		client.DiffSeconds = client.WorkedSeconds - client.BilledSeconds - client.NotBilledSeconds
 		if client.WorkedSeconds == 0 && client.BilledSeconds == 0 {
 			continue
 		}
+		for _, amount := range amounts[id] {
+			client.Amounts = append(client.Amounts, *amount)
+		}
+		sort.Slice(client.Amounts, func(i, j int) bool { return client.Amounts[i].Currency < client.Amounts[j].Currency })
 		out = append(out, *client)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ClientName < out[j].ClientName })
