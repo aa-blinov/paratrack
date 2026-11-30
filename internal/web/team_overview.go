@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"time"
@@ -93,17 +94,22 @@ func (s *Server) overviewOf(r *http.Request, now time.Time) (*overviewView, erro
 	return view, nil
 }
 
-// loadMark names a person's week as overloaded (more planned than the time available) or
-// idle (neither the plan nor the fact reaches half of it) and says nothing in between.
-// Reading the plan alone printed «простой» beside 37 h 44 min of tracked time out of 40.
+// loadMark names a person's week in one cell: the share of their available time
+// that the plan or the fact takes, and a word when that share leaves the
+// middle. A cell that said nothing read as "no data" beside a person at 96 %,
+// and one at 100 % got the same empty cell as one at 40 %: a bare word names
+// the exception, a percentage names the state.
 func loadMark(lang i18n.Lang, planned, tracked, available int) string {
-	switch {
-	case available <= 0:
+	if available <= 0 {
 		return ""
-	case planned > available:
-		return i18n.T(lang, "overview.overload")
-	case max(planned, tracked)*2 < available:
-		return i18n.T(lang, "overview.idle")
 	}
-	return ""
+	used := max(planned, tracked)
+	share := used * 100 / available
+	switch {
+	case used > available:
+		return fmt.Sprintf("%s, %d%%", i18n.T(lang, "overview.overload"), share)
+	case used*2 < available:
+		return fmt.Sprintf("%s, %d%%", i18n.T(lang, "overview.idle"), share)
+	}
+	return fmt.Sprintf("%d%%", share)
 }

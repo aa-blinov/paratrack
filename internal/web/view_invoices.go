@@ -46,7 +46,7 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 		case "sent":
 			outstanding[inv.Currency] += item.TotalCents - item.PaidCents
 		}
-		data.Items = append(data.Items, invoiceSummary{
+		summary := invoiceSummary{
 			ID: inv.ID, Number: inv.Number, Client: inv.ClientName, Status: inv.Status,
 			Total: moneyL(resolveLang(r), item.TotalCents, inv.Currency),
 			Hours: fmtHoursL(resolveLang(r), item.TotalHoursHundredths),
@@ -54,13 +54,19 @@ func (s *Server) buildInvoicesPage(r *http.Request) (invoicesPage, error) {
 			// read in the workspace zone, not in the UTC of the stored value.
 			Period: periodSpan(resolveLang(r), fmtDay(resolveLang(r), inv.PeriodStart.In(userLoc(r))),
 				fmtDay(resolveLang(r), inv.PeriodEnd.In(userLoc(r)).AddDate(0, 0, -1))),
-			Due: invoiceDueLabel(resolveLang(r), inv.DueDate), Overdue: invoiceOverdue(inv.Status, inv.DueDate, today),
+			Due: invoiceDueLabel(resolveLang(r), inv.DueDate), Overdue: invoiceCalledLate(inv.Status, inv.DueDate, inv.IssuedOn, today),
 			// The day the document was issued, not the day its draft was made:
 			// the register filters on this and a draft has none.
 			Issued:      inv.IssuedOn,
 			IssuedLabel: issuedDayLabel(resolveLang(r), inv.IssuedOn),
 			Partial:     partialLabel(resolveLang(r), item),
-		})
+			Currency:    inv.Currency,
+		}
+		// What a sent document still owes; nothing else is owed yet.
+		if inv.Status == "sent" {
+			summary.OutstandingCents = item.TotalCents - item.PaidCents
+		}
+		data.Items = append(data.Items, summary)
 	}
 	data.Outstanding = moneyByCurrency(resolveLang(r), outstanding)
 	data.Paid = moneyByCurrency(resolveLang(r), paid)

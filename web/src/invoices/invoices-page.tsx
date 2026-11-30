@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { DisclosureSection } from "@/components/disclosure-section"
+import { formatMoney } from "@/lib/money"
 import { translate as t } from "@/i18n"
 import type { InvoiceDetailData, InvoicesData } from "@/dashboard/types"
 import { DateField } from "@/components/date-field"
@@ -113,7 +114,20 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
   const [issuedFrom, setIssuedFrom] = React.useState("")
   const [issuedTo, setIssuedTo] = React.useState("")
   const [unpaidOnly, setUnpaidOnly] = React.useState(false)
+  const filtered = statusFilter !== "all" || Boolean(issuedFrom) || Boolean(issuedTo) || unpaidOnly
   const visible = filterInvoices(data.Items, { status: statusFilter, issuedFrom, issuedTo, unpaidOnly })
+  // The footer is part of the table: it names what the rows above it still owe.
+  // Unfiltered it is the server's own figure; filtered, the rows decide, because
+  // a total of every invoice under one visible row is a number nobody can check.
+  const visibleOwed = (() => {
+    const byCurrency = new Map<string, number>()
+    for (const item of visible) {
+      if (item.OutstandingCents > 0) byCurrency.set(item.Currency, (byCurrency.get(item.Currency) || 0) + item.OutstandingCents)
+    }
+    return [...byCurrency.entries()].map(([currency, cents]) => formatMoney(cents, currency, lang)).join(", ")
+  })()
+  const owed = filtered ? visibleOwed : data.Outstanding
+  const hasOwed = filtered ? visibleOwed !== "" : data.HasOutstanding
   // A period with unapproved billable time asks the manager first (FIN-12). The
   // server checks again when the form posts, so this only decides whether to ask.
   const unapprovedChecked = React.useRef(false)
@@ -217,7 +231,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
       <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm"><Checkbox checked={unpaidOnly} onCheckedChange={value => setUnpaidOnly(value === true)} />{t(lang, "inv.filterUnpaid")}</label>
     </div> : null}
     {visible.length ? <Card><CardHeader><CardTitle>{t(lang, "inv.list")}</CardTitle></CardHeader><CardContent>
-      <div className="grid gap-3 sm:hidden">{visible.map(item => <article key={item.ID} className="grid gap-2 border-b pb-3 last:border-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-2"><a href={`/invoices/${item.ID}`} className="py-1 font-mono font-medium underline-offset-4 hover:underline">{item.Number}</a><InvoiceStatus lang={lang} status={item.Status} /></div><p className="font-medium">{item.Client}</p><p className="text-xs text-muted-foreground">{item.Period}</p>{item.IssuedLabel && <p className="text-xs text-muted-foreground">{t(lang, "inv.issuedOn")}: {item.IssuedLabel}</p>}{item.Partial && <p className="text-xs text-muted-foreground">{item.Partial}</p>}{item.Overdue && <p className="text-xs text-destructive">{t(lang, "inv.overdueOn", item.Due)}</p>}<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{item.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.amount")}</dt><dd className="font-mono tabular-nums">{item.Total}</dd></div></dl></article>)}</div>{data.HasOutstanding ? <p className="flex items-baseline justify-between gap-2 border-t pt-3 text-sm font-semibold sm:hidden"><span className="text-xs text-muted-foreground">{t(lang, "inv.outstanding")}</span><span className="font-mono tabular-nums">{data.Outstanding}</span></p> : null}
+      <div className="grid gap-3 sm:hidden">{visible.map(item => <article key={item.ID} className="grid gap-2 border-b pb-3 last:border-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-2"><a href={`/invoices/${item.ID}`} className="py-1 font-mono font-medium underline-offset-4 hover:underline">{item.Number}</a><InvoiceStatus lang={lang} status={item.Status} /></div><p className="font-medium">{item.Client}</p><p className="text-xs text-muted-foreground">{item.Period}</p>{item.IssuedLabel && <p className="text-xs text-muted-foreground">{t(lang, "inv.issuedOn")}: {item.IssuedLabel}</p>}{item.Partial && <p className="text-xs text-muted-foreground">{item.Partial}</p>}{item.Overdue && <p className="text-xs text-destructive">{t(lang, "inv.overdueOn", item.Due)}</p>}<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.hours")}</dt><dd className="font-mono tabular-nums">{item.Hours}</dd></div><div><dt className="text-xs text-muted-foreground">{t(lang, "inv.amount")}</dt><dd className="font-mono tabular-nums">{item.Total}</dd></div></dl></article>)}</div>{hasOwed ? <p className="flex items-baseline justify-between gap-2 border-t pt-3 text-sm font-semibold sm:hidden"><span className="text-xs text-muted-foreground">{t(lang, "inv.outstanding")}</span><span className="font-mono tabular-nums">{owed}</span></p> : null}
       <div className="hidden overflow-x-auto sm:block"><Table>
         <TableHeader><TableRow><TableHead>{t(lang, "inv.number")}</TableHead><TableHead>{t(lang, "inv.client")}</TableHead><TableHead>{t(lang, "inv.period")}</TableHead><TableHead>{t(lang, "inv.issued")}</TableHead><TableHead className="text-right">{t(lang, "inv.hours")}</TableHead><TableHead className="text-right">{t(lang, "inv.amount")}</TableHead><TableHead>{t(lang, "team.status")}</TableHead></TableRow></TableHeader>
         <TableBody>{visible.map(item => <TableRow key={item.ID}><TableCell><a href={`/invoices/${item.ID}`} className="whitespace-nowrap font-mono underline-offset-4 hover:underline">{item.Number}</a></TableCell><TableCell>{item.Client}</TableCell><TableCell className="whitespace-nowrap text-xs text-muted-foreground">{item.Period}</TableCell><TableCell className="whitespace-nowrap text-xs">{item.IssuedLabel || <span className="text-muted-foreground">{t(lang, "inv.draftNoDay")}</span>}</TableCell><TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{item.Hours}</TableCell><TableCell className="whitespace-nowrap text-right font-mono tabular-nums">{item.Total}</TableCell><TableCell><InvoiceStatus lang={lang} status={item.Status} />{item.Overdue && <p className="mt-1 text-xs text-destructive">{t(lang, "inv.overdueOn", item.Due)}</p>}{item.Partial && <p className="mt-1 text-xs text-muted-foreground">{item.Partial}</p>}</TableCell></TableRow>)}</TableBody>
@@ -225,7 +239,7 @@ export function InvoicesPage({ data }: { data: InvoicesData }) {
             nothing carried the sum, so "they say they paid 50 000" had no
             answer on this screen. Footer only when something is outstanding —
             a paid-up list does not need a reminder. */}
-        {data.HasOutstanding ? <TableFooter><TableRow className="border-t font-semibold"><TableCell colSpan={6}>{t(lang, "inv.outstanding")}</TableCell><TableCell className="whitespace-nowrap font-mono tabular-nums text-right">{data.Outstanding}</TableCell></TableRow></TableFooter> : null}
+        {hasOwed ? <TableFooter><TableRow className="border-t font-semibold"><TableCell colSpan={6}>{t(lang, "inv.outstanding")}</TableCell><TableCell className="whitespace-nowrap font-mono tabular-nums text-right">{owed}</TableCell></TableRow></TableFooter> : null}
       </Table>
       </div>
     </CardContent></Card> : data.Items.length ? <p className="text-sm text-muted-foreground">{t(lang, "inv.filterEmpty")}</p> : <Card><CardContent className="p-5">
@@ -427,7 +441,7 @@ export function InvoiceActPage({ data }: { data: InvoiceDetailData }) {
     <Card className="print:border-0"><CardContent className="grid gap-4 p-6">
       {invoice.Logo && <img src={invoice.Logo} alt="" width={192} height={48} className="h-12 w-48 self-start object-contain" />}
       <h1 className="type-page">{t(lang, "act.heading")} <span className="font-mono">{invoice.Number}</span></h1>
-      <p className="text-sm text-muted-foreground">{t(lang, "pdf.issued")} {invoice.IssuedLabel}, {t(lang, "inv.period")}: {invoice.PeriodLabel}</p>
+      <p className="text-sm text-muted-foreground">{t(lang, "pdf.issued")} {invoice.IssuedLabel}, {t(lang, "inv.period")}: {invoice.PeriodLabel}{invoice.DueLabel && `, ${t(lang, "inv.due")}: ${invoice.DueLabel}`}</p>
       <dl className="grid gap-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">{t(lang, "pdf.from")}</dt><dd className="font-medium">{seller}</dd>{invoice.SellerDetails && <dd className="mt-1 whitespace-pre-line">{invoice.SellerDetails}</dd>}</div><div><dt className="text-xs text-muted-foreground">{t(lang, "pdf.billedTo")}</dt><dd className="font-medium">{invoice.ClientName}</dd>{invoice.ClientDetails && <dd className="mt-1 whitespace-pre-line">{invoice.ClientDetails}</dd>}</div></dl>
       <InvoiceLineCards data={data} />
       <div className="hidden overflow-x-auto sm:block print:block"><Table className="doc-table"><TableHeader><TableRow><TableHead>{t(lang, "pdf.work")}</TableHead><TableHead className="text-right">{t(lang, "inv.hours")}</TableHead><TableHead className="text-right">{t(lang, "inv.rate")}</TableHead><TableHead className="text-right">{t(lang, "inv.amount")}</TableHead></TableRow></TableHeader><TableBody>{invoice.Lines.map((line, index) => <TableRow key={`${line.Label}-${index}`}><TableCell>{line.Label}</TableCell><TableCell className="whitespace-nowrap text-right font-mono">{line.Hours}</TableCell><TableCell className="whitespace-nowrap text-right font-mono">{line.Rate}</TableCell><TableCell className="whitespace-nowrap text-right font-mono">{line.Amount}</TableCell></TableRow>)}</TableBody><TableFooter><TableRow className="border-t font-semibold"><TableCell>{t(lang, "pdf.total")}</TableCell><TableCell className="text-right font-mono">{invoice.Hours}</TableCell><TableCell></TableCell><TableCell className="text-right font-mono">{invoice.Total}</TableCell></TableRow></TableFooter></Table></div>

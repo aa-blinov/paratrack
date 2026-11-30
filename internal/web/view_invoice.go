@@ -157,6 +157,12 @@ type invoiceSummary struct {
 	// IssuedLabel is that day as the list prints it.
 	IssuedLabel string
 	Partial     string
+	// OutstandingCents is what this invoice still owes, and Currency what it
+	// owes it in. The list's footer adds them up over the rows the filter
+	// left: a footer over every invoice while the table shows one row was a
+	// total nobody could reconcile with the table above it.
+	OutstandingCents int
+	Currency         string
 }
 
 type invoicesPage struct {
@@ -262,11 +268,11 @@ func (s *Server) invoiceVMFor(r *http.Request, id int64, includeStripeReadiness 
 		PaymentURL: inv.PaymentURL, Currency: inv.Currency, TeamID: inv.TeamID,
 		IssuedLabel:   fmtDate(lang, inv.CreatedAt.In(userLoc(r))),
 		IssuedISO:     inv.CreatedAt.In(userLoc(r)).Format("2006-01-02"),
-		SellerDetails: inv.SellerDetails, ClientDetails: inv.ClientDetails, VATNote: inv.VATNote,
+		SellerDetails: inv.SellerDetails, ClientDetails: inv.ClientDetails, VATNote: vatNoteOf(lang, inv.VATNote, inv.VATRate),
 		Contract:    inv.Contract,
 		ClientEmail: inv.ClientEmail, Receipt: inv.Receipt,
 		DueISO: inv.DueDate, DueLabel: invoiceDueLabel(lang, inv.DueDate),
-		Overdue: invoiceOverdue(inv.Status, inv.DueDate, userNow(r).Format("2006-01-02")),
+		Overdue: invoiceCalledLate(inv.Status, inv.DueDate, inv.IssuedOn, userNow(r).Format("2006-01-02")),
 	}
 	vm.DriftMessage = invoiceDriftMessage(lang, inv.Status, details.InvoicedSeconds, details.TrackedSeconds)
 	if inv.Status == "draft" && inv.ProjectID > 0 {
@@ -326,6 +332,28 @@ func (s *Server) invoiceVMFor(r *http.Request, id int64, includeStripeReadiness 
 // (FIN-07). A draft is not overdue: nothing has been asked of the client yet.
 func invoiceOverdue(status, due, today string) bool {
 	return due != "" && due < today && status != "draft" && status != "paid" && status != "void"
+}
+
+// invoiceCalledLate is invoiceOverdue with the issue day in hand: a document
+// whose due day falls before the day it was issued cannot already be late on
+// that day. The due day is still printed — it is the client's term — but the
+// red flag waits for a term that has actually passed.
+func invoiceCalledLate(status, due, issued, today string) bool {
+	if issued != "" && due != "" && due < issued {
+		return false
+	}
+	return invoiceOverdue(status, due, today)
+}
+
+// vatNoteOf is what the document says about VAT. A workspace that left the
+// note blank and carries no rate printed nothing at all, and a Russian invoice
+// without a VAT line comes back from the client's accountant: the absence is
+// read as an omission, not as "not taxed".
+func vatNoteOf(lang i18n.Lang, note string, rate int) string {
+	if strings.TrimSpace(note) != "" || rate > 0 {
+		return note
+	}
+	return i18n.T(lang, "inv.vatNone")
 }
 
 // invoiceDueLabel prints the due day with its year, or nothing when the

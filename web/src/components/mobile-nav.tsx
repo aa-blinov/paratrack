@@ -73,7 +73,11 @@ export function MobileNav({ shell }: { shell: AppSidebarShell }) {
             <Ellipsis aria-hidden="true" /><span>{t(lang, "nav.more")}</span>
           </button>
         </SheetTrigger>
-        <SheetContent side="bottom" className="mobile-nav-sheet">
+        {/* Focus goes to the panel, not to the first control in it: the body
+            scrolls, and Radix picking the first tabbable row put the ring on
+            the theme switch 700 px below the fold, where Enter flipped the
+            theme instead of following the first destination. */}
+        <SheetContent side="bottom" tabIndex={-1} className="mobile-nav-sheet" onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus() }}>
           <SheetHeader>
             <SheetTitle className="text-left">{t(lang, "nav.more")}</SheetTitle>
             <SheetDescription className="text-left text-sm text-muted-foreground">

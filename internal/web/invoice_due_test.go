@@ -29,6 +29,22 @@ func TestInvoiceOverdueNeedsSentUnpaidAndPastDue(t *testing.T) {
 	}
 }
 
+// A term that falls before the day the document was issued is the form's
+// mistake, not a late payment: an invoice issued on the 30th with a term of the
+// 20th was red the moment it was sent, and the client's accountant read it as a
+// reminder to pay a document they had just received.
+func TestATermBeforeTheIssueDayIsNotYetLate(t *testing.T) {
+	if invoiceCalledLate("sent", "2026-11-20", "2026-11-30", "2026-11-30") {
+		t.Error("issued on the 30th with a term of the 20th must not read as overdue on the 30th")
+	}
+	if !invoiceCalledLate("sent", "2026-11-20", "2026-10-01", "2026-11-30") {
+		t.Error("a term that passed after the document was issued is overdue")
+	}
+	if !invoiceCalledLate("sent", "2026-11-29", "", "2026-11-30") {
+		t.Error("without an issue day the due day alone decides")
+	}
+}
+
 // The due day is stored with the draft, read back on every invoice read, and
 // cleared by an empty value.
 func TestInvoiceDueDateIsStoredAndCleared(t *testing.T) {

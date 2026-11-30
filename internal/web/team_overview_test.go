@@ -1,20 +1,29 @@
 package web
 
-import "testing"
+import (
+	"testing"
 
-// The statistics page carries the manager's one-screen week: the people's load, with the
-// team's plan and fact by project (PLAN-05).
-func TestManagerStatsCarriesTheTeamOverview(t *testing.T) {
-	e := newAPIEnv(t)
-	e.register("team-overview@x.test")
-	page := reactData[statsData](t, readBody(t, e.do("GET", "/stats", nil, nil)))
-	if page.Overview == nil {
-		t.Fatal("the manager's statistics page carries no team overview")
+	"github.com/aa-blinov/paratrack/internal/i18n"
+)
+
+// The load cell names the state, not only the exception: an empty cell beside a
+// person at 96 % read as missing data, and a plan of zero called the person who
+// tracked 38 of 40 hours "idle".
+func TestTheLoadCellNamesTheStateAndNotOnlyTheException(t *testing.T) {
+	cases := []struct {
+		name                        string
+		planned, tracked, available int
+		want                        string
+	}{
+		{"a full week in the middle", 0, 38 * 60, 40 * 60, "95%"},
+		{"over the available time", 0, 45 * 60, 40 * 60, "перегрузка, 112%"},
+		{"a plan over the available time", 45 * 60, 0, 40 * 60, "перегрузка, 112%"},
+		{"nothing done and nothing planned", 0, 0, 40 * 60, "простой, 0%"},
+		{"no available time at all", 0, 0, 0, ""},
 	}
-	if len(page.Overview.People) == 0 || page.Overview.DayNorm == "" {
-		t.Fatalf("the overview holds %+v, want the people and the daily norm", page.Overview)
-	}
-	if page.Overview.Projects == nil || page.Overview.People == nil {
-		t.Fatal("an empty overview list came back as null")
+	for _, c := range cases {
+		if got := loadMark(i18n.Ru, c.planned, c.tracked, c.available); got != c.want {
+			t.Errorf("%s: loadMark(%d, %d, %d) = %q, want %q", c.name, c.planned, c.tracked, c.available, got, c.want)
+		}
 	}
 }

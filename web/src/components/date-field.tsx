@@ -181,6 +181,7 @@ function DateControl({ kind, fieldProps }: { kind: Kind; fieldProps: FieldProps 
   const [iso, setISO] = React.useState(defaultValue)
   const [text, setText] = React.useState(() => show(defaultValue, lang))
   const [broken, setBroken] = React.useState(false)
+  const describedBy = `${id || name || "date-field"}-broken`
 
   // The card paints with overflow-hidden, so a grid rendered inside it loses
   // its bottom half. It goes on the React root instead and is placed against
@@ -283,6 +284,10 @@ function DateControl({ kind, fieldProps }: { kind: Kind; fieldProps: FieldProps 
     <input type="hidden" name={name} value={iso} disabled={disabled} />
     {/* The calendar is a trailing icon inside the field, not a second control beside it:
         a round button next to a 12dp field read as two objects. */}
+    // The message under the field is the point: a red border alone says
+    // "something is wrong" to a sighted reader and nothing at all to a screen
+    // reader, and the field submits nothing while it is broken.
+    <div className="grid min-w-0 gap-1">
     <div className="relative flex min-w-0 items-center">
       <Input
         id={id}
@@ -295,6 +300,7 @@ function DateControl({ kind, fieldProps }: { kind: Kind; fieldProps: FieldProps 
         disabled={disabled}
         aria-label={ariaLabel}
         aria-invalid={broken || undefined}
+        aria-describedby={broken ? describedBy : undefined}
         data-date-input={name || id || ""}
         value={text}
         style={style}
@@ -341,6 +347,8 @@ function DateControl({ kind, fieldProps }: { kind: Kind; fieldProps: FieldProps 
       >
         <CalendarDays aria-hidden="true" className="size-4" />
       </Button>
+    </div>
+    {broken && <p id={describedBy} role="alert" className="text-xs text-destructive">{t(lang, kind === "date" ? "date.broken" : "date.brokenTime")}</p>}
     </div>
     {open && anchor && portalRoot && createPortal(
       <div ref={panel} className="fixed z-50" style={{ top: anchor.top, left: anchor.left }}>

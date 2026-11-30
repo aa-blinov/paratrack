@@ -780,6 +780,9 @@ export interface InvoiceSummary {
   Issued: string
   IssuedLabel: string
   Partial: string
+  /** What this document still owes, in cents, and in which currency (FIN-08). */
+  OutstandingCents: number
+  Currency: string
 }
 
 export interface InvoiceProjectOption {
