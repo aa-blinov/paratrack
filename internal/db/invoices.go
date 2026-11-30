@@ -43,12 +43,22 @@ func (d *DB) CreateInvoice(ctx context.Context, request appmodel.InvoiceCreateRe
 		return Invoice{}, err
 	}
 
+	// The document stands on its own here too: the buyer's реквизиты and the
+	// agreement come from the card, as they do on the form's own path.
+	var cardDetails, cardContract string
+	if name := strings.TrimSpace(clientName); name != "" {
+		err := tx.QueryRowContext(ctx, `SELECT details, contract FROM clients WHERE team_id = ? AND name = ?`, teamID, name).Scan(&cardDetails, &cardContract)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return Invoice{}, fmt.Errorf("read the client card: %w", err)
+		}
+	}
 	now := FormatTime(d.currentTime().UTC())
 	var invID int64
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO invoices (team_id, number, client_name, period_start, period_end, status, notes, currency, created_at)
-		 VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?) RETURNING id`,
-		teamID, number, clientName, FormatTime(start), FormatTime(end), notes, currency, now).Scan(&invID)
+		`INSERT INTO invoices (team_id, number, client_name, period_start, period_end, status, notes, currency, created_at, client_details, contract)
+		 VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?) RETURNING id`,
+		teamID, number, clientName, FormatTime(start), FormatTime(end), notes, currency, now,
+		strings.TrimSpace(cardDetails), strings.TrimSpace(cardContract)).Scan(&invID)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return Invoice{}, ErrDuplicate
@@ -309,6 +319,26 @@ func (d *DB) CreateInvoiceDraft(ctx context.Context, request appmodel.InvoiceDra
 		}
 		if entity.Contract != "" {
 			options.Contract = entity.Contract
+		}
+	}
+	// The document has to stand on its own: a buyer reads it months later, and
+	// the реквизиты and the agreement in it come from the client's card when
+	// the form left them empty. Measured on the stand: the card held the ИНН,
+	// the КПП and the contract, and the invoice printed none of them, so the
+	// accountant could not post it.
+	if name := strings.TrimSpace(clientName); name != "" {
+		var cardDetails, cardContract string
+		err := tx.QueryRowContext(ctx,
+			`SELECT details, contract FROM clients WHERE team_id = ? AND name = ?`,
+			teamID, name).Scan(&cardDetails, &cardContract)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return Invoice{}, nil, fmt.Errorf("read the client card: %w", err)
+		}
+		if strings.TrimSpace(options.ClientDetails) == "" {
+			options.ClientDetails = strings.TrimSpace(cardDetails)
+		}
+		if strings.TrimSpace(options.Contract) == "" {
+			options.Contract = strings.TrimSpace(cardContract)
 		}
 	}
 	createdAt := FormatTime(now.UTC())

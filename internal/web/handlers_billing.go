@@ -243,7 +243,7 @@ func editRowsVM(rows []appmodel.SessionEditRow, loc *time.Location, hidePeople b
 // one row each, for one client and a period of invoice dates in the viewer's zone (FIN-05).
 func (s *Server) handleInvoicesExportCSV(w http.ResponseWriter, r *http.Request) {
 	loc := userLoc(r)
-	query := appmodel.InvoiceExportQuery{TeamID: teamID(r), Client: strings.TrimSpace(r.URL.Query().Get("export_client"))}
+	query := appmodel.InvoiceExportQuery{TeamID: teamID(r), Client: strings.TrimSpace(r.URL.Query().Get("export_client")), Zone: loc}
 	query.ClientProjects = s.clientCardProjects(r, query.Client)
 	valid := true
 	if value := r.URL.Query().Get("export_from"); value != "" {
@@ -608,7 +608,7 @@ func (s *Server) invoiceLoadError(w http.ResponseWriter, r *http.Request, err er
 // client, in the same dialects as the invoice export (?format=excel for 1С).
 func (s *Server) handlePaymentLedgerCSV(w http.ResponseWriter, r *http.Request) {
 	loc := userLoc(r)
-	query := appmodel.InvoiceExportQuery{TeamID: teamID(r), Client: strings.TrimSpace(r.URL.Query().Get("export_client"))}
+	query := appmodel.InvoiceExportQuery{TeamID: teamID(r), Client: strings.TrimSpace(r.URL.Query().Get("export_client")), Zone: loc}
 	query.ClientProjects = s.clientCardProjects(r, query.Client)
 	valid := true
 	if value := r.URL.Query().Get("export_from"); value != "" {

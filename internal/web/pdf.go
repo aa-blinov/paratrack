@@ -317,6 +317,16 @@ func renderDocPDF(inv invoiceVM, teamName string, lang i18n.Lang, act bool) ([]b
 		pdf.SetFont("Inter", "", 9)
 		pdf.MultiCell(0, 5, T("inv.receipt")+": "+inv.Receipt, "", "L", false)
 	}
+	// What this document took from the client's prepaid package, stated on the
+	// document: the screen said «списано 8 ч, осталось 32 ч» and the PDF said
+	// nothing, so the buyer asked where their prepaid hours went.
+	if inv.PackageDrawnLabel != "" && !act {
+		pdf.SetFont("Inter", "", 9)
+		label := T("inv.packageDrawn")
+		label = strings.Replace(label, "%s", inv.PackageDrawnLabel, 1)
+		label = strings.Replace(label, "%s", inv.PackageLeftLabel, 1)
+		pdf.MultiCell(0, 5, label, "", "L", false)
+	}
 	if act {
 		pdf.Ln(6)
 		pdf.SetFont("Inter", "", 9)

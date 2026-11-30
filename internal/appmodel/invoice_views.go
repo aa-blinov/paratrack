@@ -168,6 +168,10 @@ type InvoiceExportQuery struct {
 	ClientProjects []int64
 	From           time.Time
 	To             time.Time
+	// Zone is where the period of each document reads its days: a period that
+	// starts at local midnight is stored as the previous evening in UTC, and the
+	// export has to print the day the document prints, not the stored instant.
+	Zone *time.Location
 }
 
 // InvoiceExportLine is one line of an issued invoice, as the accountant's export lists it.

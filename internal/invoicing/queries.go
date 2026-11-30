@@ -65,8 +65,13 @@ func (s *Service) ExportLines(ctx context.Context, query appmodel.InvoiceExportQ
 				Currency: currency, UnapprovedWeeks: inv.UnapprovedWeeks,
 				ClientINN: buyer.INN, ClientKPP: buyer.KPP, Contract: inv.Contract,
 				SellerINN: seller.INN, SellerKPP: seller.KPP,
-				PeriodFrom: dayString(inv.PeriodStart), PeriodTo: dayString(inv.PeriodEnd),
-				VATRate: inv.VATRate,
+				// The document prints its period in the workspace's zone and its
+				// last day is the day before the stored end (a half-open range).
+				// The export used the stored instants as they are, so a workspace at
+				// +05 exported «с 15.11» for a document that says «16 ноя по 22 ноя».
+				PeriodFrom: dayStringIn(inv.PeriodStart, query.Zone),
+				PeriodTo:   dayStringIn(inv.PeriodEnd.AddDate(0, 0, -1), query.Zone),
+				VATRate:    inv.VATRate,
 			})
 		}
 	}
@@ -412,4 +417,17 @@ func dayString(day time.Time) string {
 		return ""
 	}
 	return day.Format("2006-01-02")
+}
+
+// dayStringIn writes the day as it reads in the workspace's zone: a period that
+// starts at local midnight is stored as the evening before in UTC, and the two
+// must not disagree between the document and the file.
+func dayStringIn(day time.Time, loc *time.Location) string {
+	if day.IsZero() {
+		return ""
+	}
+	if loc == nil {
+		return dayString(day)
+	}
+	return day.In(loc).Format("2006-01-02")
 }
