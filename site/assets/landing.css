@@ -59,7 +59,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 .shot-link { display: block; cursor: zoom-in; border-radius: var(--radius); }
-.shot-link img { transition: border-color 150ms ease; }
+.shot-link img { width: 100%; height: auto; transition: border-color 150ms ease; }
 .shot-link:hover img { border-color: var(--violet); }
 a:hover { text-decoration-color: var(--violet); }
 button { font: inherit; }
