@@ -120,9 +120,6 @@
   запуске импорта, требование `CanManage`
 - `internal/db/imports.go:116-163,182-189` — создание активностей и вставка
   сессий без `project_id`
-- `internal/web/templates/import.html` — серверный вариант той же формы
-- `internal/web/static/js/app-import-form.js` — подключаемый скрипт формы
-  (11 строк, кликов не добавляет)
 - `internal/i18n/dict/ru.json` — строки `imp.*`; `inv.from` / `inv.to` = «С» / «По»
 - `web/src/components/app-sidebar.tsx:50` — пункт меню «Импорт» и его иконка
 - Проверка в браузере: `http://127.0.0.1:8899/import`, `/import/preview`,

@@ -1,119 +1,146 @@
-// The landing's live ledger: a small copy of the app's running list
-// (pause, only this one, stop) whose minutes flow into the week timesheet
-// and the invoice draft below, with the app's money rule: hours rounded
-// to 0.01 h (36 s), amount = hours × rate per line. The page is
-// English, so the words a reader sees here are the page's words too.
+// The landing's job ticket: working timers, their union, and the invoice
+// those same minutes produce. Demonstration data only; no request leaves the page.
 (function () {
-  const RATE = 350000; // 3 500,00 ₽ in kopecks
-  const rows = [...document.querySelectorAll("#ledger .row")];
+  'use strict';
+
+  const RATE = 350000; // 3 500 ₽ in kopecks
+  const rows = Array.from(document.querySelectorAll('.timer-row'));
   if (!rows.length) return;
+
+  const now = () => Math.floor(Date.now() / 1000) * 1000;
   const state = {};
-  rows.forEach((r) => (state[r.dataset.id] = { sec: +r.dataset.sec, run: true, stopped: false }));
-
-  const pad = (n) => String(n).padStart(2, "0");
-  const clock = (s) => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-  const dur = (s) => {
-    const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60;
-    return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`;
-  };
-  const hundredths = (s) => Math.round(s / 36); // 0.01 h = 36 s, half up
-  const hours = (h) => (h / 100).toFixed(2);
-  const money = (k) => {
-    const [r, c] = (k / 100).toFixed(2).split(".");
-    return r.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + c + " ₽";
-  };
-
-  // Today's column in the week (Mon..Fri; a weekend lands on Friday).
-  const dow = (new Date().getDay() + 6) % 7;
-  const todayCol = Math.min(dow, 4) + 1; // cell index after the name
-  const week = document.getElementById("week");
-  const head = week?.querySelectorAll("thead th")[todayCol];
-  if (head) { head.classList.add("is-today"); head.insertAdjacentHTML("beforeend", "<small>today</small>"); }
-  // On a phone only the name, today and the total stay visible.
-  week?.querySelectorAll("tr").forEach((tr) => {
-    [...tr.children].forEach((cell, i) => { if (i >= 1 && i <= 5 && i !== todayCol) cell.classList.add("off"); });
-  });
-  const NIL = document.querySelector("#week .icon.nil")?.outerHTML || "";
-  const cellMin = (td) => (/^\d+$/.test(td.textContent.trim()) ? +td.textContent.trim() : 0);
-  const base = {}; // each row's seconds outside the live cell
-  week?.querySelectorAll("tbody tr[data-row]").forEach((tr) => {
-    const id = tr.dataset.row, tds = tr.querySelectorAll("td");
-    let sum = 0;
-    for (let i = 1; i <= 5; i++) if (i !== todayCol || !state[id]) sum += cellMin(tds[i]);
-    base[id] = sum * 60;
-    if (state[id]) tds[todayCol].classList.add("live");
+  const started = now();
+  rows.forEach(function (row) {
+    state[row.dataset.id] = {
+      segments: [[started - Number(row.dataset.seconds) * 1000, started]],
+      running: true,
+      stopped: false
+    };
   });
 
-  function render() {
-    let total = 0, running = 0, paused = 0;
-    rows.forEach((r) => {
-      const s = state[r.dataset.id];
-      r.querySelector(".clock").textContent = clock(s.sec);
-      r.classList.toggle("paused", !s.run && !s.stopped);
-      r.classList.toggle("stopped", s.stopped);
-      r.querySelector(".st").textContent = s.stopped ? "Stopped" : s.run ? "Running" : "Paused";
-      const t = r.querySelector('[data-act="toggle"]');
-      t.querySelector("span").textContent = s.run ? "Pause" : "Resume";
-      t.querySelector("use").setAttribute("href", t.querySelector("use").getAttribute("href").replace(/#i-\w+/, s.run ? "#i-pause" : "#i-play"));
-      total += s.sec;
-      if (!s.stopped) s.run ? running++ : paused++;
+  const pad = function (n) { return String(n).padStart(2, '0'); };
+  const clock = function (seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    return Math.floor(s / 3600) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+  };
+  const totalSeconds = function (item, at) {
+    let total = 0;
+    item.segments.forEach(function (segment, index) {
+      const end = item.running && index === item.segments.length - 1 ? at : segment[1];
+      total += Math.max(0, end - segment[0]);
     });
-    document.getElementById("t-total").textContent = clock(total);
-    document.getElementById("t-running").textContent = running;
-    document.getElementById("t-paused").textContent = paused;
+    return Math.floor(total / 1000);
+  };
+  const money = function (kopecks) {
+    const value = (kopecks / 100).toFixed(2).split('.');
+    return value[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + value[1] + ' ₽';
+  };
+  const hoursText = function (hundredths) { return (hundredths / 100).toFixed(2).replace('.', ','); };
 
-    // Week: whole minutes everywhere (today's live cell rounds to the
-    // nearest minute), so rows, columns and the week total add up exactly.
-    const colMin = [0, 0, 0, 0, 0, 0];
-    let weekMin = 0;
-    week?.querySelectorAll("tbody tr[data-row]").forEach((tr) => {
-      const id = tr.dataset.row, tds = tr.querySelectorAll("td");
-      if (state[id]) tds[todayCol].textContent = Math.round(state[id].sec / 60);
-      let rowMin = 0;
-      for (let i = 1; i <= 5; i++) { const m = cellMin(tds[i]); colMin[i] += m; rowMin += m; }
-      weekMin += rowMin;
-      tr.querySelector("[data-sum]").textContent = dur(rowMin * 60);
-    });
-    const foot = week?.querySelectorAll("tfoot td");
-    if (foot) {
-      for (let i = 1; i <= 5; i++) foot[i].innerHTML = colMin[i] ? String(colMin[i]) : NIL;
-      document.getElementById("week-total").textContent = dur(weekMin * 60);
-    }
-
-    // Invoice draft: one line per activity, priced from rounded hours.
-    let invH = 0, invK = 0;
-    document.querySelectorAll("#invoice tr[data-line]").forEach((tr) => {
-      const id = tr.dataset.line;
-      const sec = base[id] + (state[id] ? state[id].sec : 0);
-      const h = hundredths(sec), k = Math.round((h * RATE) / 100);
-      const tds = tr.querySelectorAll("td");
-      tds[1].textContent = hours(h);
-      tds[2].textContent = money(k);
-      invH += h; invK += k;
-    });
-    document.getElementById("inv-h").textContent = hours(invH);
-    document.getElementById("inv-sum").textContent = money(invK);
-  }
-
-  document.getElementById("ledger").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.all === "pause") {
-      Object.values(state).forEach((s) => (s.run = false));
-    } else {
-      const id = b.closest(".row").dataset.id, s = state[id];
-      if (b.dataset.act === "toggle") s.run = !s.run;
-      if (b.dataset.act === "stop") { s.run = false; s.stopped = true; }
-      if (b.dataset.act === "focus") {
-        Object.entries(state).forEach(([k, o]) => { if (!o.stopped) o.run = k === id; });
+  function unionSeconds(intervals) {
+    if (!intervals.length) return 0;
+    intervals.sort(function (a, b) { return a[0] - b[0]; });
+    let start = intervals[0][0];
+    let end = intervals[0][1];
+    let total = 0;
+    for (let i = 1; i < intervals.length; i++) {
+      if (intervals[i][0] <= end) {
+        end = Math.max(end, intervals[i][1]);
+      } else {
+        total += end - start;
+        start = intervals[i][0];
+        end = intervals[i][1];
       }
     }
+    return total + end - start;
+  }
+
+  function pause(item, at) {
+    if (!item.running || item.stopped) return;
+    item.segments[item.segments.length - 1][1] = at;
+    item.running = false;
+  }
+
+  function resume(item, at) {
+    if (item.running || item.stopped) return;
+    item.segments.push([at, at]);
+    item.running = true;
+  }
+
+  function render() {
+    const at = now();
+    const intervals = [];
+    let running = 0;
+    let sum = 0;
+
+    rows.forEach(function (row) {
+      const item = state[row.dataset.id];
+      const seconds = totalSeconds(item, at);
+      item.segments.forEach(function (segment, index) {
+        intervals.push(item.running && index === item.segments.length - 1 ? [segment[0], at] : segment.slice());
+      });
+      sum += seconds;
+      if (item.running) running++;
+
+      row.classList.toggle('is-paused', !item.running && !item.stopped);
+      row.classList.toggle('is-stopped', item.stopped);
+      row.querySelector('.timer-clock').textContent = clock(seconds);
+      row.querySelector('.timer-state').textContent = item.stopped ? 'стоп' : item.running ? 'идёт' : 'пауза';
+      const toggle = row.querySelector('[data-action="toggle"]');
+      toggle.textContent = item.running ? 'Пауза' : 'Продолжить';
+      toggle.disabled = item.stopped;
+      row.querySelector('[data-action="focus"]').disabled = item.stopped;
+      row.querySelector('[data-action="stop"]').disabled = item.stopped;
+    });
+
+    const union = Math.floor(unionSeconds(intervals) / 1000);
+    document.getElementById('running-count').textContent = running;
+    document.getElementById('sum-seconds').textContent = clock(sum);
+    document.getElementById('union-seconds').textContent = clock(union);
+    document.getElementById('overlap-seconds').textContent = clock(Math.max(0, sum - union));
+
+    let invoiceHundredths = 0;
+    let invoiceKopecks = 0;
+    document.querySelectorAll('[data-line]').forEach(function (row) {
+      const id = row.dataset.line;
+      const seconds = totalSeconds(state[id], at);
+      const hundredths = Math.round(seconds / 36);
+      const kopecks = Math.round(hundredths * RATE / 100);
+      row.querySelectorAll('td')[1].textContent = hoursText(hundredths);
+      row.querySelectorAll('td')[2].textContent = money(kopecks);
+      invoiceHundredths += hundredths;
+      invoiceKopecks += kopecks;
+    });
+    document.getElementById('invoice-hours').textContent = hoursText(invoiceHundredths);
+    document.getElementById('invoice-total').textContent = money(invoiceKopecks);
+  }
+
+  document.getElementById('timer-list').addEventListener('click', function (event) {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const row = button.closest('.timer-row');
+    const item = state[row.dataset.id];
+    const at = now();
+    if (button.dataset.action === 'toggle') {
+      item.running ? pause(item, at) : resume(item, at);
+    } else if (button.dataset.action === 'stop') {
+      pause(item, at);
+      item.stopped = true;
+    } else if (button.dataset.action === 'focus') {
+      Object.keys(state).forEach(function (id) {
+        if (id === row.dataset.id) resume(state[id], at);
+        else pause(state[id], at);
+      });
+    }
+    render();
+  });
+
+  document.querySelector('[data-action="pause-all"]').addEventListener('click', function () {
+    const at = now();
+    Object.keys(state).forEach(function (id) { pause(state[id], at); });
     render();
   });
 
   render();
-  setInterval(() => {
-    Object.values(state).forEach((s) => { if (s.run) s.sec++; });
-    render();
-  }, 1000);
+  window.setInterval(render, 1000);
 })();

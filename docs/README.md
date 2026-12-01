@@ -13,6 +13,10 @@ works on the product. The documents of the house standard are in English.
 | [screens/](screens/) | One document per screen: what it is for, who comes to it, and what gets in the way. |
 | [JOURNEY.md](JOURNEY.md) | The map of the web interface: where a person lands, and what happens in a section that is switched off. |
 | [MOVING.md](MOVING.md) | How to export a workspace and open it somewhere else. |
+| [DOCUMENT_EXCHANGE.md](DOCUMENT_EXCHANGE.md) | The deterministic 1C/EDO exchange package, its offline verifier and the external import/signing gates. |
+| [MCP.md](MCP.md) | The agent endpoint: protocol, tools, role limits and the human confirmation queue. |
+| [OPERATIONS.md](OPERATIONS.md) | Backups, monitoring and the live-provider checks that remain operational work. |
+| [PAYMENT.md](PAYMENT.md) | How the hosted service is invoiced and paid today, including the exchange-package boundary. |
 | [QA.md](QA.md) | The CI gates, the browser checks and the manual passes. |
 | [backlog/](backlog/README.md) | The backlog, the priorities, and what each area is waiting for. |
 | [research/studio-interviews.md](research/studio-interviews.md) | The interview notes the product decisions are waiting on. |
@@ -24,8 +28,8 @@ works on the product. The documents of the house standard are in English.
 | [research/interviews-2026-11-audiences-run2/](research/interviews-2026-11-audiences-run2/README.md) | The same eight roles in other studios, after the client's billing period shipped: eight notes and a summary. Not field data. |
 | [research/interviews-2026-11-audiences-run3/](research/interviews-2026-11-audiences-run3/README.md) | The other side of the document: those who receive, post and check an invoice, after the contract and the two-day period shipped. Eight notes and a summary. Not field data. |
 | [research/interviews-2026-11-pricing/](research/interviews-2026-11-pricing/README.md) | The only series about money: eight buyers say what they pay now, what they would sign, and the price at which they leave. Eight notes and a summary. Not field data. |
+| [research/interviews-2026-12-verifiable/](research/interviews-2026-12-verifiable/README.md) | Eight synthetic roles, 127 evidenced claims, a deterministic validator and an independent audit. Not field data. |
 | [research/pricing-levers.md](research/pricing-levers.md) | What would let the price go up: the gates, the paid extras the interviews named, and the things that would not move the cheque. |
-| [PAYMENT.md](PAYMENT.md) | How a buyer pays today: the invoice, its act and the contract, with the dry run that proved the path. |
 | [integration-favicon-sources.md](integration-favicon-sources.md) | Where the bundled favicons of the marketplace come from. |
 | [screenshots/README.md](screenshots/README.md) | The screenshots of the application, and where each one came from. |
 | [index.html](../site/index.html) | The landing page. |
@@ -46,4 +50,6 @@ action.
 Changing the code: [architecture.md](architecture.md), then
 [../AGENTS.md](../AGENTS.md) for the traps.
 
-Before a release: [QA.md](QA.md).
+Before a release: [QA.md](QA.md). Before promising 1C/EDO compatibility:
+[DOCUMENT_EXCHANGE.md](DOCUMENT_EXCHANGE.md), because the real import and operator
+signing gates are external.

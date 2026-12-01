@@ -87,8 +87,6 @@
 
 ## Источники
 
-- `internal/web/templates/tags.html` — форма и список тегов на серверном
-  шаблоне
 - `web/src/tags/tags-page.tsx` — живая React-страница: форма создания,
   бейджи со счётчиком, кнопка удаления и диалог подтверждения
 - `internal/web/routes_api.go:33-35` — состав API тегов: только GET, POST,

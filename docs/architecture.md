@@ -6,10 +6,9 @@ application. PostgreSQL is the durable store. All current full-page routes mount
 React screens built from shadcn components. Go renders typed per-page and shell
 bootstrap data, and owns route handling, authorization, validation, persistence
 and business workflows. The React application renders the shared navigation,
-account/workspace controls, phone tab bar and screen content; Go templates
-remain as a fallback for non-React utility/error pages and targeted HTML
-fragments. HTMX and Alpine still handle selected fragment refreshes and browser
-behaviors.
+account/workspace controls, phone tab bar and screen content. Go templates remain
+for the base HTML shell, email letters and utility/error pages; there is no HTMX
+or Alpine runtime.
 
 `web/src/main.tsx` is the current React entrypoint. The dashboard loads data
 from the authenticated `GET /api/dashboard` endpoint; timer mutations reuse the
@@ -17,7 +16,8 @@ existing form endpoints and refresh that snapshot. The project list receives
 its server-built view model as bootstrap data, and its existing links continue
 to drive archive filtering and project navigation. The project creation form
 keeps its existing POST endpoint, and the project detail uses the same view
-model, keeps its existing manager-only edit/delete endpoints and timer links.
+model. Operational project edits and timer links are available to `CanPlan`
+(owner, admin or project manager); deletion and money fields remain manager-only.
 Goals bootstrap their server-rendered progress view, then refresh from the
 existing goals API every minute and keep manager mutations on the same API.
 Tags use the same create/delete API and refresh usage counts through its list
@@ -29,10 +29,13 @@ The timesheet and schedule use the existing week-grid models and cell update end
 clients request a JSON row-and-totals response after edits so the grid stays
 in sync without a full-page refresh; other callers still get the HTML fragment.
 Payroll list and detail screens keep their existing POST workflows for run
-creation, overlap confirmation, payment, printing and deletion.
+creation, overlap confirmation, payment, printing and deletion. The new-run
+form reads a selection preview before it submits the preview fingerprint;
+detail recalculation follows the same preview-then-confirm shape.
 Invoice list and detail screens keep existing invoice POST/PDF/email routes;
-the list also supports project-based client autofill and assigning unbilled
-activity before invoice creation.
+the list also supports project-based client autofill, assigning unbilled
+activity before invoice creation, incoming-payment batches and the exchange
+package download.
 The stats page keeps its URL-based period/person/project/tag filters and saved
 report forms. Inline session edits and tag operations use the existing session
 endpoints and refresh the current filtered view after each mutation.
@@ -47,31 +50,19 @@ Each screen loads its code as a separate bundle chunk.
 `web/src/components/ui` contains the shadcn-generated Radix primitives, styled
 to the existing Honest Ledger design. `web/src/shell/app-shell.tsx` renders the
 shared chrome from the typed shell portion of the page bootstrap. `make ui`
-builds both the legacy stylesheet and the React bundle into
-`internal/web/static`, which is embedded in the Go binary. The running-session
-minibar, PWA/offline coordination and targeted HTML fragments still use the
-legacy browser stack.
+builds the stylesheet and React bundles into `internal/web/static/ui/`, which
+`internal/web/static_assets.go` embeds in the Go binary. The running-session
+minibar and PWA/offline coordination are React modules under `web/src/`.
 
-`internal/web/static/js/app.js` is the browser entrypoint. Dedicated modules
-register the live timer/total and invoice-form Alpine components. A small
-synchronous bootstrap resolves theme and timezone before the page paints. The
-remaining behavior is split by responsibility: request and form handling,
-navigation and shortcuts, offline replay, export validation, loading feedback,
-PWA and push controls, phone navigation, ledger state, charts, theme, toast
-feedback, session editing and keyboard focus recovery. Offline coordination
-stays in `app-offline.js`; queue serialization, replay policy and banner DOM
-have separate modules. `app-time-format.js` exports the localized duration
-units shared by timers and charts, rather than exposing a browser global.
-Templates provide translated strings as escaped data attributes, while the
-architecture check keeps executable behavior out of HTML. The server-generated
-import map applies the same asset hash to every embedded JavaScript module.
-Tailwind scans the page templates and browser modules. The frontend check
-verifies those source declarations, import resolution, cycles and reachability
-from scripts loaded by the base template. It also checks that template `x-data`
-names have matching Alpine registrations, that browser modules do not publish mutable
-state on `window` or `globalThis`, and that every free identifier resolves
-through an import or an explicitly configured browser/vendor global. The same
-gate audits the npm dependency lockfile.
+`web/src/main.tsx` is the browser entrypoint for those bundles.
+`internal/web/static/js/app-bootstrap.js` applies the persisted theme and browser
+timezone before the page paints, and `offline-reload.js` reloads after an offline
+queue is replayed. The offline queue, replay policy and banner live in
+`web/src/offline/`. Screen behavior stays in React modules rather than inline
+template handlers. The architecture check rejects inline event expressions in
+templates, mutable state on `window` or `globalThis`, history in file and test
+names, and any new internal package that has not been classified. Tailwind v4
+scans the React sources through the Vite build.
 Offline replay uses an explicit method/path allowlist for timer, ledger,
 schedule, tag and goal mutations. Credential, integration, push-subscription and
 payment operations stay online-only, so their request bodies are never written
@@ -85,6 +76,8 @@ flowchart TD
   CLI[internal/cli: CLI adapter] --> CLIPORTS[internal/cliport: CLI ports]
   HTTP[internal/web: HTTP adapter] --> PORTS[HTTP consumer ports]
   HTTP --> OIDCPORT[internal/oidcport]
+  HTTP --> DOCUMENTFORMAT[internal/documentformat: exchange package and verifier]
+  CLI --> DOCUMENTFORMAT
   HTTP --> APPMODEL[internal/appmodel: application commands and results]
   ROOT[cmd/paratrack: process composition] --> APP[internal/app: service assembly]
   ROOT --> PORTS
@@ -182,7 +175,14 @@ settings route through the audit workflow to persistence.
 `UnbilledProjectQuery` makes the project filter optional without using a zero-ID
 sentinel, for invoice, dashboard and project-page reads.
 `InvoiceOverlapQuery` carries the period, excluded invoice, labels and workspace
-through the advisory duplicate-document check.
+through the advisory duplicate-document check. `PayrollPreviewRequest` carries
+the period, selected members, excluded workspace weeks and calculation instant
+through the same store computation used by draft creation;
+`PayrollDraftRequest.Expect` carries the confirmed preview fingerprint.
+`InvoicePaymentBatchRequest`, `InvoicePaymentAllocationRequest` and
+`InvoicePaymentBatchReverseRequest` keep receipt, allocation and reversal scope
+in typed commands; their result views distinguish received, allocated and
+unallocated cents.
 `GoalListQuery` scopes configured goals and optional activity filtering to one
 workspace. `ScheduleQuery` carries workspace and week together from HTTP to persistence;
 the database assembles members, project names and cells in one read-only
@@ -466,7 +466,19 @@ passes one typed command from the workflow through its persistence port, keeping
 the token, owner and lifetime together at the DB boundary. Auth and teams define
 separate persistence ports for account/session,
 token/reset and workspace/membership/invite/settings operations. The DB adapter
-implements those ports without importing either service package. Account creation,
+implements those ports without importing either service package.
+`model.TeamRole` separates three capabilities that must not be conflated:
+`CanManage` (owner/admin), `CanReadTeam` (manager or project manager) and
+`CanPlan` (manager or project manager). `CanReadFinance` admits owner, admin and
+accountant, but not project manager. The HTTP shell publishes these as
+`canManage`, `canReadTeam`, `canPlan` and `canReadFinance`. Persistence repeats
+the decision with `lockTeamManager`, `lockTeamPlanner`, `lockTeamFinance` or
+`lockTeamOwner` while holding the workspace and membership rows. Project-manager
+writes cover operational project fields, schedules, approvals, time-edit
+decisions, tasks, goals and tags; they do not grant rates, budgets, billing
+flags, invoices, payroll, payments, own pay or CRM amounts. Team-wide session
+reads widen through `CanReadTeam`, but editing or deleting another member's
+session still requires authorship or `CanManage`. Account creation,
 conditional password changes and password-reset transitions also pass typed
 commands containing only password hashes across the auth persistence boundary. Projects,
 tracking, invoicing, tagging and integrations also split their ports along the
@@ -478,9 +490,18 @@ HTTP request objects into application code. `internal/money` owns rounded-hour a
 by both invoice persistence and HTTP view formatting. `internal/reportstats`
 holds pure session aggregation shared by the report workflow and CLI, keeping
 report calculation rules below both consumers. `internal/documentformat` is a
-leaf for deterministic exchange ZIPs, XML, manifests and offline verification;
-it receives neutral document data and rendered PDFs from the HTTP adapter and
-has no authorization or persistence policy of its own.
+leaf for deterministic exchange ZIPs, XML, manifests, validation and offline
+verification. The HTTP adapter loads the issued invoice through the document
+workflow, renders the invoice and act PDFs, and passes neutral document data to
+`Build`; the leaf validates required fields, quantities, integer cents, VAT,
+session bounds, CSV formula neutralization, PDF headers and the vendored XSDs.
+It writes fixed ZIP order and timestamps, a manifest hash in the ZIP comment,
+and SHA-256/size for every payload. `Verify` checks that layout without a
+server or account, and the CLI's `documents verify` command also accepts an
+optional whole-file `--sha256`. The leaf has no authorization or persistence
+policy. Its manifests are explicitly unsigned, and its validation report marks
+1C import and EDO signing/transport as external operator gates rather than
+completed checks.
 Runtime packages do not import test infrastructure or Go's `testing` package.
 Cross-package database fixtures live in `internal/testutil` and are referenced
 from `_test.go` files only; the architecture check enforces both restrictions.
@@ -498,8 +519,11 @@ outbound provider clients. Workspace-facing workflow methods are checked with
 Go's AST to ensure a non-positive workspace ID returns an error before their
 legacy persistence paths can run. New internal packages must be classified as a
 workflow, shared leaf, outbound adapter, or explicit special package before
-the dependency check passes. HTTP request JSON uses the bounded shared decoder;
-direct decoding from request bodies is rejected by the check. The HTTP adapter
+the dependency check passes; `documentformat` is classified as a shared leaf.
+The typed-command guard explicitly covers payment-batch record, allocation and
+reversal as well as payroll draft creation and timer pause/resume transitions.
+HTTP request JSON uses the bounded shared decoder; direct decoding from request
+bodies is rejected by the check. The HTTP adapter
 also caps request bodies before CSRF/form parsing, with narrower limits for
 JSON endpoints and file uploads.
 
@@ -552,7 +576,18 @@ Paginated session history also lives there: page-size limits and canonical
 cursor validation are application rules, while HTTP only encodes the opaque
 cursor token and formats the response.
 This keeps starts for different activities valid while serializing competing
-changes for one actor, and makes each bulk transition atomic.
+changes for one actor, and makes each bulk transition atomic. Pause and resume
+write `session_pauses` in the same transaction as the session transition; a
+partial unique index permits only one open gap per session. Resume closes the
+recorded gap, or recovers the current pause of a legacy session from
+`paused_at`; older unknown gaps remain unknown. The dashboard loads pause rows
+for the actor's active sessions, reconstructs half-open tracked intervals and
+accepts their sum/union only when their whole-second total matches
+`Session.DurationSeconds`. If any active timer fails that compatibility check,
+the dashboard keeps the stored-duration sum and omits the union rather than
+showing an approximate number. Reports and payroll continue to sum sessions.
+Quick start by activity ID uses the same audited `trackingops.StartActivity`
+operation as a named start, so it does not create a second timer workflow.
 Edits and deletes of historical sessions also pass through tracking. The DB
 adapter rechecks current workspace membership before locking the session and
 linked invoice rows, serializing writes with member removal and ensuring a
@@ -846,32 +881,51 @@ authorized write succeeds. It also revokes account sessions after deleting the
 user's last workspace, keeping the cross-workflow cleanup out of HTTP handlers.
 
 `internal/payroll` owns the workflow that snapshots tracked time into a draft
-pay run. The HTTP adapter parses the period and handles the overlap warning;
-the service applies payroll-specific rules through its narrow store port and
-records audit entries for successful run creation and member pay changes. Its
-clock is injected, and draft creation passes one UTC instant into the DB
-transaction so open-session pricing, the run number year, and creation time
-share the same snapshot boundary. `appmodel.PayrollDraftRequest` carries the
-workspace, caller, period and overlap decision by name through the service and
+pay run. The HTTP adapter parses the period, member and week selection and
+handles the overlap warning; the service applies payroll-specific rules through
+its narrow store port and records audit entries for successful run creation and
+member pay changes. Its clock is injected, and draft creation passes one UTC
+instant into the DB transaction so open-session pricing, the run number year,
+and creation time share the same snapshot boundary. `appmodel.PayrollDraftRequest`
+carries the workspace, caller, period, selected members, excluded weeks,
+overlap decision and preview fingerprint by name through the service and
 transactional store ports.
+`PreviewPayrollSelection` runs the same `computePayrollSelection` used by draft
+creation in a read-only repeatable-read transaction. Whole workspace weeks can
+be excluded for every selected member. Paid member-weeks are removed from
+pricing even when their week stays included; new runs persist included-week
+markers and per-member seconds/amounts in `payroll_run_weeks`, while legacy paid
+runs conservatively cover every week their period touches. Approval is required
+only for included windows. Draft overlaps and already paid runs are returned
+separately, and a paid member-week is not an overlap to confirm. The fingerprint
+covers lines, week inclusion, paid-user counts and overlap/paid-run identities;
+a browser submission whose fingerprint no longer matches is refused with
+`model.ErrPayrollChanged` under the workspace lock. Empty fingerprints remain
+compatible for API and older clients, but the browser always sends one.
 Payroll read results include workflow-calculated money and hour totals with
 overflow checks; HTTP only formats each run and its line snapshot.
 Payment, draft deletion and member-pay changes likewise pass typed mutation
 requests through the payroll store port.
 Draft creation locks the workspace, rechecks the authenticated manager role,
 then locks member/pay records and payable source sessions before building the
-time-and-rate snapshot and persisting the run plus
-lines in one transaction. The service owns the run lifecycle; paying a run
-returns notification recipients from the same locked transaction, while
-deletion is constrained to drafts in SQL so a paid run cannot be removed by a
-stale request. `internal/payrollops` coordinates the paid transition with its
+time-and-rate snapshot and persisting the run, lines, members and week rows in
+one transaction. The service owns the run lifecycle; paying a run returns
+notification recipients from the same locked transaction, while deletion is
+constrained to drafts in SQL so a paid run cannot be removed by a stale
+request. A paid run can be returned to draft only with a reason and outside a
+closed period. `internal/payrollops` coordinates the paid transition with its
 audit record and push notification; HTTP maps errors and redirects. Payment
 transitions are idempotent, so a replayed request does not repeat those
 side effects.
 The payroll overlap warning is checked under the same workspace lock as draft
 creation. A stale preflight check therefore cannot let two concurrent,
 unconfirmed requests create overlapping runs; confirmed overlap remains an
-explicit user decision.
+explicit user decision with a written reason audited as `payroll.overlap`.
+Draft recalculation first runs the same transaction rolled back, showing each
+person's before/after hours and amount, people left with no earnings and people
+outside the run. Applying it requires a fingerprint over every person's before
+and after values, so money moving between two people with an unchanged total
+still refuses a stale confirmation.
 
 `internal/scheduling` assembles the weekly plan with its selectable project
 catalog, owns weekly row load and team total calculations, and resolves the
@@ -917,13 +971,29 @@ event. If persistence rejects a newly created session, the invoicing workflow
 attempts to expire it through Stripe using a bounded detached context and logs
 cleanup failures.
 
+Incoming-payment batches are a separate manual-bookkeeping path in
+`internal/invoicing`, not a Stripe transfer. `invoice_payment_batches` stores the
+receipt once; `invoice_payments` stores signed allocations and stornos against
+it. Recording a batch may allocate nothing, part or all of the receipt to
+several sent invoices. Every allocation must resolve to the same client and
+currency, fit the invoice remainder and leave the invoice sent until coverage
+is complete. Later allocation spends only the unallocated remainder and never
+changes the original receipt. Whole-batch reversal appends a negative receipt
+plus negative allocation rows, then recomputes affected invoice states; it does
+not delete the original journal. The database transaction writes the audit row
+and any `invoice.paid` outbox event with the state change. The payment ledger
+counts an effective receipt once, including unallocated money, while debt counts
+allocations only. Legacy single-invoice journal rows are read as synthetic
+one-invoice batches with no remainder. Finance routes admit owner, admin and
+accountant; project manager is refused at the route and by `lockTeamFinance`.
+
 The web adapter has one page-rendering path for public and authenticated pages.
 The authenticated mode adds user, workspace, tab, and preference data to the
 shared layout. Authentication middleware distinguishes invalid credentials
 from storage failures and fails closed when it cannot verify workspace
 membership or role. Direct registrations on the outer HTTP mux are an explicit
 public-route allowlist. Protected JSON APIs pass through the API auth wrapper;
-form and HTMX submissions, including endpoints under `/api/`, stay on the page
+form submissions, including endpoints under `/api/`, stay on the page
 mux and use page authentication. The architecture check requires every direct
 outer-mux route to be reviewed against that list.
 
@@ -1043,9 +1113,8 @@ contract; each transport maps failures to its own response. Explicit starts
 still allow parallel timers for different activities, while focus changes the
 actor's active set as one transaction.
 
-Pause transitions also write `session_pauses` in the same transaction. The
-dashboard reconstructs tracked intervals from those gaps and accepts the union
-only when their whole-second total matches `Session.DurationSeconds`; this keeps
-legacy timers and mixed-version deploys honest. Start-by-activity-ID uses the
-same audited `trackingops.Start` transition as named starts, so quick start does
-not create a second timer workflow.
+Pause transitions write `session_pauses` in the same transaction, and the
+dashboard's interval compatibility check keeps legacy timers and mixed-version
+deploys honest; the tracking section above defines that read path.
+Start-by-activity-ID uses the same audited `trackingops.StartActivity` transition
+as named starts, so quick start does not create a second timer workflow.

@@ -33,6 +33,40 @@ colors:
   dark-card: "oklch(0.205 0 0)"
   dark-muted: "oklch(0.269 0 0)"
   dark-destructive: "oklch(0.704 0.191 22.216)"
+  # Public landing: warm print stock and the same violet approval stamp.
+  site-paper: "#f4f1e8"
+  site-paper-deep: "#ebe6d9"
+  site-sheet: "#fffdf7"
+  site-ink: "#1a1d23"
+  site-ink-2: "#4b5563"
+  site-ink-3: "#5b6470"
+  site-rule: "#d6d0c2"
+  site-rule-strong: "#b8b0a0"
+  site-violet: "#5b4bdb"
+  site-violet-ink: "#4436b8"
+  site-violet-wash: "#ece9ff"
+  site-violet-deep: "#4f46e5"
+  site-green: "#047857"
+  site-green-wash: "#e3f3eb"
+  site-amber: "#92400e"
+  site-amber-wash: "#f8edcf"
+  site-red: "#b42318"
+  site-dark-paper: "#15171c"
+  site-dark-paper-deep: "#101217"
+  site-dark-sheet: "#1d2027"
+  site-dark-ink: "#f1efe8"
+  site-dark-ink-2: "#c4c0b5"
+  site-dark-ink-3: "#a39f94"
+  site-dark-rule: "#353941"
+  site-dark-rule-strong: "#4b505a"
+  site-dark-violet: "#a9a0ff"
+  site-dark-violet-ink: "#c5beff"
+  site-dark-violet-wash: "#2a2745"
+  site-dark-green: "#6ee7b7"
+  site-dark-green-wash: "#16382c"
+  site-dark-amber: "#fcd34d"
+  site-dark-amber-wash: "#3b3013"
+  site-dark-red: "#fda29b"
 typography:
   body:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
@@ -46,6 +80,10 @@ typography:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontWeight: 750
     letterSpacing: "-0.045em"
+  siteWordmark:
+    fontFamily: "Fraunces, Georgia, serif"
+    fontWeight: 620
+    letterSpacing: "-0.03em"
 rounded:
   base: "0.625rem"
   scale:
@@ -549,21 +587,31 @@ layout, `templates/email.html`, previewed at `/settings/email-preview`
 
 ## Public site
 
-The GitHub Pages site (`site/`: landing and docs, one stylesheet
-`site/assets/site.css`) is the same ledger on a public page, not a
-second world. Every rule above holds; these are the few things only
-the site needs.
+The GitHub Pages site (`site/`) keeps the honest-ledger world. The docs use
+`site/assets/site.css`; the landing uses `site/assets/landing.css` and is composed
+as one large print-shop job ticket. Every product rule above holds; these are the
+things only the public site needs.
 
-- **Dark ground:** in dark the page is `#15171c`, one step below the
-  app's darkest base, so `#1a1d23` sheets still read as sheets on it
-  with a `#2d3139` hairline. Both layouts set it as the dark `theme-color`.
-- **Marketing headings:** Inter 700 with tighter tracking than the app's
-  headline. Landing `h1` is `clamp(2.1rem, 1.3rem + 3vw, 3.4rem)`, lh 1.06,
-  −0.035em, one per page. Section `h2` is `clamp(1.6rem, 1.1rem + 1.8vw,
-  2.3rem)`, −0.025em. Docs `h1` is `clamp(1.9rem, 1.4rem + 1.6vw, 2.5rem)`.
-  Fraunces is the site's wordmark face only (`site/assets/site.css`).
-- **Live-fed figures:** a figure fed by the demo timers is set in bold
-  ink, never in indigo. Indigo stays for focus, selection, and link hover.
-- **Empty cells:** an empty table cell, or a "not included" cell, gets
-  the stroked minus icon in `--ink-3` with `aria-label="нет"`. Never a
-  bare dash or a blank cell.
+- **Job ticket:** warm ivory stock (`#f4f1e8`), white sheets, ink text, hairline
+  rules, a violet approval stamp and green only for a settled state. Perforations
+  and carbon-copy strips divide work from document; they are functional, not
+  decoration. The page is flat, without glass, gradient text or resting shadows.
+  In dark, the ground is `#15171c`, sheets are `#1d2027`, and the rules are
+  `#353941` / `#4b505a`; the closing stamp keeps the deeper `#4f46e5` violet.
+- **First viewport:** the offer and primary action sit across the top of the ticket;
+  below them, live timers, their sum/union/overlap and the invoice they produce
+  share one full-width sheet, separated by a perforated tear. The same minutes
+  remain visible through the route Таймер → Табель → Счёт и акт → Выплата.
+- **Marketing headings:** Inter 650–700 with tighter tracking than the app's
+  headline. Landing `h1` is `clamp(2.15rem, 3.7vw, 3.55rem)`, lh 1.08,
+  −0.038em, one per page. Section `h2` is `clamp(1.8rem, 3vw, 2.7rem)`.
+  Docs keep their own reading scale in `site.css`. Fraunces is the site's
+  wordmark face only.
+- **Live-fed figures:** JetBrains Mono with tabular numerals, bold ink, never
+  indigo. Indigo stays for the primary action, focus, selection and approval.
+- **Empty cells:** an empty table cell, or a "not included" cell, gets the
+  stroked minus icon in `--ink-3` with `aria-label="нет"`. Never a bare dash or
+  a blank cell.
+- **Truth:** the landing labels demo data and never promises a live card charge,
+  a completed 1C import or an EDO operator signature. The exchange package is
+  described as prepared for import, with external gates named explicitly.

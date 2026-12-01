@@ -74,5 +74,4 @@
 
 `internal/web/handlers_auth.go`, `internal/web/handlers_oidc.go`,
 `web/src/components/login-form.tsx`, `web/src/auth/auth-page.tsx`,
-`internal/web/templates/login.html` (если используется),
 `internal/i18n/dict/ru.json` (ключи `login.*`, `auth.*`).

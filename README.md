@@ -45,12 +45,13 @@ paratrack help              # every command
 
 ## What it does
 
-- **Several timers at once.** Pause one, pause all, or stop all with a confirmation. Backdated entries take free text: "yesterday 14:00", "2 hours ago". A running timer is visible on every page and on the phone.
+- **Several timers at once, with fast daily controls.** While a timer runs, the start form collapses to `New timer` and `Quick start`; open tasks and project activities start in one action. Pause, resume, `Only this` and a single stop are immediate, stop keeps an undo, and stop-all asks once. Pause gaps are stored with the session, so the dashboard can show both the sum of open timers and their exact union; a legacy timer with unverifiable pause history shows no invented union. Backdated entries take free text: "yesterday 14:00", "2 hours ago". A running timer is visible on every page and on the phone.
 - **Time broken down.** Statistics by project, activity, person and tag, with a session editable in the table itself. The weekly timesheet, minutes by hour of the day, goals for the day, the week and the month, saved reports.
-- **Money from the tracked minutes.** A client invoice built from tracked time: PDF, a completion act, an email with the files attached, online payment through Stripe, and a "My tax" receipt. Each line's time is rounded to 0.01 h (36 s) and priced from the rounded hours, so hours × rate = amount holds to the cent. Workspace rules cover rounding to 6, 15, 30 or 60 minutes, the invoice number prefix, the logo and VAT. Payments are separate entries, a mistake is reversed by a storno, and a sent invoice with nothing paid is voided with a reason instead of deleted: the number stays used and the hours can be billed again.
-- **Budgets that speak up.** A ceiling in money per project, counted from what was tracked, with a forecast that adds the plan from tomorrow. At 80% and at the crossing the people timing that project hear about it, by push and by mail. Payouts to members at their own rates or as a monthly salary counted by the month's working days, with bonuses and deductions, six ready reports in HTML, Excel and CSV, and a schedule with the load of the next four weeks.
+- **Money from the tracked minutes.** A client invoice built from tracked time: PDF, a completion act, an email with the files attached, a Stripe Checkout integration when configured, and a "My tax" receipt. Stripe is wired but has not been verified against a live provider account. Each line's time is rounded to 0.01 h (36 s) and priced from the rounded hours, so hours × rate = amount holds to the cent. Workspace rules cover rounding to 6, 15, 30 or 60 minutes, the invoice number prefix, the logo and VAT. One incoming payment can cover several sent invoices of the same client and currency, leave an unallocated remainder and allocate it later; reversals append negative rows instead of deleting history. A sent invoice with nothing paid is voided with a reason: the number stays used and the hours can be billed again.
+- **Documents prepared for 1C and EDO, with an explicit boundary.** A sent or paid invoice downloads a deterministic ZIP with the invoice and act PDFs, a formula-safe session CSV, EnterpriseData 1.21 object XML and an unsigned UPD 5.03 XML. `paratrack documents verify` checks the package layout and SHA-256 hashes offline. The package is prepared for import; real 1C import and EDO operator validation, signing and receipt remain external gates, not completed product claims. See [docs/DOCUMENT_EXCHANGE.md](docs/DOCUMENT_EXCHANGE.md).
+- **Budgets that speak up.** A ceiling in money per project, counted from what was tracked, with a forecast that adds the plan from tomorrow. At 80% and at the crossing the people timing that project hear about it, by push and by mail. Payouts to members at their own rates or as a monthly salary counted by the month's working days, with bonuses and deductions, seven ready reports in HTML, Excel and CSV, and a schedule with the load of the next four weeks. A pay-run preview selects members and whole weeks, excludes already paid member-weeks, separates unapproved time and submits a fingerprint; changed time, rates or overlaps refuse creation instead of writing different money. Draft recalculation opens as a per-person preview and uses the same confirmation rule.
 - **Clients, deals and tasks.** A client card holds the requisites, the billing email, the currency and the rates a sent invoice keeps as it went out. A CRM funnel of deals and leads with a next step, contacts, the history of calls and meetings, and leads taken from a site. A task board and table whose activities collect the time, with dependencies, files and a GitHub Projects import. A team calendar with Google and Outlook sync.
-- **A team, when there is one.** Workspaces, the roles owner, admin, project manager, accountant, viewer and member, invitations by link, transfer of ownership. A member sees only their own time, and client rates stay with the managers. A project manager plans team work and reads team time without money; a manager approves a timesheet week and a payout refuses time from an unapproved one. A closed month locks its time, invoices and pay runs, and remembers who closed it.
+- **A team, when there is one.** Workspaces, the roles owner, admin, project manager, accountant, viewer and member, invitations by link, transfer of ownership. A member sees only their own time, and client rates stay with the managers. A project manager plans team work and reads team time without money; a manager approves a timesheet week and a payout refuses time from an unapproved one. An accountant reads money and records payments without editing documents, rates or time; a viewer reads the workspace and writes nothing. A closed month locks its time, invoices and pay runs, and remembers who closed it.
 - **Set up your way.** At registration you pick a set of sections: "For myself", "Freelancer", "Studio: start", "Studio or team". The duration format, the first day of the week, the time zone, the dashboard blocks, the menu sections and the bottom bar on the phone are yours to change.
 - **The rest of the tools.** Tasks from GitHub, GitLab, Jira, Trello, Asana, ClickUp, Todoist and Notion, each with a one-click timer start. History imported from Toggl, Harvest and Clockify. A REST API with tokens and pagination, an MCP endpoint an agent can drive, signed webhooks, an audit log, OIDC single sign-on, a Chrome extension and a CLI.
 - **Phone and offline.** It installs on the home screen as an app. Without a network the actions queue up and go out later, stamped with the moment you pressed the button. Push notifications about your own events.
@@ -86,7 +87,8 @@ One Go binary, no CGO. The screens and the shared navigation shell are React 19 
 | `internal/cli/` | The CLI adapter: command parsing and terminal output. |
 | `internal/appmodel/` | Application commands and results that both transports share. |
 | `internal/<feature>/` | The feature workflows: auth, teams, tracking, invoicing, payroll, scheduling, reporting, webhooks, push. |
-| `internal/db/` | Postgres: the schema, the migrations, the queries. |
+| `internal/documentformat/` | Deterministic exchange ZIPs, XML, manifests, validation and offline verification. It has no authorization or persistence policy. |
+| `internal/db/` | Postgres: the schema, the migrations, the queries and the transaction-level authorization rules. |
 | `internal/model/` | Domain types that know nothing about a transport. |
 | `web/` | The React and Tailwind sources, built by `make ui`. |
 | `site/` | The landing page and the user documentation, published on GitHub Pages. |
@@ -108,6 +110,7 @@ The compose app reads a `.env` file. [.env.example](.env.example) holds what the
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | none | The password of the Postgres container. Required. |
 | `PARATRACK_DATABASE_URL` | none | The Postgres connection string. Required. |
+| `PARATRACK_DB_MAX_CONNS` | `20` | Maximum open Postgres connections; an unset or invalid value keeps the default. |
 | `PARATRACK_ENV` | `production` | `development` and `test` relax the secret-key and the HTTPS rules. |
 | `PARATRACK_PUBLIC_URL` | none | The canonical origin for reset, invite, SSO and payment links. Required outside development and test, and it has to be `https` there. |
 | `PARATRACK_SECRET_KEY` | none | Encrypts integration tokens, Stripe keys and webhook secrets at rest (AES-256-GCM). Required outside development and test, and losing it means re-entering those secrets. |
@@ -118,7 +121,9 @@ The compose app reads a `.env` file. [.env.example](.env.example) holds what the
 | `PARATRACK_SENTRY_TRACES` | `1.0` | The trace sample rate, from 0 to 1. |
 | `PARATRACK_SMTP_HOST` | none | The SMTP server for invoices, invites and password resets. Empty means the letter goes to the server log. |
 | `PARATRACK_SMTP_USER` / `PARATRACK_SMTP_PASS` | none | The SMTP credentials. |
+| `PARATRACK_SMTP_ALLOW_PLAINTEXT` | unset | `1` permits a local SMTP relay without STARTTLS. Leave it off for remote mail. |
 | `PARATRACK_MAIL_FROM` | none | The From address. |
+| `PARATRACK_REQUIRE_EMAIL_VERIFICATION` | `1` | `0` lets a new account sign in without confirming its address; the browser suite uses this on its throwaway server. |
 | `PARATRACK_OIDC_ISSUER` | none | The single sign-on issuer URL. |
 | `PARATRACK_OIDC_CLIENT_ID` / `PARATRACK_OIDC_CLIENT_SECRET` | none | The single sign-on credentials. All three or none. |
 | `PARATRACK_OIDC_TRUST_EMAIL` | unset | `1` trusts an IdP that omits `email_verified`. |
@@ -135,9 +140,9 @@ The compose app reads a `.env` file. [.env.example](.env.example) holds what the
 ```bash
 make ui            # npm ci, then the Tailwind CSS and the React bundle
 make build         # compile ./paratrack, with `make ui` first
-make test          # scripts/test.sh: go test on a throwaway Postgres in docker
+make test          # race-enabled Go tests on a throwaway Postgres, then the extension tests
 make vet           # go vet
-make verify        # tidy -diff, vet, govulncheck, build, the architecture check
+make verify        # tidy -diff, vet, staticcheck, govulncheck, build, architecture, UI typecheck and unit tests
 make architecture  # scripts/check-architecture.sh
 make web           # build and serve the embedded UI on 127.0.0.1:8888
 make e2e           # the Playwright suite, against a server on :8888
@@ -163,9 +168,9 @@ scripts/test.sh -run TestName ./internal/web
 | `web/src/` | The React screens and the Tailwind entry point. |
 | `e2e/` | The Playwright suite and the QA scripts. |
 
-CI runs four jobs on every push and pull request: the UI build with the typecheck and the React unit tests, the static and architecture gates, the race-enabled Go tests on Postgres, and the Playwright suite against a freshly built server. The site in `site/` goes out to GitHub Pages from a separate workflow when it changes.
+CI runs four jobs on every push and pull request: the UI build with the typecheck and the React unit tests, the static and architecture gates, the race-enabled Go tests on Postgres, and the Playwright suite against a freshly built server. The browser suite includes `test_timer_dashboard.py` and `test_invoice_payment_batch.py` in both `make e2e` and CI. The site in `site/` goes out to GitHub Pages from a separate workflow when it changes.
 
-The documents beside this file: [docs/PRODUCT.md](docs/PRODUCT.md) for the capabilities and the money and time rules, [docs/architecture.md](docs/architecture.md) for the packages, [docs/QA.md](docs/QA.md) for the check matrix, [docs/JOURNEY.md](docs/JOURNEY.md) for the screen map, [DESIGN.md](DESIGN.md) for the design system, [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+The documents beside this file: [docs/PRODUCT.md](docs/PRODUCT.md) for the capabilities and the money and time rules, [docs/architecture.md](docs/architecture.md) for the packages, [docs/QA.md](docs/QA.md) for the check matrix, [docs/JOURNEY.md](docs/JOURNEY.md) for the screen map, [docs/DOCUMENT_EXCHANGE.md](docs/DOCUMENT_EXCHANGE.md) for the 1C/EDO package boundary, [docs/MCP.md](docs/MCP.md) for the agent endpoint, [docs/OPERATIONS.md](docs/OPERATIONS.md) for running the service, [docs/PAYMENT.md](docs/PAYMENT.md) for the hosted-service payment procedure, [DESIGN.md](DESIGN.md) for the design system, [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

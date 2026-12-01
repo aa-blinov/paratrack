@@ -1,350 +1,316 @@
 ---
 layout: null
-title: "paratrack: time tracking that turns into an invoice"
+title: "paratrack — минуты становятся счётом и выплатой"
 ---
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>paratrack: time tracking that turns into an invoice</title>
-  <meta name="description" content="Several timers run at once, the week lands in a timesheet, and the same minutes become a client invoice or a team payout. paratrack works in the browser and on a phone, and one docker compose puts it on your own server.">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#f9fafb">
-  <meta property="og:title" content="paratrack">
-  <meta property="og:description" content="Time tracking that turns into an invoice. Several timers run at once, the week lands in a timesheet, and the same minutes become a client invoice or a team payout.">
+  <title>paratrack — минуты становятся счётом и выплатой</title>
+  <meta name="description" content="Трекер времени, в котором те же минуты попадают в табель, счёт, акт и выплату команде. Выбор недель выплат, оплата нескольких счетов одним платежом, роль руководителя проекта без денег и пакет для 1С/ЭДО.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="paratrack — минуты становятся счётом и выплатой">
+  <meta property="og:description" content="Один трекер для времени, документов и денег. Браузер, телефон и свой сервер.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://aa-blinov.github.io/paratrack/assets/shots/dashboard.webp">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrainsmono-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
 
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#top" aria-label="paratrack, back to the top"><img src="assets/icon.png" alt="" width="26" height="26"><span>paratrack</span></a>
-      <nav class="site-nav" aria-label="Sections">
-        <a href="#ledger">Timers to invoice</a>
-        <a href="#document">The document</a>
-        <a href="#money">Money</a>
-        <a href="#screens">Screens</a>
-        <a href="#price">Price</a>
-        <a href="docs/">Docs</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="paratrack, наверх"><img src="assets/icon.png" alt="" width="28" height="28"><span>paratrack</span></a>
+      <nav class="topnav" aria-label="Разделы лендинга">
+        <a href="#mechanic">Время</a>
+        <a href="#documents">Документ</a>
+        <a href="#money">Деньги</a>
+        <a href="#price">Цены</a>
+        <a href="docs/">Документация</a>
         <a href="https://github.com/aa-blinov/paratrack">GitHub</a>
-        <a class="nav-cta" href="https://paratrack.duckdns.org/register">Open paratrack</a>
       </nav>
+      <a class="button button-small" href="https://paratrack.duckdns.org/register">Открыть paratrack</a>
     </div>
   </header>
 
   <main id="main">
-
     <section class="hero wrap" id="top" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">The minutes you tracked are the minutes on the invoice.</h1>
-        <p>Timers for as many things as you have running. The week lands in a timesheet, the timesheet becomes an invoice and its act, the same hours become a payout. One figure, from the timer to the money, in every place it appears.</p>
-        <div class="hero-actions">
-          <a class="button" href="https://paratrack.duckdns.org/register">Start tracking in a minute</a>
-          <a class="button button-ghost" href="docs/">Read the documentation</a>
-        </div>
-        <ul class="hero-facts">
-          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Invoices, acts and payouts from the same hours</li>
-          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Prepaid hours, stage estimates and a 1С export</li>
-          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>MIT, and it runs on your own server</li>
-          <li><svg aria-hidden="true"><use href="assets/icons.svg#i-check"/></svg>Russian and English, phone and desktop</li>
-        </ul>
-      </div>
-      <div class="hero-shot">
-        <div class="sheet">
-          <img src="assets/shots/dashboard.webp" width="1440" height="900" alt="The overview: three timers running, today's total against the six-hour norm, and the week's time by project." fetchpriority="high" decoding="async">
-        </div>
-        <p class="sheet-caption">The studio's overview: what is running now, the day, the week.</p>
-      </div>
-    </section>
-
-    <section class="turn" id="ledger" aria-labelledby="ledger-title">
-      <div class="wrap">
-        <div class="lede">
-          <h2 id="ledger-title">Try the arithmetic. Pause a timer and watch the invoice follow.</h2>
-          <p>These are working controls, not a picture. The hours are rounded to a hundredth (36 seconds) exactly as the product rounds them, and the amount is hours times the project rate: 3,500.00&nbsp;₽ an hour.</p>
+      <div class="ticket">
+        <div class="ticket-head">
+          <div class="ticket-no">Заказ <span class="mono">PT-2026-001</span></div>
+          <div class="ticket-status"><span class="status-dot"></span>В работе</div>
         </div>
 
-        <div class="ledger">
-          <div class="pane">
-            <h3><b>Running now <i id="t-running">3</i></b><span>Three activities at once, each on its own project.</span></h3>
-            <div>
-              <div class="row" data-id="layout" data-sec="7500">
-                <div class="who"><b>Layout</b><span>Website for Romashka</span></div>
-                <div class="clock">02:05:00</div>
-                <div class="st">Running</div>
-                <div class="row-actions">
-                  <button type="button" data-act="toggle"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg><span>Pause</span></button>
-                  <button type="button" data-act="focus">Only this one</button>
-                  <button type="button" data-act="stop"><svg aria-hidden="true"><use href="assets/icons.svg#i-square"/></svg>Stop</button>
-                </div>
-              </div>
-              <div class="row" data-id="call" data-sec="1500">
-                <div class="who"><b>Client call</b><span>Website for Romashka</span></div>
-                <div class="clock">00:25:00</div>
-                <div class="st">Running</div>
-                <div class="row-actions">
-                  <button type="button" data-act="toggle"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg><span>Pause</span></button>
-                  <button type="button" data-act="focus">Only this one</button>
-                  <button type="button" data-act="stop"><svg aria-hidden="true"><use href="assets/icons.svg#i-square"/></svg>Stop</button>
-                </div>
-              </div>
-              <div class="row" data-id="mockups" data-sec="13200">
-                <div class="who"><b>Design mockups</b><span>Website for Romashka</span></div>
-                <div class="clock">03:40:00</div>
-                <div class="st">Running</div>
-                <div class="row-actions">
-                  <button type="button" data-act="toggle"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg><span>Pause</span></button>
-                  <button type="button" data-act="focus">Only this one</button>
-                  <button type="button" data-act="stop"><svg aria-hidden="true"><use href="assets/icons.svg#i-square"/></svg>Stop</button>
-                </div>
-              </div>
+        <div class="ticket-body">
+          <div class="ticket-copy">
+            <h1 id="hero-title">Минуты становятся документом.<br>Документ — деньгами.</h1>
+            <p class="hero-lead">Запустите таймер, закройте неделю и получите счёт, акт или выплату из тех же минут. Без второго ручного ввода и без расхождений между экраном, PDF и таблицей.</p>
+            <div class="hero-actions">
+              <a class="button" href="https://paratrack.duckdns.org/register">Открыть paratrack</a>
+              <a class="button button-line" href="#self-host">Развернуть у себя</a>
             </div>
-            <div class="all">
-              <span>Today <strong id="t-total">06:10:00</strong>, paused <strong id="t-paused">0</strong></span>
-              <button type="button" data-all="pause"><svg aria-hidden="true"><use href="assets/icons.svg#i-pause"/></svg>Pause all</button>
-            </div>
+            <p class="hero-note">MIT. Postgres 17. Один Go-бинарник. На своём сервере данные остаются у вас.</p>
           </div>
 
-          <div class="pane">
-            <h3><b>The week</b><span>Minutes by activity and by day. The live column is today.</span></h3>
-            <div>
-              <table id="week" aria-label="Timesheet for the week">
-                <thead>
-                  <tr>
-                    <th scope="col">Activity</th>
-                    <th scope="col" class="num">Mon</th>
-                    <th scope="col" class="num">Tue</th>
-                    <th scope="col" class="num">Wed</th>
-                    <th scope="col" class="num">Thu</th>
-                    <th scope="col" class="num">Fri</th>
-                    <th scope="col" class="num">Total</th>
-                  </tr>
-                </thead>
+          <div class="job-sheet" role="region" aria-label="Живой пример: таймеры, неделя и счёт">
+            <div class="job-main">
+              <div class="sheet-head">
+                <div><span class="sheet-kicker">Журнал времени</span><h2>Идут сейчас <span id="running-count">3</span></h2></div>
+                <span class="live-badge">живой пример</span>
+              </div>
+              <div class="timer-list" id="timer-list">
+                <div class="timer-row" data-id="layout" data-seconds="7500">
+                  <div class="timer-name"><span class="activity-dot dot-violet"></span><div><strong>Вёрстка</strong><span>Сайт для «Ромашки»</span></div></div>
+                  <div class="timer-clock mono">02:05:00</div>
+                  <span class="timer-state">идёт</span>
+                  <div class="timer-actions"><button type="button" data-action="toggle">Пауза</button><button type="button" data-action="focus">Только эта</button><button type="button" data-action="stop">Стоп</button></div>
+                </div>
+                <div class="timer-row" data-id="call" data-seconds="1500">
+                  <div class="timer-name"><span class="activity-dot dot-green"></span><div><strong>Созвон с клиентом</strong><span>Сайт для «Ромашки»</span></div></div>
+                  <div class="timer-clock mono">00:25:00</div>
+                  <span class="timer-state">идёт</span>
+                  <div class="timer-actions"><button type="button" data-action="toggle">Пауза</button><button type="button" data-action="focus">Только эта</button><button type="button" data-action="stop">Стоп</button></div>
+                </div>
+                <div class="timer-row" data-id="mockups" data-seconds="13200">
+                  <div class="timer-name"><span class="activity-dot dot-amber"></span><div><strong>Дизайн-макеты</strong><span>Сайт для «Ромашки»</span></div></div>
+                  <div class="timer-clock mono">03:40:00</div>
+                  <span class="timer-state">идёт</span>
+                  <div class="timer-actions"><button type="button" data-action="toggle">Пауза</button><button type="button" data-action="focus">Только эта</button><button type="button" data-action="stop">Стоп</button></div>
+                </div>
+              </div>
+              <div class="timer-summary">
+                <div><span>Сумма длительностей</span><strong class="mono" id="sum-seconds">06:10:00</strong></div>
+                <div><span>Без пересечений</span><strong class="mono" id="union-seconds">03:40:00</strong></div>
+                <div><span>Пересечение</span><strong class="mono" id="overlap-seconds">02:30:00</strong></div>
+              </div>
+              <button class="text-button" type="button" data-action="pause-all">Поставить всё на паузу</button>
+            </div>
+
+            <div class="tear" aria-hidden="true"></div>
+
+            <div class="job-document">
+              <div class="document-meta"><span>Счёт</span><span class="mono">INV-2026-018</span></div>
+              <div class="document-parties"><div><span>Исполнитель</span><strong>Студия «Ромашка»</strong></div><div><span>Заказчик</span><strong>ООО «Лютик»</strong></div></div>
+              <table class="document-lines" aria-label="Счёт, собранный из тех же минут">
+                <thead><tr><th>Работа</th><th class="num">Часы</th><th class="num">Сумма</th></tr></thead>
                 <tbody>
-                  <tr data-row="layout">
-                    <td>Layout</td>
-                    <td class="num">90</td>
-                    <td class="num">120</td>
-                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                    <td class="num">165</td>
-                    <td class="num">125</td>
-                    <td class="num" data-sum>8 h 20 min</td>
-                  </tr>
-                  <tr data-row="call">
-                    <td>Client call</td>
-                    <td class="num">30</td>
-                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                    <td class="num">45</td>
-                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                    <td class="num">25</td>
-                    <td class="num" data-sum>1 h 40 min</td>
-                  </tr>
-                  <tr data-row="mockups">
-                    <td>Design mockups</td>
-                    <td class="num"><svg class="icon nil" role="img" aria-label="no minutes"><use href="assets/icons.svg#i-minus"/></svg></td>
-                    <td class="num">150</td>
-                    <td class="num">60</td>
-                    <td class="num">60</td>
-                    <td class="num">220</td>
-                    <td class="num" data-sum>8 h 10 min</td>
-                  </tr>
+                  <tr data-line="layout"><td>Вёрстка</td><td class="num mono">2,08</td><td class="num mono">7 280,00 ₽</td></tr>
+                  <tr data-line="call"><td>Созвон с клиентом</td><td class="num mono">0,42</td><td class="num mono">1 470,00 ₽</td></tr>
+                  <tr data-line="mockups"><td>Дизайн-макеты</td><td class="num mono">3,67</td><td class="num mono">12 845,00 ₽</td></tr>
                 </tbody>
-                <tfoot>
-                  <tr>
-                    <td>Total</td>
-                    <td class="num">120</td>
-                    <td class="num">270</td>
-                    <td class="num">105</td>
-                    <td class="num">225</td>
-                    <td class="num">370</td>
-                    <td class="num" id="week-total">18 h 10 min</td>
-                  </tr>
-                </tfoot>
+                <tfoot><tr><td>Итого</td><td class="num mono" id="invoice-hours">6,17</td><td class="num mono" id="invoice-total">21 595,00 ₽</td></tr></tfoot>
               </table>
+              <div class="document-check"><span>Часы × ставка = сумма</span><strong>Сходится</strong></div>
+              <p class="document-foot">3 500 ₽/час. Только текущие таймеры. Демонстрационные данные.</p>
             </div>
-            <p class="fine">Forgot to start a timer? Write the number into the cell. The week total and the invoice total are the same minutes.</p>
-          </div>
-
-          <div class="pane">
-            <h3><b>The invoice</b><span>Draft for Romashka LLC, 3,500.00&nbsp;₽ an hour, priced from the same minutes.</span></h3>
-            <div>
-              <table id="invoice" aria-label="Invoice draft">
-                <thead>
-                  <tr>
-                    <th scope="col">Work</th>
-                    <th scope="col" class="num">Hours</th>
-                    <th scope="col" class="num">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr data-line="layout"><td>Layout</td><td class="num">8.33</td><td class="num">29,155.00 ₽</td></tr>
-                  <tr data-line="call"><td>Client call</td><td class="num">1.67</td><td class="num">5,845.00 ₽</td></tr>
-                  <tr data-line="mockups"><td>Design mockups</td><td class="num">8.17</td><td class="num">28,595.00 ₽</td></tr>
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td>Total</td>
-                    <td class="num" id="inv-h">18.17</td>
-                    <td class="num" id="inv-sum">63,595.00 ₽</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            <p class="fine">The draft becomes a PDF, an act and a letter. A sent invoice keeps its look and closes its own hours.</p>
           </div>
         </div>
+
+        <div class="ticket-route" aria-label="Путь времени в деньги">
+          <span><b>01</b> Таймер</span><i aria-hidden="true">→</i><span><b>02</b> Табель</span><i aria-hidden="true">→</i><span><b>03</b> Счёт и акт</span><i aria-hidden="true">→</i><span><b>04</b> Выплата</span>
+        </div>
       </div>
     </section>
 
-    <section class="document wrap" id="document" aria-labelledby="document-title">
-      <div class="sheet">
-        <img src="assets/shots/invoice.webp" width="1440" height="900" loading="lazy" decoding="async" alt="An invoice: the seller and the buyer with requisites, the period, the contract line, the works with hours and rates, and the VAT inside the total.">
-      </div>
-      <div>
-        <h2 id="document-title">A document your client's accountant accepts.</h2>
-        <p>An invoice is not a screenshot of a timesheet. It carries what the other side checks: who invoices whom, under which agreement, for which days, with the tax inside the total.</p>
-        <ul class="holds">
-          <li><b>The agreement</b><span>A number and a date on the client card, printed in the invoice and in the act. A document whose card names none prints neither line.</span></li>
-          <li><b>VAT inside</b><span>The workspace rate is fixed on each new invoice and shown as a line of its own. Totals and payments do not move.</span></li>
-          <li><b>The hours behind every line</b><span>The act carries the breakdown: day, person, project, work, hours. The CSV beside it is for a spreadsheet.</span></li>
-          <li><b>Companies of one client</b><span>Each legal entity keeps its own requisites, its own agreement and its own numbering series.</span></li>
-          <li><b>A link without an account</b><span>The client opens the invoice and the history of its hours from a link, with no seat of their own.</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="money" id="money" aria-labelledby="money-title">
+    <section class="band" id="mechanic" aria-labelledby="mechanic-title">
       <div class="wrap">
-        <div class="lede">
-          <h2 id="money-title">The money side, where the studio loses it.</h2>
-          <p>Hours are the easy half. What decides whether a studio keeps its money is the retainer nobody can prove was spent, the estimate that never met its fact, and the accountant retyping documents into 1С. All three are in the product, in every plan.</p>
+        <div class="section-head">
+          <h2 id="mechanic-title">Одна работа. Один путь.</h2>
+          <p>paratrack не создаёт красивый отчёт поверх таблицы. Он ведёт одну запись времени и превращает её в документ, который можно проверить.</p>
         </div>
-        <div class="money-grid">
-          <article class="money-item">
-            <div class="sheet"><img src="assets/shots/client-package.webp" width="1040" height="380" loading="lazy" decoding="async" alt="A client card with its prepaid hours: 40 h bought, 8 h drawn by an issued invoice, 32 h left, and the price the client paid."></div>
-            <h3>Prepaid hours that cannot go missing</h3>
-            <p>A retainer is hours the client paid for before the work. Issuing a document draws them from the package, the remainder carries into the next period, and work that ran past the pool reads as an overrun instead of a silent zero. Three numbers answer every question about it: bought, drawn, left.</p>
+        <div class="mechanic-grid">
+          <article class="mechanic-item">
+            <div class="mechanic-index mono">01</div>
+            <h3>Быстрый старт</h3>
+            <p>Пока таймер идёт, форма свёрнута. Задача или активность запускается одним действием, а параллельные таймеры показывают сумму, уникальное время и пересечение.</p>
           </article>
-          <article class="money-item">
-            <div class="sheet"><img src="assets/shots/project-stages.webp" width="1120" height="364" loading="lazy" decoding="async" alt="The estimate by stages: two stages with their windows, 60 h and 120 h promised, 4 h and 44 h worked, the price of each stage and the money the hours came to at the project rate."></div>
-            <h3>An estimate by stages, against the fact</h3>
-            <p>For studios that sell a result rather than time. Each stage has its own window, its own hours and its own price; the fact is measured from the sessions inside that window, and the invoice for the window is the stage's act. Progress is a number on the page, not a spreadsheet sent every other Friday.</p>
+          <article class="mechanic-item">
+            <div class="mechanic-index mono">02</div>
+            <h3>Неделя, которую можно утвердить</h3>
+            <p>Табель собирает минуты по людям и дням. Неутверждённое время не попадает в выплату, а закрытый месяц фиксирует документы и часы.</p>
           </article>
-          <article class="money-item">
-            <div class="sheet"><img src="assets/shots/invoice-export.webp" width="1120" height="760" loading="lazy" decoding="async" alt="The invoices screen with the accountant's export: a period, a client, and the format «Для 1С и Excel»."></div>
-            <h3>An export 1С loads without retyping</h3>
-            <p>Both sides' requisites, the contract, the period billed and the VAT inside every line. The VAT of the lines adds up to the VAT printed on the document to the kopeck, so a register built from the file agrees with the paper. The received payments leave in the same format, for the bank statement.</p>
+          <article class="mechanic-item">
+            <div class="mechanic-index mono">03</div>
+            <h3>Документ без ручной склейки</h3>
+            <p>Счёт и акт получают реквизиты, договор, период, НДС и расшифровку по сессиям. Клиент открывает счёт по ссылке без аккаунта.</p>
           </article>
-          <article class="money-item">
-            <div class="sheet"><img src="assets/shots/audit-export.webp" width="1120" height="760" loading="lazy" decoding="async" alt="The audit journal: rows with time, action, person and address, the filters above them and a CSV download beside the filter button."></div>
-            <h3>A journal you can hand over</h3>
-            <p>Who changed what, when and from which address, under the same filters as the screen and downloadable as a file. It is what a works council, a customer's procurement or an auditor asks for when they cannot be given a login.</p>
+          <article class="mechanic-item">
+            <div class="mechanic-index mono">04</div>
+            <h3>Деньги с проверкой</h3>
+            <p>Оплаченную неделю нельзя выплатить снова. Один платёж распределяется между счетами, а остаток сохраняется до следующего распределения.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="gallery" id="screens" aria-labelledby="screens-title">
+    <section class="band band-paper" id="documents" aria-labelledby="documents-title">
+      <div class="wrap split">
+        <div class="split-copy">
+          <span class="proof-mark">документ</span>
+          <h2 id="documents-title">Счёт, который принимает другая сторона.</h2>
+          <p>В документе есть всё, что проверяет бухгалтер клиента: кто с кем рассчитывается, по какому договору, за какие дни и какая ставка НДС включена в сумму.</p>
+          <ul class="check-list">
+            <li>Счёт, акт и PDF из одних строк.</li>
+            <li>ИНН, КПП, договор и период в выгрузке.</li>
+            <li>Расшифровка по людям, дням и работам.</li>
+            <li>Ссылка клиенту без регистрации.</li>
+            <li>ZIP для 1С и ЭДО с манифестом и SHA-256.</li>
+          </ul>
+          <a class="text-link" href="docs/invoices/">Как устроены счета и акты →</a>
+        </div>
+        <figure class="proof-shot">
+          <img src="assets/shots/invoice.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Счёт в paratrack: реквизиты исполнителя и заказчика, период, строки работ, часы, ставка и сумма.">
+          <figcaption>Актуальный интерфейс счёта. Демонстрационные данные.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band" id="money" aria-labelledby="money-title">
       <div class="wrap">
-        <div class="lede">
-          <h2 id="screens-title">The rest of the working day.</h2>
-          <p>Time by hour, payouts per person, the plan against the true load. Every screen is the same ledger, read a different way.</p>
+        <div class="section-head">
+          <h2 id="money-title">Деньги без ручной сборки.</h2>
+          <p>Три места, где обычно появляется Excel: выплаты, входящие платежи и пакеты часов. В paratrack они связаны с тем же временем.</p>
         </div>
-        <div class="rail" role="region" aria-label="Screens" tabindex="0">
-          <figure>
-            <div class="sheet"><img src="assets/shots/graph.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The graph: hours stacked by activity across a day."></div>
-            <figcaption>Where the hours went, by activity and by hour.</figcaption>
-          </figure>
-          <figure>
-            <div class="sheet"><img src="assets/shots/payroll.webp" width="1440" height="900" loading="lazy" decoding="async" alt="A pay run: lines per person with hours, rate and amount, and the run's total."></div>
-            <figcaption>A month's payout, priced from the same tracked time.</figcaption>
-          </figure>
-          <figure>
-            <div class="sheet"><img src="assets/shots/schedule.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The schedule: people against the weeks, planned hours per project."></div>
-            <figcaption>The plan for the weeks ahead, and who is overloaded.</figcaption>
-          </figure>
-          <figure>
-            <div class="sheet"><img src="assets/shots/timesheet.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The timesheet: minutes per activity per day, with the week's total."></div>
-            <figcaption>The week as a grid, editable in the cell.</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <section class="rate" id="price" aria-labelledby="price-title">
-      <div class="wrap rate-grid">
-        <div>
-          <h2 id="price-title">What it costs</h2>
-          <p>The code is MIT: run it on your own server and it is free, without a limit on people or sections. What is sold is the hosted service: our machine, our backups, our updates.</p>
-          <p class="rate-note">Every section is in every plan. Nothing is sold separately, and nothing that already works is switched off.</p>
-        </div>
-        <div>
-          <table class="rate-table">
-            <caption>Hosted service, per month</caption>
-            <thead class="sr-only">
-              <tr><th scope="col">Seat</th><th scope="col">Price</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">A person who tracks time <span>Billed for a year; 640 ₽ if billed monthly</span></th>
-                <td class="money">480 ₽<span>VAT included</span></td>
-              </tr>
-              <tr>
-                <th scope="row">A viewer <span>A client, an observer, an accountant: reads everything, tracks no time and changes nothing</span></th>
-                <td class="money">150 ₽<span>VAT included</span></td>
-              </tr>
-              <tr>
-                <th scope="row">A studio of up to 15 <span>Flat instead of counting seats, for a team where not everyone logs hours</span></th>
-                <td class="money">5 000 ₽<span>VAT included</span></td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="rate-note">You pay by an invoice and its act, by bank transfer, on a legal entity or a sole trader. A card comes later; until it does we do not take one. The terms, including refunds and what happens to the data when a plan stops: <a href="docs/terms/">terms of use</a>.</p>
+        <div class="money-ledger">
+          <article class="money-row">
+            <div class="money-label"><span class="mono">A</span><h3>Выплаты</h3></div>
+            <div class="money-copy"><p>Выберите недели и участников. Предпросмотр исключит неутверждённое и уже оплаченное время, а сервер откажется писать другие числа, если данные изменились.</p><span class="tag">защита от повторной выплаты</span></div>
+            <img src="assets/shots/payroll.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Расчёт выплат с выбором недель, предпросмотром и итогом по участникам.">
+          </article>
+          <article class="money-row">
+            <div class="money-label"><span class="mono">B</span><h3>Платежи</h3></div>
+            <div class="money-copy"><p>Одно поступление можно разнести на несколько счетов одного клиента. Нераспределённый остаток не теряется: его назначают позже, а ошибку исправляют сторно.</p><span class="tag">один платёж — несколько счетов</span></div>
+            <img src="assets/shots/payment-batches.webp" width="1104" height="716" loading="lazy" decoding="async" alt="Карточка входящего платежа: общая сумма, распределено, остаток и строки по счетам.">
+          </article>
+          <article class="money-row">
+            <div class="money-label"><span class="mono">C</span><h3>Пакеты и этапы</h3></div>
+            <div class="money-copy"><p>Предоплаченные часы списываются при выставлении счёта, остаток переносится дальше, а переработка остаётся видимой. Этапы проекта сравнивают смету с фактом.</p><span class="tag">остаток, а не молчаливый ноль</span></div>
+            <div class="mini-ledger" aria-label="Пример остатка пакета часов">
+              <div><span>Куплено</span><strong class="mono">40 ч</strong></div>
+              <div><span>Списано счётом</span><strong class="mono">8 ч</strong></div>
+              <div class="mini-total"><span>Осталось</span><strong class="mono">32 ч</strong></div>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <section class="self-host wrap" id="self-host" aria-labelledby="self-host-title">
-      <div>
-        <h2 id="self-host-title">Or keep the data in your own hands.</h2>
-        <p>One application and Postgres in docker compose. The schema of the database is created and migrated at startup. Integrations, a REST API, an MCP endpoint for an agent, signed webhooks, an audit log and OIDC single sign-on come with it.</p>
-        <p class="rate-note">The details, with the environment variables, the backups and the updates: <a href="docs/self-host/">your own server</a>.</p>
-      </div>
-      <div class="terminal">
-        <div class="terminal-bar"><i></i><i></i><i></i><span>docker compose</span></div>
-        <pre><code><span class="prompt">$</span> <span class="cmd">git clone https://github.com/aa-blinov/paratrack</span>
-<span class="prompt">$</span> <span class="cmd">cd paratrack</span>
-<span class="prompt">$</span> <span class="cmd">cp .env.example .env</span>
-<span class="prompt">#</span> <span class="cmd">POSTGRES_PASSWORD and PARATRACK_SECRET_KEY</span>
-<span class="prompt">$</span> <span class="cmd">docker compose up -d --build</span>
-<span class="prompt">→</span> <span class="cmd">http://127.0.0.1:8000/register</span></code></pre>
-        <div class="terminal-actions">
-          <button class="button button-ghost" type="button" data-copy="git clone https://github.com/aa-blinov/paratrack&#10;cd paratrack&#10;cp .env.example .env&#10;docker compose up -d --build">Copy the commands</button>
+    <section class="band band-dark" id="team" aria-labelledby="team-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="team-title">Команда видит работу, а не чужие деньги.</h2>
+          <p>Роль руководителя проекта нужна там, где покупатель — владелец, а ежедневно планируют люди без доступа к ставкам и счетам.</p>
+        </div>
+        <div class="role-ticket">
+          <div class="role-ticket-head"><span>Права доступа</span><span class="mono">Руководитель проекта</span></div>
+          <div class="role-columns">
+            <div><h3>Доступно</h3><ul><li>План и факт команды</li><li>Расписание и загрузка</li><li>Проекты, задачи, цели и теги</li><li>Утверждение и переоткрытие недель</li><li>Часовые отчёты без ставок</li></ul></div>
+            <div><h3>Недоступно</h3><ul><li>Ставки и бюджеты</li><li>Счета и платежи</li><li>Выплаты и своя оплата</li><li>Суммы сделок CRM</li><li>Настройки и состав команды</li></ul></div>
+          </div>
+          <p class="role-note">Проверка выполняется в транзакции базы данных: скрытого поля в форме недостаточно, чтобы получить доступ к деньгам.</p>
         </div>
       </div>
     </section>
 
+    <section class="band band-paper" id="exchange" aria-labelledby="exchange-title">
+      <div class="wrap split split-reverse">
+        <div class="exchange-sheet">
+          <div class="exchange-head"><span class="proof-mark">обмен</span><h3>INV-2026-018-exchange.zip</h3></div>
+          <ul class="file-list">
+            <li><span class="mono">manifest.json</span><span>формат и SHA-256</span></li>
+            <li><span class="mono">validation.json</span><span>проверки и ограничения</span></li>
+            <li><span class="mono">documents/invoice.pdf</span><span>счёт</span></li>
+            <li><span class="mono">documents/act.pdf</span><span>акт</span></li>
+            <li><span class="mono">documents/sessions.csv</span><span>расшифровка</span></li>
+            <li><span class="mono">1c/enterprisedata.xml</span><span>EnterpriseData 1.21</span></li>
+            <li><span class="mono">edo/upd-970-5.03.xml</span><span>УПД 5.03, без подписи</span></li>
+          </ul>
+          <pre class="terminal"><code><span class="prompt">$</span> paratrack documents verify INV-2026-018-exchange.zip
+<span class="ok">OK: INV-2026-018-exchange.zip</span></code></pre>
+        </div>
+        <div class="split-copy">
+          <h2 id="exchange-title">Пакет для 1С и ЭДО, который можно проверить.</h2>
+          <p>Счёт скачивается ZIP-пакетом с XML, PDF, актом, расшифровкой и манифестом. Локальная проверка сверяет состав, порядок файлов и каждый хеш.</p>
+          <p><strong>Важно:</strong> пакет подготовлен для импорта. Перед боевым использованием нужен пробный импорт в 1С и тестовый контур оператора ЭДО с подписью. paratrack не выдаёт эту внешнюю проверку за выполненную.</p>
+          <a class="text-link" href="docs/invoices/#документы">Формат обмена и ограничения →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="daily" aria-labelledby="daily-title">
+      <div class="wrap split">
+        <div class="split-copy">
+          <h2 id="daily-title">Открывается быстро. Работает каждый день.</h2>
+          <p>Не нужно искать форму среди запущенных таймеров. Обзор показывает текущую работу, а новый таймер запускается из компактной строки или быстрым списком.</p>
+          <ul class="check-list">
+            <li>Свёрнутая форма при работающих таймерах.</li>
+            <li>Быстрый старт задачи или активности.</li>
+            <li>Пауза, стоп и «Только эта» без лишних подтверждений.</li>
+            <li>Сумма и уникальное время параллельных таймеров.</li>
+            <li>Телефон, офлайн-очередь и push.</li>
+          </ul>
+          <a class="text-link" href="docs/timers/">Таймеры и быстрый ввод →</a>
+        </div>
+        <figure class="proof-shot">
+          <img src="assets/shots/dashboard.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Обзор paratrack: активные таймеры, итог дня и недели, проекты и задачи.">
+          <figcaption>Обзор на текущей сборке. Демонстрационные данные.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="price" aria-labelledby="price-title">
+      <div class="wrap price-layout">
+        <div class="price-copy">
+          <h2 id="price-title">Цена без сюрпризов.</h2>
+          <p>Код MIT: на своём сервере paratrack бесплатен, без ограничения людей и разделов. Платный хостинг — это машина, резервные копии и обновления.</p>
+          <p class="muted">Все функции входят в любой план. Оплата по счёту и акту, безналом.</p>
+        </div>
+        <div class="price-ticket">
+          <div class="price-row"><div><strong>Человек с временем</strong><span>480 ₽/мес при оплате за год, 640 ₽ помесячно</span></div><b class="mono">480 ₽</b></div>
+          <div class="price-row"><div><strong>Наблюдатель</strong><span>Читает пространство, не ведёт время и ничего не меняет</span></div><b class="mono">150 ₽</b></div>
+          <div class="price-row price-row-total"><div><strong>Студия до 15 человек</strong><span>Фиксированная цена вместо мест</span></div><b class="mono">5 000 ₽</b></div>
+          <p class="price-foot">НДС включён. <a href="docs/terms/">Условия использования</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="self-host" aria-labelledby="self-host-title">
+      <div class="wrap split">
+        <div class="split-copy">
+          <h2 id="self-host-title">Или держите данные у себя.</h2>
+          <p>Одно приложение и Postgres в docker compose. Схема создаётся и обновляется при старте. REST API, MCP, вебхуки, OIDC и журнал аудита уже внутри.</p>
+          <a class="text-link" href="docs/self-host/">Инструкция по развёртыванию →</a>
+        </div>
+        <div class="terminal-block">
+          <pre class="terminal"><code><span class="prompt">$</span> git clone https://github.com/aa-blinov/paratrack
+<span class="prompt">$</span> cd paratrack
+<span class="prompt">$</span> cp .env.example .env
+<span class="prompt">$</span> docker compose up -d --build
+<span class="ok">→ http://127.0.0.1:8000/register</span></code></pre>
+          <button class="button button-line button-small" type="button" data-copy="git clone https://github.com/aa-blinov/paratrack&#10;cd paratrack&#10;cp .env.example .env&#10;docker compose up -d --build" data-copy-label="Скопировано">Скопировать команды</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="wrap closing-inner">
+        <div><h2 id="closing-title">Начните с одного таймера.</h2><p>Остальное появится из тех же минут: табель, счёт, акт и выплата.</p></div>
+        <div class="closing-actions"><a class="button" href="https://paratrack.duckdns.org/register">Открыть paratrack</a><a class="button button-line" href="docs/">Читать документацию</a></div>
+      </div>
+    </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="footer">
     <div class="wrap footer-inner">
-      <p>paratrack is MIT licensed. © 2026 paratrack contributors. Latest release 0.1.0.</p>
-      <nav class="footer-nav" aria-label="Project links">
-        <a href="https://github.com/aa-blinov/paratrack">Source</a>
-        <a href="docs/">Documentation</a>
-        <a href="docs/terms/">Terms</a>
-        <a href="https://github.com/aa-blinov/paratrack/blob/master/CHANGELOG.md">Changelog</a>
-        <a href="https://github.com/aa-blinov/paratrack/releases">Releases</a>
-        <a href="https://paratrack.duckdns.org">paratrack.duckdns.org</a>
-      </nav>
+      <a class="brand" href="#top" aria-label="paratrack, наверх"><img src="assets/icon.png" alt="" width="24" height="24"><span>paratrack</span></a>
+      <p>MIT © 2026 paratrack contributors</p>
+      <nav aria-label="Ссылки проекта"><a href="https://github.com/aa-blinov/paratrack">Исходный код</a><a href="docs/">Документация</a><a href="docs/terms/">Условия</a><a href="https://github.com/aa-blinov/paratrack/blob/master/CHANGELOG.md">Changelog</a></nav>
     </div>
   </footer>
 

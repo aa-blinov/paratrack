@@ -220,6 +220,7 @@ jobs:
           # Preserve the test runner's exit code while capturing its output.
           set -o pipefail
           python e2e/test_dashboard.py 2>&1 | tee /tmp/e2e.log
+          python e2e/test_timer_dashboard.py 2>&1 | tee /tmp/e2e-timer-dashboard.log
           python e2e/test_clients.py 2>&1 | tee /tmp/e2e-clients.log
           # A client's own billing period (FIN-33): the card keeps the day its
           # books close on, and a new invoice opens on the window it closed.
@@ -233,6 +234,7 @@ jobs:
           # no week is unapproved, and the question must name the unapproved weeks.
           python e2e/test_invoice_form_submits.py 2>&1 | tee /tmp/e2e-invoice-form.log
           python e2e/test_invoice_unapproved_weeks.py 2>&1 | tee /tmp/e2e-invoice-weeks.log
+          python e2e/test_invoice_payment_batch.py 2>&1 | tee /tmp/e2e-invoice-payment-batch.log
           # The phone shell. It was written and then never wired here, so it
           # drifted for as long as it sat unused — it still pointed at a class
           # that had been deleted, and the press-state rule it protects was

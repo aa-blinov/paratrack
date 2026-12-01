@@ -21,7 +21,7 @@ POSTGRES_PASSWORD=...      # openssl rand -hex 24
 PARATRACK_SECRET_KEY=...   # openssl rand -hex 32
 ```
 
-`PARATRACK_SECRET_KEY` шифрует в базе ключи интеграций, Stripe и секреты вебхуков. Сохраните копию: без него эти ключи придётся вводить заново.
+`PARATRACK_SECRET_KEY` шифрует в базе ключи интеграций и секреты вебхуков, а также ключи Stripe, если они заданы. Сохраните копию: без него эти ключи придётся вводить заново.
 
 Запуск:
 
@@ -45,7 +45,7 @@ time.example.com {
 
 ## Настройки
 
-Все значения задаются в `.env`, пустое значение выключает возможность.
+Необязательные значения задаются в `.env`. Пустое значение выключает возможность, если для неё не задан отдельный переключатель вроде `PARATRACK_REQUIRE_EMAIL_VERIFICATION`.
 
 | Переменная | Зачем |
 |---|---|
@@ -54,13 +54,15 @@ time.example.com {
 | `PARATRACK_PORT` | порт на `127.0.0.1`, по умолчанию 8000 |
 | `PARATRACK_DB_MAX_CONNS` | пул соединений с базой, по умолчанию 20; поднимите для нагруженного экземпляра |
 | `PARATRACK_TZ` | часовой пояс до того, как браузер сообщит свой, по умолчанию `Europe/Moscow` |
-| `PARATRACK_PUBLIC_URL` | канонический origin приложения для ссылок в письмах, SSO и Stripe; вне `development`/`test` обязателен и должен начинаться с `https://` |
+| `PARATRACK_PUBLIC_URL` | канонический origin приложения для ссылок в письмах, SSO и других внешних адресах; вне `development`/`test` обязателен и должен начинаться с `https://` |
 | `PARATRACK_TRUSTED_PROXIES` | CIDR доверенных reverse proxy; только от них принимаются `X-Forwarded-Host`, `X-Forwarded-Proto` и `X-Forwarded-For` |
 | `PARATRACK_SMTP_HOST`, `PARATRACK_SMTP_USER`, `PARATRACK_SMTP_PASS`, `PARATRACK_MAIL_FROM` | почта: счета клиентам, приглашения, сброс пароля. Хост с портом, например `smtp.yandex.ru:465`. Без почты письма пишутся в лог сервера |
 | `PARATRACK_OIDC_ISSUER`, `PARATRACK_OIDC_CLIENT_ID`, `PARATRACK_OIDC_CLIENT_SECRET` | вход через SSO (OIDC); issuer обязан использовать HTTPS вне `development`/`test`. Адрес возврата у провайдера: `https://ваш-домен/sso/callback` |
 | `PARATRACK_OIDC_TRUST_EMAIL` | `1`, если провайдер проверяет почту, но не присылает `email_verified` |
-| `PARATRACK_STRIPE_KEY`, `PARATRACK_STRIPE_WEBHOOK_SECRET` | ключи Stripe на весь сервер, если в пространстве свои не заданы |
+| `PARATRACK_STRIPE_KEY`, `PARATRACK_STRIPE_WEBHOOK_SECRET` | ключи экспериментальной интеграции Stripe на весь сервер, если в пространстве свои не заданы. Боевая оплата картой не проверена и не обещается |
 | `PARATRACK_WEBHOOK_ALLOW_PRIVATE` | `1`: разрешить вебхуки на адреса локальной сети |
+| `PARATRACK_INTEGRATION_ALLOW_PRIVATE` | `1`: разрешить подключение к Jira или GitLab по адресам локальной сети |
+| `PARATRACK_REQUIRE_EMAIL_VERIFICATION` | `0`: выключить подтверждение почты при регистрации. По умолчанию подтверждение включено |
 | `PARATRACK_JIRA_SITE`, `PARATRACK_GITLAB_SITE` | адрес Jira или своего GitLab по умолчанию |
 | `PARATRACK_GOOGLE_CALENDAR_CLIENT_ID`, `PARATRACK_GOOGLE_CALENDAR_CLIENT_SECRET`, `PARATRACK_MICROSOFT_CALENDAR_CLIENT_ID`, `PARATRACK_MICROSOFT_CALENDAR_CLIENT_SECRET` | синхронизация личного календаря участника с Google Calendar и Outlook; пара ID и секрет или ничего. Адреса возврата у провайдера: `https://ваш-домен/settings/calendar-sync/google/callback` и `.../microsoft/callback`. Без них синхронизация выключена |
 | `PARATRACK_SENTRY_DSN`, `PARATRACK_SENTRY_TRACES` | отправка ошибок в Sentry или совместимый сервис |
@@ -109,10 +111,13 @@ paratrack stats                  итоги
 paratrack goal set --activity <имя> --daily 2h
 paratrack tag add <имя>
 paratrack project list | create | rename | archive | delete
+paratrack documents verify файл.zip  проверить пакет обмена без сервера и аккаунта
 paratrack web --addr :8000       веб-интерфейс
 ```
 
 Короткие варианты: `s` stop, `p` pause, `r` resume, `sw` focus, `st` status, `a` add, `l` log.
+
+`paratrack documents verify` не обращается к серверу и не требует базы или аккаунта. Команда проверяет состав ZIP, порядок записей, временные метки, манифест и SHA-256. Можно передать ожидаемый хеш всего архива через `--sha256`. Успешная проверка не подтверждает электронную подпись и не означает, что 1С или оператор ЭДО принял пакет ([Счета и акты]({{ '/docs/invoices/' | relative_url }}#документы)).
 
 ## Без Docker
 

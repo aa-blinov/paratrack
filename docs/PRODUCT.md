@@ -19,7 +19,7 @@ Single Go binary, embedded web UI, Postgres. No Node at runtime, no CGO.
 | **Stats / Graph** | Breakdown by project and activity, distribution, ECharts graph, CSV export |
 | **Goals** | Daily / weekly / monthly minute targets per activity |
 | **Tags** | Free-form labels on sessions, filterable |
-| **Invoices** | `INV-YYYY-NNN`, draft → sent → paid, PDF, online payment link |
+| **Invoices** | `INV-YYYY-NNN`, draft → sent → paid, PDF, Stripe Checkout integration (live provider unverified) |
 | **Payroll** | `PAY-YYYY-NNN` pay runs from tracked time × member rate |
 | **Schedule** | Per person, a line per project in hours by day; load % against available time (capacity for five days less admin time); managers also see the time each person logged |
 | **Integrations** | 8 providers (GitHub, GitLab, Jira, Trello, Asana, ClickUp, Todoist, Notion) + marketplace |
@@ -65,8 +65,8 @@ A planner (owner, admin or project manager) approves a finished Monday-to-Sunday
 (`POST /api/timesheet/approve`, `POST /api/timesheet/reopen`; the form sends `start` and `end`
 as the week's first and last day in the viewer's location). The approved window is
 `[start 00:00, end+1 00:00)` in that location, stored as UTC instants in
-`timesheet_approvals(team_id, starts_at, ends_at, approved_by, approved_at)`, unique per
-`(team_id, starts_at)`. Approving the same window again changes nothing.
+`timesheet_approvals(team_id, starts_at, ends_at, user_id, approved_by, approved_at)`, unique per
+`(team_id, starts_at, user_id)`. A workspace-wide approval uses `user_id = 0`; an approval for one member stores that member's id. Approving the same window again changes nothing.
 
 Refusals, each as its own error:
 
@@ -148,7 +148,7 @@ All money is **integer cents**. `formatMoney(cents)` → `"123.45"`.
 - A sent or paid invoice downloads a deterministic exchange ZIP (`GET /invoices/{id}/exchange.zip?profile=1c|edo|all&accept_gates=1`, finance role): invoice and act PDFs, a formula-safe session CSV, EnterpriseData 1.21 object XML and unsigned UPD 5.03 XML, plus `manifest.json`, `validation.json` and SHA-256 for every entry. `paratrack documents verify` checks layout, order, timestamps and hashes offline. The package is prepared for import; the external 1C import and EDO operator/signature gates are explicit and are not claimed as completed. See `docs/DOCUMENT_EXCHANGE.md`.
 - A client link carries the history of its own hours (`GET /share/invoices/{token}/edits.pdf`): one row per `session.edit` audit entry of a session the invoice bills, with the day and the time of the change in the reader's zone, the day of the hour, the work, the person who changed it (left out under the names switch) and the change itself, written as a day and a time for `start_at`/`end_at` and as a length for `accumulated_seconds` rather than as the log stored them. The link is the invoice's, so another document's edits never show through, and an invoice whose hours were never edited says so in one line. Served `no-store` and `noindex` under the same rate limit as the PDF (FIN-38).
 - A client card holds the companies its documents are addressed to (`client_entities`: name, details, contract, `number_prefix`, archived, unique per card). A draft made for one of them takes the company's name as the buyer, its requisites and its agreement, and the next number of its own series — `МС-2026-001`, the prefix up to eight letters or digits and a three-digit counter per workspace, prefix and year — so two companies of one client keep two registers, and a company with no series bills from the workspace's numbering. The company is refused when it belongs to another workspace or another card, and an archived one cannot be billed (FIN-36).
-- A viewer seat (`memberships.role = 'viewer'`, ADM-18) reads the workspace and writes nothing to it: the authentication middleware refuses every request of its own that changes something, and only its own session and profile stay open (`readOnlySeatKeeps`, `internal/web/middleware.go`). It is not a manager, not an accountant and not a member with hours: it sees what a member sees, without its own time. A person whose timer is open cannot be made a viewer, because a read-only seat could never stop it — the rule sits in the transaction of `SetTeamMemberRole` and the refusal names the timer. An invitation carries the seat it was made for (`invites.role`, a member, an accountant, a viewer or a project manager). The members screen counts the seats the hosted plan bills: with hours, and viewers without. A by-person invoice names the member on each line by default. The requisites card's switch (`hide_executor_names`) takes the names off every line the invoice draws: the screen, the PDF, the act and the shared link. Lines are drawn when opened, so the switch applies to invoices already issued too. The name is the line's last segment and is dropped only when it names a member (FIN-15)
+- A viewer seat (`memberships.role = 'viewer'`, ADM-18) reads the workspace and writes nothing to it: the authentication middleware refuses every request of its own that changes something, and only its own session and profile stay open (`readOnlySeatKeeps`, `internal/web/middleware.go`). It is not a manager, not an accountant and not a member with hours: it sees what a member sees, without its own time. A person whose timer is open cannot be made a viewer, because a read-only seat could never stop it — the rule sits in the transaction of `SetTeamMemberRole` and the refusal names the timer. An invitation carries the seat it was made for (`invites.role`, a member, an accountant, a viewer or a project manager). The members screen counts the seats the hosted plan bills: with hours, and viewers without. A by-person invoice names the member on each line by default. The requisites card's switch (`hide_executor_names`) controls new drafts. The choice is frozen on the invoice when it is sent (`invoices.hide_names`), so a later settings change does not rewrite an issued document. The screen, PDF, act and shared link all read that frozen choice. The name is the line's last segment and is dropped only when it names a member (FIN-15)
 
 **Projects**
 
@@ -263,8 +263,9 @@ All money is **integer cents**. `formatMoney(cents)` → `"123.45"`.
 - A package a document has already drawn from is closed (`archived`), never deleted: its hours are
   on a document the client holds. A package that was continued by another is history too. Deleting
   is for a package nobody drew from
-- The write is the manager's, checked inside the transaction (`lockTeamManager`); every member reads
-  the packages, because the remainder is what a client asks about on the phone
+- The write is the manager's, checked inside the transaction (`lockTeamManager`). Finance readers
+  (owner, admin and accountant) read the packages; a project manager gets the hours-only client
+  path without package money, because the remainder is financial data
 
 **An estimate by stages (FIN-40)**
 
@@ -641,11 +642,11 @@ Rules worth knowing:
 
 ## 6. Offline mode & push
 
-**Offline** (`/static/js/app.js`)
+**Offline** (`web/src/offline/`)
 
 - Service worker at `/sw.js` (root scope `/`) caches the app shell; pages are network-first
 - Offline banner: `Offline — changes will sync when you reconnect`
-- Serializable same-origin mutations (HTMX and `fetch`) are queued in `localStorage` with their body encoding
+- Serializable same-origin `fetch` mutations are queued in `localStorage` with their body encoding
 - Each queued item carries a random `key`, sent on every replay as `Idempotency-Key`. The server
   stores the status of a finished write under `(user, key)`, so a replay whose first response was
   lost returns that status and does not write again. A refused write releases its key. A claim
@@ -724,7 +725,7 @@ python e2e/qa_offline_push.py                   # offline + push
 - `NextInvoiceNumber` returns an advisory display value; concurrent reads may return the same value, while invoice draft creation allocates under a workspace lock. Payroll numbers are allocated inside atomic payroll draft creation.
 - Rate limiting is per-process (single-binary target), with at most 10,000 tracked keys per limiter; when full, unseen keys fail closed until cleanup frees capacity
 - Two-factor sign-in is per account: nothing requires it for owners or admins, and the email change in the profile does not ask for a fresh confirmation of the new address
-- Approval is per workspace week: one approval covers every member's time in that week. There is no per-member approval.
+- Approval is per workspace week or per member within a week. A workspace-wide approval covers every member; a per-member approval covers only that person's time.
 - A pay run cannot cover the current week, because the week must end and be approved first.
 - Pay runs are hourly or a fixed monthly salary per calendar month the run touches; there is no per-piece scheme.
 - The team calendar has no recurring events. Google and Outlook sync is verified against stub servers only; the real providers, their consent screens and token refresh against the live service have not been tested. Sync reads the whole window on each run instead of an incremental sync token, and all-day events are not imported.
