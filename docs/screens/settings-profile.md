@@ -1,4 +1,4 @@
-# Профиль и пароль — `/settings/profile`
+# Профиль и пароль: `/settings/profile`
 
 Личные данные аккаунта: имя, почта, пароль, второй фактор, свои выплаты и выход
 из пространства. Экран доступен всем ролям, включая наблюдателя.
@@ -7,7 +7,7 @@
 
 Форма имени меняет отображаемое имя в оболочке, сессиях и заданиях. Почта
 меняется отдельной формой и только с текущим паролем; новый адрес должен быть
-свободен. Пароль также требует текущего, новый — от 8 до 72 символов. После
+свободен. Пароль также требует текущего, новый должен содержать от 8 до 72 символов. После
 смены пароля старые сессии отзываются, а API-токены аккаунта удаляются.
 
 Карточка второго фактора выпускает одноразовые коды и показывает их только при
@@ -68,11 +68,11 @@
 
 ## Источники
 
-- `web/src/settings/profile-page.tsx` — имя, почта, пароль, второй фактор,
+- `web/src/settings/profile-page.tsx`: имя, почта, пароль, второй фактор,
   собственные выплаты и выход.
-- `web/src/settings/two-factor-card.tsx` — настройка второго фактора.
-- `internal/web/handlers_profile.go` — смена почты и пароля, отзыв сессий.
-- `internal/payroll/service.go`, `internal/db/payroll_queries.go` — собственные
+- `web/src/settings/two-factor-card.tsx`: настройка второго фактора.
+- `internal/web/handlers_profile.go`: смена почты и пароля, отзыв сессий.
+- `internal/payroll/service.go`, `internal/db/payroll_queries.go`: собственные
   строки и отказ роли `project_manager`.
-- `internal/model/teams.go` — `CanReadOwnPay` и `ReadOnly`.
+- `internal/model/teams.go`: `CanReadOwnPay` и `ReadOnly`.
 - `e2e/test_admin_journal_members.py`, `internal/web/project_manager_role_test.go`.

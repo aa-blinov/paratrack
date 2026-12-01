@@ -1,4 +1,4 @@
-# Справка — `/help`
+# Справка: `/help`
 
 Справочный экран с поиском, краткими руководствами по разделам, ответами на
 частые вопросы, адресами настроек и списком горячих клавиш.
@@ -71,10 +71,10 @@
 
 ## Источники
 
-- `web/src/help/help-page.tsx` — поиск, руководства, FAQ, адреса и клавиши.
-- `web/src/help/search.ts` — правила поиска.
+- `web/src/help/help-page.tsx`: поиск, руководства, FAQ, адреса и клавиши.
+- `web/src/help/search.ts`: правила поиска.
 - `web/src/shell/app-shell.tsx`, `web/src/shell/shortcuts.ts`,
-  `web/src/shell/shortcuts-sheet.tsx` — рабочие обработчики и лист клавиш.
-- `internal/web/handlers_help.go` — права и видимые разделы.
-- `internal/i18n/dict/ru.json`, `internal/i18n/dict/en.json` — тексты
+  `web/src/shell/shortcuts-sheet.tsx`: рабочие обработчики и лист клавиш.
+- `internal/web/handlers_help.go`: права и видимые разделы.
+- `internal/i18n/dict/ru.json`, `internal/i18n/dict/en.json`: тексты
   `help.*`, `kbd.*` и руководства `help.g.*`.

@@ -1,4 +1,4 @@
-# Участники — `/settings/members`
+# Участники: `/settings/members`
 
 Состав пространства, роли и условия участия: почасовая или месячная оплата,
 ставка для клиента, ёмкость, рабочие дни и бывшие участники. Экран доступен
@@ -6,10 +6,10 @@
 
 ## Смысл экрана
 
-Над списком показаны два счётчика мест: с учётом времени и без. Наблюдатель не
-ведёт таймеры и занимает место без часов; перевести человека с идущим таймером
-в наблюдатели нельзя. Счётчики нужны для оплаты размещённого сервиса, но не
-являются биллинговой системой внутри продукта.
+Над списком показаны два счётчика мест: с ведением времени и без него.
+Наблюдатель не ведёт таймеры и занимает место без часов; перевести
+человека с идущим таймером в наблюдатели нельзя. Счётчики нужны для оплаты
+размещённого сервиса, но биллинговой системой внутри продукта не служат.
 
 Каждая строка участника содержит имя, почту, роль и действия. Владелец может
 менять роли: участник, бухгалтер, наблюдатель, руководитель проектов и
@@ -74,15 +74,15 @@
 
 ## Источники
 
-- `web/src/settings/team-members-page.tsx` — роли, формы оплаты, счётчики мест,
+- `web/src/settings/team-members-page.tsx`: роли, формы оплаты, счётчики мест,
   бывшие участники и передача владения.
-- `internal/web/handlers_teams.go`, `internal/web/handlers_payroll.go` —
+- `internal/web/handlers_teams.go`, `internal/web/handlers_payroll.go`:
   view model и сохранение условий.
-- `internal/memberadmin/`, `internal/payroll/service.go` — каталог участников и
+- `internal/memberadmin/`, `internal/payroll/service.go`: каталог участников и
   владение условиями оплаты.
-- `internal/db/payroll_members.go`, `internal/db/teams.go` — проверки роли,
+- `internal/db/payroll_members.go`, `internal/db/teams.go`: проверки роли,
   наблюдателя и состава.
-- `internal/model/teams.go` — `CanManage`, `CanPlan`, `CanReadFinance`,
+- `internal/model/teams.go`: `CanManage`, `CanPlan`, `CanReadFinance`,
   `ReadOnly` и `TracksTime`.
 - `e2e/test_member_roles_on_screen.py`, `e2e/test_member_readonly_views.py`,
   `internal/web/project_manager_role_test.go`.

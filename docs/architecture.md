@@ -1105,7 +1105,7 @@ process globals.
 
 ## Decision record: live timer creation
 
-**Status: accepted.** Starting, focusing and stopping all timers are
+Status: accepted. Starting, focusing and stopping all timers are
 application workflows shared by the CLI and HTTP adapters. The persistence
 adapter owns transaction locking and atomic writes because the invariants must
 hold under concurrent requests. The tracking package defines the store

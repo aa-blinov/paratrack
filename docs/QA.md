@@ -30,28 +30,28 @@ npm --prefix web run test:unit
 
 Coverage by area:
 
-- **Project manager:** role capabilities, transaction-level authorization,
+- Project manager: role capabilities, transaction-level authorization,
   operational project/schedule writes, approvals and invitations, team reads,
   money endpoint refusals, raw React/JSON money stripping, payroll self-read
   refusal, planner reminders, and a report-builder test that fails if an
   hours-only report calls a rate, currency or billing-rule reader.
-- **Payroll selection:** preview/create parity, excluded weeks, already paid
+- Payroll selection: preview/create parity, excluded weeks, already paid
   member-weeks, unapproved windows, overlap identities, stale fingerprints,
   member filters, per-person recalculation fingerprints and preserved week
   selection.
-- **Payment batches:** one receipt across invoices, remainder allocation,
+- Payment batches: one receipt across invoices, remainder allocation,
   full and partial reversal, invoice state recomputation, legacy journal views,
   cash counted once and debt counted from allocations.
-- **Fast timers and pause history:** quick-start model filtering, start by
+- Fast timers and pause history: quick-start model filtering, start by
   activity ID, transactional pause rows, interval reconstruction, exact
   sum/union/overlap and the legacy fallback that omits an unverifiable union.
-- **Exchange package:** deterministic archive layout, manifest and whole-file
+- Exchange package: deterministic archive layout, manifest and whole-file
   hashes, unsigned status, CSV formula neutralization, XML/XSD validation,
   limits and the offline CLI verifier.
 
 ## Project manager role
 
-Here and below, **manager** means owner or admin (`CanManage`). The separate
+Here and below, manager means owner or admin (`CanManage`). The separate
 `project_manager` role is `CanPlan` and `CanReadTeam`, not `CanManage` or
 `CanReadFinance`. The role has a focused automated gate:
 
@@ -122,21 +122,21 @@ commit; use the CI run for commit-specific status.
 | Suite | Command | Result |
 |---|---|---|
 | Unit + integration | `go test ./...` | 60 packages; the full gate runs in CI, see above |
-| UI / visual | `python e2e/test_dashboard.py` | **182/182** |
-| Business logic | `python e2e/qa_logic.py` | **66/66** |
-| Offline + push | `python e2e/qa_offline_push.py` | **13/13** |
-| React navigation | `python e2e/test_react_navigation.py` | **pass at 1440/820/390 px + member roles** |
-| Screen regressions | `python e2e/test_screen_regressions.py` | **pass (late reply, search focus, graph error, goals zone, payroll exports)** |
-| Accessibility | `python e2e/a11y_check.py` | **0 below AA, 0 control edges under 3:1, 0 label-in-name misses** |
-| Reflow and text spacing | `python e2e/test_reflow.py` | **45/45** — 320px (400% zoom), 640px (200% zoom) and WCAG 1.4.12 spacing, 15 routes |
-| Keyboard | `python e2e/test_keyboard_focus.py` | **13/13** — every Tab stop changes the control's look, first stop is the skip link, forty Tabs stay in the page |
-| Accessibility tree | `python e2e/test_a11y_tree.py` | **96/96** — a name for every control (Chrome's own tree), one `h1` first, no skipped level, every aria reference resolves, `alt` and `lang` |
+| UI / visual | `python e2e/test_dashboard.py` | 182/182 |
+| Business logic | `python e2e/qa_logic.py` | 66/66 |
+| Offline + push | `python e2e/qa_offline_push.py` | 13/13 |
+| React navigation | `python e2e/test_react_navigation.py` | pass at 1440/820/390 px + member roles |
+| Screen regressions | `python e2e/test_screen_regressions.py` | pass (late reply, search focus, graph error, goals zone, payroll exports) |
+| Accessibility | `python e2e/a11y_check.py` | 0 below AA, 0 control edges under 3:1, 0 label-in-name misses |
+| Reflow and text spacing | `python e2e/test_reflow.py` | 45/45: 320px (400% zoom), 640px (200% zoom) and WCAG 1.4.12 spacing, 15 routes |
+| Keyboard | `python e2e/test_keyboard_focus.py` | 13/13: every Tab stop changes the control's look, first stop is the skip link, forty Tabs stay in the page |
+| Accessibility tree | `python e2e/test_a11y_tree.py` | 96/96: a name for every control (Chrome's own tree), one `h1` first, no skipped level, every aria reference resolves, `alt` and `lang` |
 
 Recorded 2026-11-19 against a throwaway Postgres. The business-logic and
 offline suites compute their dates from the run day (they used to pin absolute
 September dates that aged out of the API's default window), choose the
 workspace sections the way the welcome screen does, resolve ids from the React
-bootstrap JSON, and read the raw API token out of the creation response —
+bootstrap JSON, and read the raw API token out of the creation response,
 so they no longer depend on server-side markup that the React screens
 replaced.
 
@@ -216,16 +216,16 @@ the browser matrix above does not claim them.
 
 | Block | Proven math |
 |---|---|
-| A. Timer | backfill `09:00→11:30` = **9000 s** in `/api/v1/sessions` |
-| B. Invoices | 2 h 30 m × 40.00/h = **100.00**, `INV-…`, PDF `%PDF` |
-| C. Timesheet | cell 120 m → **2h**; cell 0 clears a day that has only the synthetic grid session |
-| D. Estimates | 600 m = **10h** / 2h tracked |
+| A. Timer | backfill `09:00→11:30` = 9000 s in `/api/v1/sessions` |
+| B. Invoices | 2 h 30 m × 40.00/h = 100.00, `INV-…`, PDF `%PDF` |
+| C. Timesheet | cell 120 m → 2h; cell 0 clears a day that has only the synthetic grid session |
+| D. Estimates | 600 m = 10h / 2h tracked |
 | E. Payroll | `PAY-YYYY-NNN` from tracked time × 100.00/h |
 | F. Reports | 5 of the 7 catalog templates render in this script; CSV `key,hours,seconds,rate,amount,currency,share` |
 | G. Marketplace | 11 cards |
 | H. API | `pt_` bearer works on `/api/v1/*`; bad token → 401 |
 | I. Webhooks / audit | webhook created, audit rows present |
-| J. Security | `DENY` / `nosniff` / CSP / HSTS; bad CSRF → 403; login → **429** after 10 |
+| J. Security | `DENY` / `nosniff` / CSP / HSTS; bad CSRF → 403; login → 429 after 10 |
 | K. i18n | RU + EN switch |
 | L. CSV | `text/csv` export with data rows |
 
@@ -235,7 +235,7 @@ the browser matrix above does not claim them.
 |---|---|
 | Service worker | registered, scope `/`, active |
 | Offline banner | appears on `offline` |
-| Mutation queue | `POST /api/start` queued **with body** |
+| Mutation queue | `POST /api/start` queued with body |
 | Flush | queue drains on reconnect, session actually created |
 | Sensitive mutations | login, password, integration, push and payment bodies are not queued |
 | VAPID | `GET /api/push/key` returns `publicKey` |
@@ -249,41 +249,41 @@ the browser matrix above does not claim them.
 
 ## Bugs found and fixed in this pass
 
-1. **`/projects` returned 500** — `{{.T}}` inside a `{{range}}` on `projectListRow`
+1. `/projects` returned 500: `{{.T}}` inside a `{{range}}` on `projectListRow`
    (`can't evaluate field T`). Switched to `{{$.T}}`.
    *Class: template range + missing `T()` on the row type.*
 
-2. **Same-day invoices and pay runs were rejected** (`bad period`) — the check was
+2. Same-day invoices and pay runs were rejected (`bad period`): the check was
    `end.After(start)`, so `start == end` failed. Now only `end.Before(start)` is an error;
    the exclusive-end expansion below already turns a single day into `[start, start+1d)`.
 
-3. **Unassigned (no-project) time landed on invoices at rate 0** — `COALESCE(p.billable, 1)`
+3. Unassigned (no-project) time landed on invoices at rate 0: `COALESCE(p.billable, 1)`
    made a NULL project look billable. Now rows without a project are skipped.
 
-4. **`/api/v1/sessions` omitted still-running sessions** — it only queried
+4. `/api/v1/sessions` omitted still-running sessions: it only queried
    `ListClosedSessionsInRange`, so a client could `POST` a session and never `GET` it back.
    Active sessions in the window are now appended.
 
-5. **Offline queue dropped request bodies and treated HTTP 400 as success** — a replayed
+5. Offline queue dropped request bodies and treated HTTP 400 as success: a replayed
    `POST /api/start` sent only `csrf_token` and was dequeued anyway. The queue now stores
    the body and only dequeues on 2xx.
 
-6. **Push settings silently did nothing** — `html/template` double-escapes `{{printf "%q"}}`
+6. Push settings silently did nothing: `html/template` double-escapes `{{printf "%q"}}`
    inside `<script>`, which is a JS syntax error. Messages moved to `data-msg-*`
    attributes and behavior now lives in an ES module without a `window` global.
 
-7. **Service worker had scope `/static/`** — a script at `/static/sw.js` cannot control `/`.
+7. Service worker had scope `/static/`: a script at `/static/sw.js` cannot control `/`.
    Now served at `/sw.js` with `Service-Worker-Allowed: /`.
 
 ---
 
 ## Contract notes for test authors
 
-These are real field names — wrong ones silently fail with 303 + flash:
+These are real field names: wrong ones silently fail with 303 + flash.
 
 | Endpoint | Fields |
 |---|---|
-| `POST /api/start` | `activity` (**not** `name`) |
+| `POST /api/start` | `activity` (not `name`) |
 | `POST /api/sessions/backfill` | `activity`, `start`, `end`, `note` |
 | `POST /api/timesheet/cell` | `activity_id`, `date`, `minutes` |
 | `POST /projects/new` | `name`, `slug`, `color`, `rate`, `budget`, `currency`, `deadline`, `client_id`, `lead_user_id` |
@@ -294,13 +294,13 @@ These are real field names — wrong ones silently fail with 303 + flash:
 | `POST /invoices/payments` | `client_name`, `currency`, `amount`, `paid_on`, `note`, repeated `allocations[N][invoice_id]` / `allocations[N][amount]` |
 | `POST /invoices/payments/{batch}/allocate` | repeated allocation fields and optional `note` |
 | `POST /invoices/payments/{batch}/reverse` | `note` (required) |
-| `POST /api/member/pay` | **`user_id`**, `hourly_pay`, `capacity_minutes`; the current form also sends `pay_kind`, `monthly_pay`, `bill_rate`, `employed_from`, `work_days_sent` and `work_day` |
-| `POST /api/activities/{id}/project` | **numeric** `project_id` (slug → 400) |
+| `POST /api/member/pay` | `user_id`, `hourly_pay`, `capacity_minutes`; the current form also sends `pay_kind`, `monthly_pay`, `bill_rate`, `employed_from`, `work_days_sent` and `work_day` |
+| `POST /api/activities/{id}/project` | numeric `project_id` (slug → 400) |
 
 Other traps:
 
-- Money and multi-digit numbers are split across HTML tags — assert on stripped text
-- `html/template` + `{{printf "%q"}}` inside `<script>` is double-escaped — use data attributes
+- Money and multi-digit numbers are split across HTML tags: assert on stripped text
+- `html/template` + `{{printf "%q"}}` inside `<script>` is double-escaped: use data attributes
 - Only closed sessions are invoiced; a running timer is not priced until it is stopped
 - `locator("form").first` on paratrack pages is the hidden workspace-switcher
 - Playwright `page.request.*` does not send `X-CSRF-Token`

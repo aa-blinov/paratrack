@@ -1,7 +1,7 @@
-# Первый вход: выбор набора разделов — `/welcome`
+# Первый вход: выбор набора разделов, `/welcome`
 
 Экран после регистрации: выбрать готовый набор или отметить разделы вручную.
-Ядро — обзор, проекты, табель и статистика — не выключается.
+Ядро (обзор, проекты, табель и статистика) не выключается.
 
 ## Смысл экрана
 
@@ -65,8 +65,8 @@
 
 ## Источники
 
-- `web/src/settings/sections-page.tsx` — карточки, ручной список, автосохранение
+- `web/src/settings/sections-page.tsx`: карточки, ручной список, автосохранение
   настроек и ссылка пропуска.
-- `internal/web/routes_pages.go`, `internal/teams/` — presets и границы
+- `internal/web/routes_pages.go`, `internal/teams/`: presets и границы
   обязательных разделов.
-- `internal/i18n/dict/ru.json` — `welcome.*`, `sections.*`, `preset.*`.
+- `internal/i18n/dict/ru.json`: `welcome.*`, `sections.*`, `preset.*`.
