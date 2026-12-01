@@ -103,7 +103,6 @@ p { margin: 0; max-width: 68ch; }
 .ticket-copy h1 { font-size: clamp(2.15rem, 3.7vw, 3.55rem); max-width: 20ch; letter-spacing: -0.038em; }
 .hero-lead { color: var(--ink-2); font-size: clamp(1rem, 1.2vw, 1.1rem); line-height: 1.55; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.hero-note { color: var(--ink-3); font-size: 0.83rem; }
 
 .job-sheet { position: relative; display: grid; grid-template-columns: minmax(0, 2fr) 18px minmax(0, 1fr); border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--paper); overflow: hidden; }
 .job-main { min-width: 0; padding: clamp(16px, 2vw, 24px); background: var(--sheet); }
