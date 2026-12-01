@@ -113,15 +113,163 @@
     });
   }
 
+  function setUpLightbox() {
+    var dialog = document.getElementById('paratrack-lightbox');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'paratrack-lightbox';
+      dialog.className = 'lightbox';
+      dialog.setAttribute('aria-label', 'Просмотр изображения');
+      dialog.innerHTML = '<div class="lightbox__stage"><img class="lightbox__image" alt=""></div>' +
+        '<button class="lightbox__close" type="button" aria-label="Закрыть изображение" autofocus>×</button>' +
+        '<div class="lightbox__toolbar"><button type="button" data-lightbox-zoom="out" aria-label="Уменьшить">−</button>' +
+        '<button type="button" data-lightbox-zoom="reset" aria-label="Сбросить масштаб">100%</button>' +
+        '<button type="button" data-lightbox-zoom="in" aria-label="Увеличить">+</button></div>' +
+        '<p class="lightbox__caption"></p>';
+      document.body.appendChild(dialog);
+    }
+
+    var stage = dialog.querySelector('.lightbox__stage');
+    var image = dialog.querySelector('.lightbox__image');
+    var caption = dialog.querySelector('.lightbox__caption');
+    var closeButton = dialog.querySelector('.lightbox__close');
+    var resetButton = dialog.querySelector('[data-lightbox-zoom="reset"]');
+    var zoom = 1;
+    var offsetX = 0;
+    var offsetY = 0;
+    var dragStartX = 0;
+    var dragStartY = 0;
+    var dragOffsetX = 0;
+    var dragOffsetY = 0;
+    var dragging = false;
+    var moved = false;
+
+    function applyTransform() {
+      image.style.setProperty('--lightbox-zoom', zoom);
+      image.style.setProperty('--lightbox-x', offsetX + 'px');
+      image.style.setProperty('--lightbox-y', offsetY + 'px');
+      image.classList.toggle('is-zoomed', zoom > 1);
+      resetButton.textContent = Math.round(zoom * 100) + '%';
+    }
+
+    function setZoom(next) {
+      zoom = Math.min(4, Math.max(1, next));
+      if (zoom === 1) {
+        offsetX = 0;
+        offsetY = 0;
+      }
+      applyTransform();
+    }
+
+    function openLightbox(src, alt) {
+      image.src = src;
+      image.alt = alt || '';
+      caption.textContent = alt || '';
+      setZoom(1);
+      if (!dialog.open) dialog.showModal();
+      document.documentElement.classList.add('lightbox-open');
+    }
+
+    function closeLightbox() {
+      if (dialog.open) dialog.close();
+    }
+
+    dialog.addEventListener('close', function () {
+      document.documentElement.classList.remove('lightbox-open');
+      dragging = false;
+      image.classList.remove('is-dragging');
+    });
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog || (event.target === stage && !moved)) closeLightbox();
+      moved = false;
+    });
+    closeButton.addEventListener('click', closeLightbox);
+    dialog.querySelector('[data-lightbox-zoom="out"]').addEventListener('click', function () { setZoom(zoom / 1.25); });
+    dialog.querySelector('[data-lightbox-zoom="in"]').addEventListener('click', function () { setZoom(zoom * 1.25); });
+    resetButton.addEventListener('click', function () { setZoom(1); });
+    image.addEventListener('dblclick', function () { setZoom(zoom === 1 ? 2 : 1); });
+    stage.addEventListener('wheel', function (event) {
+      event.preventDefault();
+      setZoom(zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15));
+    }, { passive: false });
+    stage.addEventListener('pointerdown', function (event) {
+      if (zoom <= 1 || event.button !== 0) return;
+      dragging = true;
+      moved = false;
+      dragStartX = event.clientX;
+      dragStartY = event.clientY;
+      dragOffsetX = offsetX;
+      dragOffsetY = offsetY;
+      stage.setPointerCapture(event.pointerId);
+      image.classList.add('is-dragging');
+    });
+    stage.addEventListener('pointermove', function (event) {
+      if (!dragging) return;
+      var dx = event.clientX - dragStartX;
+      var dy = event.clientY - dragStartY;
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      offsetX = dragOffsetX + dx;
+      offsetY = dragOffsetY + dy;
+      applyTransform();
+    });
+    stage.addEventListener('pointerup', function (event) {
+      dragging = false;
+      image.classList.remove('is-dragging');
+      if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    });
+    stage.addEventListener('pointercancel', function () {
+      dragging = false;
+      image.classList.remove('is-dragging');
+    });
+    dialog.addEventListener('keydown', function (event) {
+      if (event.key === '+' || event.key === '=') setZoom(zoom * 1.25);
+      if (event.key === '-') setZoom(zoom / 1.25);
+      if (event.key === '0') setZoom(1);
+    });
+
+    var docImages = document.querySelectorAll('article.doc img');
+    Array.prototype.forEach.call(docImages, function (img) {
+      img.classList.add('lightbox-trigger');
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.setAttribute('aria-haspopup', 'dialog');
+      img.setAttribute('aria-label', 'Открыть изображение: ' + (img.alt || 'без описания'));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('a.shot-link'), function (link) {
+      link.setAttribute('aria-haspopup', 'dialog');
+    });
+
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest('a.shot-link');
+      if (link) {
+        event.preventDefault();
+        var linkedImage = link.querySelector('img');
+        openLightbox(link.href, linkedImage ? linkedImage.alt : '');
+        return;
+      }
+      var img = event.target.closest('article.doc img');
+      if (img) openLightbox(img.currentSrc || img.src, img.alt);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      var img = event.target.closest('article.doc img');
+      if (!img) return;
+      event.preventDefault();
+      openLightbox(img.currentSrc || img.src, img.alt);
+    });
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       setUpCopyButtons();
       setUpPlatformButtons();
       setUpReveal();
+      setUpLightbox();
     });
   } else {
     setUpCopyButtons();
     setUpPlatformButtons();
     setUpReveal();
+    setUpLightbox();
   }
 })();
