@@ -1,4 +1,4 @@
 {
-  "prompt": "Captured from the incoming-payment card on the running paratrack demo at http://127.0.0.1:8891 on 2026-12-01, viewport 1440x900, element capture 1104x716, demo account demo-round4@x.test. Converted from PNG to WebP with cwebp -q 88. Demo data.",
+  "prompt": "Captured from the incoming-payment card on the running paratrack demo at http://127.0.0.1:8891 on 2026-12-01, viewport 1440x900, element capture 1104x716, demo account demo-round4@x.test. Converted from PNG to lossless WebP with cwebp -lossless -m 6. Demo data.",
   "createdAt": "2026-11-30T23:46:43.939Z"
 }
