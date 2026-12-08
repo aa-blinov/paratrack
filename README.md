@@ -6,7 +6,7 @@ Time tracking that turns into an invoice. Several timers run at once, the week l
 
 ![The dashboard: three timers run at once, and the block of unbilled work sits below](site/assets/shots/dashboard.webp)
 
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE) [![Commercial license](https://img.shields.io/badge/license-commercial-green)](COMMERCIAL_LICENSE.md)
 [![CI](https://github.com/aa-blinov/paratrack/actions/workflows/ci.yml/badge.svg)](https://github.com/aa-blinov/paratrack/actions/workflows/ci.yml)
 
 ---
@@ -174,4 +174,4 @@ The documents beside this file: [docs/PRODUCT.md](docs/PRODUCT.md) for the capab
 
 ## License
 
-MIT, © 2026 paratrack contributors. See [LICENSE](LICENSE).
+paratrack is dual-licensed under the GNU Affero General Public License v3.0 and a commercial license. The community edition is available under [AGPL-3.0](LICENSE). Organizations that need to use paratrack without the AGPL's source-sharing obligations can obtain a [commercial license](COMMERCIAL_LICENSE.md).

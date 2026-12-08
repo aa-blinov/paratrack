@@ -2,23 +2,23 @@
 version: 1
 slug: "site-index-html"
 primary_target: "site/index.html"
-related_targets: ["site/_layouts/doc.html"]
+related_targets: ["site/assets/landing.css", "site/assets/landing.js", "site/_layouts/doc.html"]
 ---
 
 Scope: GitHub Pages landing for paratrack plus the user docs layout. Mode: Persuade for the landing, Read for docs. Russian only.
 
-Audience: independent designers, freelancers and small studios that bill clients and pay people. Job: understand that tracked minutes become trustworthy documents and money, then open the service or self-host. Proof: the product's own working ledger, real demo screenshots, invoice arithmetic, current pricing. Constraints: no invented customers, usage numbers, testimonials or live 1C/EDO operator claims.
+Audience: three equally visible paths — personal time tracking, a freelancer with clients and contractors, and a studio of roughly 3–20 people. Job: understand that the same tracked minutes become a timesheet, invoice, act or payout, then book a month-closing review. Proof: the product's own working ledger, real demo screenshots, invoice arithmetic and current pricing. Constraints: no invented customers, usage numbers, testimonials, guaranteed savings or live 1C/EDO operator claims. Primary contact: iam@blinovcorp.ru.
 
 ## Direction contract
 
-THESIS: The landing is one giant print-shop job ticket: tracked minutes are the order, the invoice and act are the finished job, and the payout is the settlement strip. It refuses the category-default hero slogan plus laptop mockup plus three icon cards.
+THESIS: The landing is a working ledger, not a feature catalogue. One record visibly becomes a week, a document and money; three audience paths show why that matters. It refuses the category-default hero slogan plus laptop mockup plus three icon cards, and refuses a long undifferentiated feature dump.
 
-OWN-WORLD: Warm ivory stock, ink-black typography, hairline rules, one violet approval stamp, green only for a settled state. Perforations, carbon-copy strips and proof marks are functional dividers, not decoration. Inter carries the interface, JetBrains Mono carries every figure, Fraunces remains the wordmark only. Flat sheets, no glass, no gradient text, no resting-card shadows.
+OWN-WORLD: Keep the established print-shop job ticket: warm stock, ink typography, hairline rules, JetBrains Mono figures and one violet action colour. Flat sheets, no glass, no gradient text, no resting-card shadows. Make the ticket more conversational: fewer stamped labels, clearer reading order and more space around the offer.
 
-STORY: A visitor sees three timers already at work, pauses one and sends the minutes through a perforated tear into a week, an invoice and a payout. The same numbers stay visible at every step. Then the page shows documents, payment allocation, roles, exchange packages, current prices and self-hosting, ending in one clear action.
+STORY: The visitor understands the promise in one sentence, chooses their path, sees the live timer-to-invoice arithmetic, then sees how month closing, documents and payouts stay tied to the same time. Objections are answered by product proof and a short description of the review. The page ends with one repeated action: show your current month and map what can move into paratrack.
 
-FIRST VIEWPORT: A compact sticky top bar names paratrack and the path Время → Документ → Деньги → Цены, with «Открыть paratrack» at the right. Below it, a full-width job ticket dominates: the offer and primary action sit across the top; one full-width sheet below holds live timer rows and their sum/union/overlap on the left two-thirds and the invoice preview with a violet «Сходится» stamp on the right third. A perforated vertical edge separates work from document.
+FIRST VIEWPORT: Compact sticky navigation with «Разбор месяца» at the right. Below, a two-column hero: the offer, short proof line and primary mailto action on the left; a live ledger sheet with timer rows, tracked time and the resulting invoice on the right. A four-step strip beneath names the path Время → Неделя → Документ → Деньги. On mobile the copy and action come first, followed by the ledger.
 
-FORM: Производственное задание, position 1 of 7 on the grounded list, seed key b1263c93. Chosen by the user through the structured decision tool after the visual board closed without an answer.
+FORM: Производственное задание, position 1 of 7 on the grounded list, seed key b1263c93. The existing ticket language is retained and re-composed for conversion rather than replaced.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

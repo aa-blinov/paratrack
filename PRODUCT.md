@@ -591,9 +591,11 @@ Deliberately not true, and worth knowing before a change:
 - Pay runs are hourly or a fixed monthly salary per calendar month the run touches. There is no per-piece scheme.
 - A pay run downloads as CSV, one row per person or, by day, one row per person per day with the week it falls in. The amounts stay on the person rows.
 - Rate limiting is per process, with at most 10,000 tracked keys per limiter.
-- Pricing is decided and no longer an open question. The code is MIT and stays
-  free to run anywhere; the hosted service is what is sold: **480 ₽ per person
-  per month billed yearly, 640 ₽ billed monthly**, a **viewer who never tracks
+- Pricing is decided and no longer an open question. The code is AGPL-3.0 and
+  stays free to self-host under that license; a commercial license is available
+  for use without the AGPL's source-sharing obligations. The hosted service is
+  what is sold: **480 ₽ per person per month billed yearly, 640 ₽ billed
+  monthly**, a **viewer who never tracks
   time at 150 ₽**, and a flat **5 000 ₽ a month for a studio of up to 15
   people** instead of seats. Every feature is in every plan: nothing is gated.
   Prices include VAT. The reasoning and the interviews behind the numbers:
@@ -623,7 +625,8 @@ Deliberately not true, and worth knowing before a change:
   [docs/PRODUCT.md](docs/PRODUCT.md), the journey map in
   [docs/JOURNEY.md](docs/JOURNEY.md), and the check matrix in
   [docs/QA.md](docs/QA.md).
-- The licence is MIT, in [LICENSE](LICENSE).
+- The community licence is AGPL-3.0, in [LICENSE](LICENSE); commercial terms are
+  described in [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
 - Absent, and not to be invented: no testimonials, no customer logos, no usage
   numbers, no press pieces and no benchmarks. The interview notes are a draft
   for the first round, not results.

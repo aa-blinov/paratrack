@@ -589,22 +589,23 @@ layout, `templates/email.html`, previewed at `/settings/email-preview`
 
 The GitHub Pages site (`site/`) keeps the honest-ledger world. The docs use
 `site/assets/site.css`; the landing uses `site/assets/landing.css` and is composed
-as one large print-shop job ticket. Every product rule above holds; these are the
-things only the public site needs.
+as a working ledger rather than a feature catalogue. Every product rule above
+holds; these are the things only the public site needs.
 
 - **Job ticket:** warm ivory stock (`#f4f1e8`), white sheets, ink text, hairline
-  rules, a violet approval stamp and green only for a settled state. Perforations
-  and carbon-copy strips divide work from document; they are functional, not
+  rules, a violet action and green only for a settled state. Perforations and
+  carbon-copy strips divide work from document; they are functional, not
   decoration. The page is flat, without glass, gradient text or resting shadows.
   In dark, the ground is `#15171c`, sheets are `#1d2027`, and the rules are
-  `#353941` / `#4b505a`; the closing stamp keeps the deeper `#4f46e5` violet.
-- **First viewport:** the offer and primary action sit across the top of the ticket;
-  below them, live timers, their sum/union/overlap and the invoice they produce
-  share one full-width sheet, separated by a perforated tear. The same minutes
-  remain visible through the route Таймер → Табель → Счёт и акт → Выплата.
+  `#353941` / `#4b505a`; the closing panel keeps the deeper `#4f46e5` violet.
+- **First viewport:** a two-column hero puts the offer and primary action on the
+  left, with live timers, their sum/union/overlap and the invoice they produce on
+  the right. A four-step strip beneath names Время → Неделя → Документ → Деньги.
+  On phone the copy and action precede the ledger. The primary action is a review
+  of the visitor's current month; registration stays secondary.
 - **Marketing headings:** Inter 650–700 with tighter tracking than the app's
-  headline. Landing `h1` is `clamp(2.15rem, 3.7vw, 3.55rem)`, lh 1.08,
-  −0.038em, one per page. Section `h2` is `clamp(1.8rem, 3vw, 2.7rem)`.
+  headline. Landing `h1` is `clamp(2.8rem, 5.1vw, 5.1rem)`, lh 1.04,
+  −0.045em, one per page. Section `h2` is `clamp(2rem, 3.4vw, 3.15rem)`.
   Docs keep their own reading scale in `site.css`. Fraunces is the site's
   wordmark face only.
 - **Live-fed figures:** JetBrains Mono with tabular numerals, bold ink, never

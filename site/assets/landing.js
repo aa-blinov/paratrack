@@ -4,6 +4,7 @@
   'use strict';
 
   const RATE = 350000; // 3 500 ₽ in kopecks
+  const initialSeconds = { layout: 7500, call: 1500, mockups: 13200 };
   const rows = Array.from(document.querySelectorAll('.timer-row'));
   if (!rows.length) return;
 
@@ -12,7 +13,7 @@
   const started = now();
   rows.forEach(function (row) {
     state[row.dataset.id] = {
-      segments: [[started - Number(row.dataset.seconds) * 1000, started]],
+      segments: [[started - initialSeconds[row.dataset.id] * 1000, started]],
       running: true,
       stopped: false
     };

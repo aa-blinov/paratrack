@@ -80,6 +80,14 @@ Tagging is intentionally manual for now. When cutting a release:
 The CI workflow doesn't auto-cut releases yet; that's intentional
 until the project gets more users.
 
+## License
+
+By contributing to paratrack, you agree that your contribution is licensed
+under AGPL-3.0. Copyright remains with you. If your contribution is to be
+included in the commercial edition, separate permission is required.
+
+See [LICENSE](LICENSE) and [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
+
 ## Questions / ideas
 
 Open an issue on GitHub. Keep the title specific ("Stats table
