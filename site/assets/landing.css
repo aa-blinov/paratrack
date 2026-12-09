@@ -320,8 +320,9 @@ p { margin: 0; max-width: 68ch; }
   .review-steps li { grid-template-columns: 30px minmax(0, 1fr); }
   .price-row { align-items: flex-start; }
   .closing-inner { align-items: flex-start; flex-direction: column; }
-  .closing-actions { width: 100%; }
-  .closing-actions .button { flex: 1 1 100%; }
+  .closing-actions { width: 100%; flex-direction: column; align-items: stretch; }
+  .closing-actions .button { flex: none; width: 100%; min-height: 56px; }
+  .closing-actions .button-line { width: 75%; align-self: flex-start; }
   .footer-inner { align-items: flex-start; flex-direction: column; }
   .footer .brand { margin-inline-end: 0; }
 }
